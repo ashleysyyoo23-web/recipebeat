@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe Beat · 손맛을 잇다 (Joy-Con)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Jua&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+
+</head>
+<body>
+<div id="stage">
+  <div class="bg on" id="bg1"></div><div class="bg" id="bg2"></div>
+  <div class="layer" id="scene"></div>
+  <canvas id="fx" width="2000" height="1125"></canvas>
+  <div class="layer" id="hud"></div>
+  <div class="layer" id="popup"></div>
+  <div class="layer" id="cursors"></div>
+  <div id="dim" style="opacity:0"></div>
+  <div class="status" id="status"></div>
+  <div class="hintkeys" id="hintkeys" hidden></div>
+</div>
+
+<div id="setup">
+  <div class="box">
+    <h1>Recipe Beat · 손맛을 잇다 — 조이콘 설정</h1>
+    <p>Joy-Con을 <b>맥/PC 블루투스</b>에 먼저 페어링해 주세요. (조이콘 레일의 작은 SYNC 버튼을 길게 → 블루투스 설정에서 <kbd>Joy-Con (L)</kbd> <kbd>Joy-Con (R)</kbd> 연결)</p>
+    <p>브라우저는 <b>Chrome / Edge</b>가 필요하고, 처음 한 번만 아래 <b>조이콘 찾기</b>에서 권한을 허용하면 이후엔 자동으로 연결돼요. 자이로 센서는 이 연결로 직접 읽어요.</p>
+    <div class="list" id="devlist"></div>
+    <p class="warn" id="hidwhy" hidden></p>
+    <p class="warn" id="hidwarn" hidden>이 브라우저는 WebHID를 지원하지 않아요. Chrome 또는 Edge로 열어 주세요. (키보드 체험 모드는 사용 가능)</p>
+    <div class="btns">
+      <button id="btnFind">조이콘 찾기 (권한 허용)</button>
+      <button id="btnSim" class="sec">키보드로 체험 (조이콘 없이)</button>
+      <button id="btnStart" disabled>게임 시작</button>
+      <button id="btnReset" class="sec">초기화</button>
+    </div>
+    <p style="margin-top:18px;font-size:13px;color:#d8c7b8">초기화: F9 (조이콘은 − 와 + 를 2초간 같이 누르기) · 입력 모니터: F3<br>키보드 체험: 방향키=스틱/흔들기 · Enter=A · Esc=B · F=왼손 칼질 · J=오른손 칼질 · D=ZL · K=ZR · N=노크 · P=양손 당기기 · 마우스=포인터 · Q/E 또는 휠=손목 비틀기</p>
+  </div>
+</div>
+
+<script>
+/* ordered loader with a cache-buster so edits show up immediately during development */
+(function(){var v=Date.now();window.__v=v;var l=document.createElement('link');l.rel='stylesheet';l.href='css/game.css?v='+v;document.head.appendChild(l);var f=['audio','joycon','vendor/three.min','vendor/GLTFLoader','vendor/anime.min','vendor/confetti.min','chars3d','core','scenes_setup','scenes_play','menu3d','scenes_rhythm','scenes_device','serve3d','wipe','fx','main'];
+(function next(i){if(i>=f.length)return;var s=document.createElement('script');s.src='js/'+f[i]+'.js?v='+v;s.onload=function(){next(i+1)};s.onerror=function(){console.error('failed to load '+f[i])};document.body.appendChild(s);})(0);})();
+</script>
+</body>
+</html>

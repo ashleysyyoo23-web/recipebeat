@@ -1,0 +1,19 @@
+# macOS / editors
+.DS_Store
+.claude/
+.impeccable/
+
+# generated copies for publishing (rebuild with tools/sync_deploy.sh)
+_publish/
+_deploy/
+
+# tools: keep the scripts, drop big working data / backups / originals
+tools/*
+!tools/*.py
+!tools/*.sh
+!tools/test_*.js
+!tools/hat_path.txt
+!tools/*_crop.txt
+!tools/upload_server.py
+__pycache__/
+*.pyc

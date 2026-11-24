@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#9ab"><canvas id="c" width="720" height="900" style="width:360px"></canvas>
+<script src="js/vendor/three.min.js"></script><script src="js/vendor/GLTFLoader.js"></script>
+<script>
+const cv=document.getElementById('c');const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});R.setClearColor(0x000000,0);
+const sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,.62));const d=new THREE.DirectionalLight(0xffffff,.5);d.position.set(2,4,5);sc.add(d);
+const cam=new THREE.PerspectiveCamera(22,720/900,.1,100);cam.position.set(0,.52,3.9);cam.lookAt(0,.5,0);
+const ids=['chick','rabbit','cat','croc','frog'];
+window.run=async()=>{for(const id of ids){const g=await new Promise((ok,no)=>new THREE.GLTFLoader().load('assets/models/'+id+'.glb',ok,undefined,no));const m=g.scene;
+ m.traverse(o=>{if(o.material){['map','emissiveMap'].forEach(k=>{if(o.material[k])o.material[k].encoding=THREE.LinearEncoding});o.material.needsUpdate=true}});
+ m.rotation.y=.35;sc.add(m);R.render(sc,cam);const data=cv.toDataURL('image/png');
+ await fetch('http://127.0.0.1:8767/',{method:'POST',body:JSON.stringify({name:'char_'+id+'.png',data})});sc.remove(m);}return 'done'};
+</script>

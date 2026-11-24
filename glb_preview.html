@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#cfe6ff"><canvas id="c" width="1500" height="420" style="width:100%"></canvas>
+<script src="js/vendor/three.min.js"></script><script src="js/vendor/GLTFLoader.js"></script>
+<script>
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});R.setClearColor(0xcfe6ff);
+const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x998877,1.1));const d=new THREE.DirectionalLight(0xffffff,.8);d.position.set(2,4,5);sc.add(d);
+const cam=new THREE.PerspectiveCamera(30,1500/420,.1,100);cam.position.set(0,1.3,9);cam.lookAt(0,1.1,0);
+const ids=['chick','rabbit','cat','croc','frog'];const info={};
+ids.forEach((id,i)=>new THREE.GLTFLoader().load('assets/models/'+id+'.glb',g=>{const m=g.scene;const b=new THREE.Box3().setFromObject(m);const s=b.getSize(new THREE.Vector3());info[id]={size:s.toArray().map(v=>+v.toFixed(2)),min:b.min.toArray().map(v=>+v.toFixed(2))};m.position.x=(i-2)*2.5-(b.min.x+b.max.x)/2;sc.add(m);window.info=info;},undefined,e=>console.error(id,e)));
+(function f(){R.render(sc,cam);requestAnimationFrame(f)})();
+</script>

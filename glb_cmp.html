@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#8bb"><canvas id="c" width="1800" height="700" style="width:100%"></canvas>
+<script src="js/vendor/three.min.js"></script><script src="js/vendor/GLTFLoader.js"></script>
+<script>
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});R.setClearColor(0x8bbbd0);
+const sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,.62));const d=new THREE.DirectionalLight(0xffffff,.55);d.position.set(-3,6,6);sc.add(d);
+const cam=new THREE.PerspectiveCamera(22,1800/700,.1,60);cam.position.set(0,.55,5.2);cam.lookAt(0,.5,0);
+const files=['assets/models/chick.glb','tools/glb_work2/chick_0.05_t.glb','tools/glb_work2/chick_0.12_t.glb'];
+files.forEach((f,i)=>new THREE.GLTFLoader().load(f,g=>{const m=g.scene;m.traverse(o=>{if(o.material){['map','emissiveMap'].forEach(k=>{if(o.material[k])o.material[k].encoding=THREE.LinearEncoding});o.material.needsUpdate=true}});m.position.x=(i-1)*1.9;m.rotation.y=.4;sc.add(m);window['m'+i]=m;},undefined,e=>console.error(f,e)));
+(function f(){R.render(sc,cam);requestAnimationFrame(f)})();
+</script>
