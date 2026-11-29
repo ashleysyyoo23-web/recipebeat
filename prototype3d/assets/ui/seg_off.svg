@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="38.0002" height="35" viewBox="0 0 38.0002 35" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Mask group">
+<mask id="mask0_0_51" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="39" height="35">
+<path id="Rectangle 356" d="M8.50018 0H38.0002L29.5002 35H0.000184059L8.50018 0Z" fill="#4F5B8A"/>
+</mask>
+<g mask="url(#mask0_0_51)">
+<rect id="Rectangle 357" x="32.4062" y="-25.0078" width="10.1944" height="78.1569" transform="rotate(44.116 32.4062 -25.0078)" fill="#4F5B8A"/>
+<rect id="Rectangle 358" x="39.7207" y="-17.9141" width="10.1944" height="78.1569" transform="rotate(44.116 39.7207 -17.9141)" fill="#4F5B8A"/>
+<rect id="Rectangle 359" x="47.0391" y="-10.8125" width="10.1944" height="78.1569" transform="rotate(44.116 47.0391 -10.8125)" fill="#4F5B8A"/>
+<rect id="Rectangle 360" x="54.3574" y="-3.70312" width="10.1944" height="78.1569" transform="rotate(44.116 54.3574 -3.70312)" fill="#4F5B8A"/>
+<rect id="Rectangle 361" x="61.6816" y="3.375" width="10.1944" height="78.1569" transform="rotate(44.116 61.6816 3.375)" fill="#4F5B8A"/>
+</g>
+</g>
+</svg>

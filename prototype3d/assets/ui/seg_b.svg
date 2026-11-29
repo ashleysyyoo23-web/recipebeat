@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="38" height="35" viewBox="0 0 38 35" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Mask group">
+<mask id="mask0_0_20" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="38" height="35">
+<path id="Rectangle 356" d="M8.5 0H38L29.5 35H0L8.5 0Z" fill="#FFF37A"/>
+</mask>
+<g mask="url(#mask0_0_20)">
+<rect id="Rectangle 357" x="32.4062" y="-25.0078" width="10.1944" height="78.1569" transform="rotate(44.116 32.4062 -25.0078)" fill="#FF8A5C"/>
+<rect id="Rectangle 358" x="39.7207" y="-17.9141" width="10.1944" height="78.1569" transform="rotate(44.116 39.7207 -17.9141)" fill="#FF7038"/>
+<rect id="Rectangle 359" x="47.0391" y="-10.8125" width="10.1944" height="78.1569" transform="rotate(44.116 47.0391 -10.8125)" fill="#FF5418"/>
+<rect id="Rectangle 360" x="54.3574" y="-3.70312" width="10.1944" height="78.1569" transform="rotate(44.116 54.3574 -3.70312)" fill="#EA3D00"/>
+<rect id="Rectangle 361" x="61.6816" y="3.375" width="10.1944" height="78.1569" transform="rotate(44.116 61.6816 3.375)" fill="#776E12"/>
+</g>
+</g>
+</svg>

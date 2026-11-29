@@ -5,15 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Recipe Slash – 3D 리듬 프로토타입</title>
 <style>
+  @font-face{font-family:'Luckiest Guy';src:url('vendor/LuckiestGuy-Regular.ttf') format('truetype');font-display:swap}
   @font-face{font-family:Jua;src:url('vendor/Jua-Regular.ttf') format('truetype');font-display:swap}
   html,body{margin:0;height:100%;overflow:hidden;background:#2a1a3a;font-family:Jua,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-synthesis:none;user-select:none;-webkit-user-select:none;touch-action:none}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
   .hud{position:fixed;z-index:4;pointer-events:none;color:#fff;text-shadow:0 2px 0 #2a1a3a,0 0 6px rgba(42,26,58,.7);font-weight:800}
-  #score{top:22px;left:18px;font-size:28px}
-  #score small{display:block;font-size:11px;letter-spacing:.2em;opacity:.8}
-  #restart{position:fixed;z-index:5;top:22px;left:150px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;font-size:18px;cursor:pointer}
-  #acc{top:70px;left:18px;font-size:14px;opacity:.95}
-  #combo{top:22px;left:0;right:0;text-align:center;font-size:44px}
+  #restart{position:fixed;z-index:5;top:20px;right:20px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;font-size:18px;cursor:pointer}
+  #acc,#info,#combo{display:none}
   #combo small{display:block;font-size:13px;letter-spacing:.2em;opacity:.9}
   #combo.bump b{display:inline-block;animation:bump .18s ease-out}
   @keyframes bump{0%{transform:scale(1.35)}100%{transform:scale(1)}}
@@ -26,11 +24,35 @@
   #zone{top:22%;font-size:30px}
   #judge.pop,#zone.pop{animation:pop .6s ease-out}
   @keyframes pop{0%{transform:scale(.6);opacity:1}25%{transform:scale(1.15);opacity:1}70%{opacity:1}100%{transform:scale(1) translateY(-20px);opacity:0}}
-  #info{top:22px;right:18px;font-size:12px;opacity:.85;text-align:right}
   #hint{bottom:96px;left:0;right:0;text-align:center;font-size:13px;opacity:.85}
   #hint .kc{display:inline-block;background:rgba(255,255,255,.88);color:#2a1a3a;border-radius:6px;padding:1px 7px;margin:0 6px 0 12px;text-shadow:none}
-  #prog{position:fixed;z-index:4;top:0;left:0;right:0;height:6px;background:rgba(0,0,0,.25);pointer-events:none}
-  #progFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd24a,#ff8a5c)}
+  /* ── Figma 플레이화면 HUD (1920×1080 기준 좌표, 모서리 기준으로 --s 배율) ── */
+  :root{--s:1}
+  .ui{position:fixed;z-index:4;pointer-events:none;font-family:'Luckiest Guy',Jua,sans-serif;font-weight:400;color:#fff}
+  .ui *{position:absolute;display:block;max-width:none}
+  .ui .t{white-space:nowrap;line-height:normal;font-style:normal;-webkit-text-stroke:5px #1a1f66;paint-order:stroke fill;text-shadow:0 3px 0 rgba(26,31,102,.55)}
+  #uiTL{left:calc(64px*var(--s));top:calc(50px*var(--s));width:381px;height:95px;transform:scale(var(--s));transform-origin:0 0}
+  #uiTL .plate{left:0;top:0;width:381px;height:95px}
+  #uiTL .spark{left:8px;top:0;width:55.01px;height:50.5px}
+  #uiTL #sc{left:48px;top:14px;font-size:66.883px}
+  #uiTC{left:calc(50% - 253px*var(--s));top:0;width:506.35px;height:100px;transform:scale(var(--s));transform-origin:0 0}
+  #uiTC .track{left:0;top:47.33px;width:506.35px;height:12.77px}
+  #uiTC #progIcon{left:0;top:10px;width:79px;height:79px;margin-left:-39.5px;object-fit:cover;transform:translateX(calc(var(--p,0)*506.35px))}
+  #uiBL{left:calc(64px*var(--s));bottom:calc(43px*var(--s));width:489px;height:103.4px;transform:scale(var(--s));transform-origin:0 100%}
+  #uiBL .fs{left:7px;top:11px;width:184px;height:92.4px}
+  #uiBL .fl{left:0;top:0;width:184px;height:92.4px}
+  #uiBL #fv{left:32px;top:31px;font-size:42.524px;-webkit-text-stroke:5px #1a1f66;text-shadow:none}
+  #uiBL .fb{left:184px;top:24px;width:305.05px;height:58.23px}
+  #uiBL .seg{top:35px;width:38px;height:35px}
+  #uiBR{right:calc(83.5px*var(--s));bottom:calc(59.5px*var(--s));width:387.5px;height:66.5px;transform:scale(var(--s));transform-origin:100% 100%}
+  #uiBR .kb{left:0;top:0;width:387.5px;height:66.5px}
+  #uiBR .kt{top:10px;width:59px;height:46px}
+  #uiBR .kl{top:18px;width:27px;font-size:42.524px;-webkit-text-stroke:5px #1a1f66;text-shadow:none}
+  #pop{left:5px;top:-151px;width:358px;height:146px;opacity:0}
+  #pop .t{top:0;left:0;font-size:146.189px;-webkit-text-stroke:0;text-shadow:none;color:#ededed}
+  #pop .t.sh{left:10.4px;top:9px;color:#eb0462}
+  #pop.go{animation:uipop .9s ease-out}
+  @keyframes uipop{0%{opacity:0;transform:scale(.6) rotate(-6deg)}12%{opacity:1;transform:scale(1.12) rotate(2deg)}25%{transform:scale(1) rotate(0)}75%{opacity:1}100%{opacity:0}}
   #pads{position:fixed;z-index:5;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:12px}
   #pads button{width:86px;height:64px;border:0;border-radius:16px;font:inherit;font-weight:800;font-size:18px;color:#2a1a3a;background:rgba(255,255,255,.82);box-shadow:0 4px 0 rgba(42,26,58,.5);touch-action:manipulation}
   #pads button[data-k=L]{background:#ffb49d}#pads button[data-k=R]{background:#8fe3cf}#pads button[data-k=J]{width:130px}
@@ -64,8 +86,10 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/","postprocessing":"./vendor/postprocessing.js"}}</script>
 </head>
 <body>
-<div id="prog"><i id="progFill"></i></div>
-<div id="score" class="hud"><small>SCORE</small><span id="sc">0</span></div>
+<div id="uiTC" class="ui"><img class="track" src="assets/ui/progress_track.svg" alt=""><img id="progIcon" src="assets/ui/croc_icon.png" alt=""></div>
+<div id="uiTL" class="ui"><img class="plate" src="assets/ui/score_plate.svg" alt=""><img class="spark" src="assets/ui/score_spark.svg" alt=""><span id="sc" class="t">0</span></div>
+<div id="uiBL" class="ui"><img class="fs" src="assets/ui/fever_shadow.svg" alt=""><img class="fl" src="assets/ui/fever_label.svg" alt=""><span id="fv" class="t">fever</span><img class="fb" src="assets/ui/fever_bar.svg" alt=""><span id="segs"></span></div>
+<div id="uiBR" class="ui"><img class="kb" src="assets/ui/keys_bar.svg" alt=""><span id="kts"></span><div id="pop"><span class="t sh"></span><span class="t"></span></div></div>
 <button id="restart" title="다시 시작 (R)">↻</button>
 <div id="acc" class="hud"></div>
 <div id="combo" class="hud"></div>
@@ -550,6 +574,29 @@ function updateCombo() {
 }
 function hudAcc() { const d = stats.PERFECT + stats.GOOD + stats.MISS; $('acc').textContent = d ? '정확도 ' + ((stats.PERFECT + stats.GOOD * 0.6) / d * 100).toFixed(1) + '%' : ''; }
 
+/* ───────── Figma HUD (점수판 · 진행바 · 피버 · 키 기록 · +점수) ───────── */
+const UIA = 'assets/ui/', FEVER_SEG = ['seg_a', 'seg_a', 'seg_a', 'seg_b', 'seg_c', 'seg_c', 'seg_c'], uiGrades = [];
+function uiScale() { document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080)); }
+addEventListener('resize', uiScale); uiScale();
+function uiTiles() {
+  let h = ''; for (let i = 0; i < 6; i++) { const g = uiGrades[i - 6 + uiGrades.length] || '', x = 19 + 58.4 * i;
+    h += `<img class="kt" style="left:${x}px" src="${UIA}${g === 'C' || !g ? 'key_tile_c' : 'key_tile'}.svg" alt="">` + (g ? `<span class="kl t" style="left:${x + 16}px">${g}</span>` : ''); }
+  $('kts').innerHTML = h;
+}
+function uiFever() {
+  const n = Math.min(7, Math.floor(combo / 4)); let h = '';
+  for (let i = 0; i < 7; i++) h += `<img class="seg" style="left:${204 + 38 * i}px" src="${UIA}${i < n ? FEVER_SEG[i] : 'seg_off'}.svg" alt="">`;
+  $('segs').innerHTML = h;
+}
+function uiHit(gain, j) {
+  uiGrades.push('A'); uiTiles(); uiFever();
+  const p = $('pop'); p.querySelectorAll('.t').forEach(e => e.textContent = '+ ' + gain);
+  p.classList.remove('go'); void p.offsetWidth; p.classList.add('go');
+}
+function uiMiss() { uiGrades.push('C'); uiTiles(); uiFever(); }
+function uiReset() { uiGrades.length = 0; uiTiles(); uiFever(); $('pop').classList.remove('go'); $('uiTC').style.setProperty('--p', 0); }
+uiReset();
+
 function press(k) {
   const pad = document.querySelector(`#pads [data-k="${k}"]`); if (pad) { pad.classList.add('on'); setTimeout(() => pad.classList.remove('on'), 90); }
   if (!playing) return;
@@ -562,7 +609,7 @@ function press(k) {
 }
 function hit(n, j, off, t) {
   n.state = 1; stats[j]++; combo++; maxCombo = Math.max(maxCombo, combo);
-  score += (j === 'PERFECT' ? 300 : 120) + Math.min(combo, 100) * 5;
+  const gain = (j === 'PERFECT' ? 300 : 120) + Math.min(combo, 100) * 5; score += gain; uiHit(gain, j);
   showJudge(j, j === 'PERFECT' ? '#ffd23f' : '#7ee08a', j === 'GOOD' ? (off < 0 ? '빠름' : '느림') : '');
   sfxHit(j); hudAcc();
   glowKick = Math.max(glowKick, j === 'PERFECT' ? 1 : 0.5);
@@ -578,7 +625,7 @@ function hit(n, j, off, t) {
 function miss(n) {
   n.state = 2; if (n.mesh) fx(n.mesh.position.clone().setY(.6), 'smoke_03', 0x5a4660, 1.7, .55, { normal: true, v: new THREE.Vector3(0, 1.3, 0), grow: 1.4 });
   missFx(n.mesh ? n.mesh.position.clone().setY(.6) : new THREE.Vector3(LANE_X[n.type], .6, 0));
-  stats.MISS++; combo = 0; showJudge('MISS', '#ff6b6b'); hurt = .35; sfxMiss(); hudAcc();
+  stats.MISS++; combo = 0; uiMiss(); showJudge('MISS', '#ff6b6b'); hurt = .35; sfxMiss(); hudAcc();
   if (n.type === 'J') { stumble = .45; shake = .3; }
 }
 function checkMiss(t) {
@@ -596,7 +643,7 @@ async function startGame(withIntro) {
   stopSong();
   for (const n of active) scene.remove(n.mesh);
   active = []; chart = buildChart(); spawnIdx = 0; judgeIdx = 0; score = 0; combo = 0; maxCombo = 0; stats = { PERFECT: 0, GOOD: 0, MISS: 0 }; cues = 0; curZone = ''; shown = 0; lastCombo = 0; updateCombo(); hudAcc(); $('sc').textContent = '0';
-  starting = false; $('progFill').style.width = '0'; $('menu').classList.add('hidden'); $('result').classList.add('hidden');
+  starting = false; uiReset(); $('menu').classList.add('hidden'); $('result').classList.add('hidden');
   if (withIntro === true && (sprite || is3D())) { startIntro(); return; }
   beginSong();
 }
@@ -821,7 +868,7 @@ const dbg = window.__dbg = { auto: false, hold: null, start(sec = 0) {
   for (const n of active) scene.remove(n.mesh);
   active = []; chart = buildChart(); chart.forEach(n => { if (n.t < sec - 0.2) n.state = 3; });
   spawnIdx = judgeIdx = chart.findIndex(n => !n.state); if (spawnIdx < 0) spawnIdx = judgeIdx = chart.length;
-  score = combo = maxCombo = 0; stats = { PERFECT: 0, GOOD: 0, MISS: 0 }; cues = 2; curZone = ''; updateCombo(); hudAcc();
+  score = combo = maxCombo = 0; stats = { PERFECT: 0, GOOD: 0, MISS: 0 }; cues = 2; curZone = ''; updateCombo(); hudAcc(); uiReset();
   perfStart = performance.now() - sec * 1000; playing = true;
 }, get stats() { return { ...stats, score, maxCombo, total: chart.length, zone: curZone, playing }; }, get hero() { return hero; }, get camera() { return camera; }, get world() { return world; } };
 
@@ -837,7 +884,7 @@ function frame() {
     if (dbg.auto) for (let i = judgeIdx; i < chart.length; i++) { const n = chart[i]; if (n.t - t > .03) break; if (n.state === 0 && n.t - t < .004) press(n.type); }
     if (cues === 0 && t >= 0) { cues = 1; showJudge('READY', '#5ec8ff'); }
     if (cues === 1 && t >= 2.2) { cues = 2; showJudge('GO!', '#ffd23f'); }
-    $('progFill').style.width = Math.min(100, Math.max(0, t / SONG_LEN * 100)) + '%';
+    $('uiTC').style.setProperty('--p', Math.min(1, Math.max(0, t / SONG_LEN)));
     if (shown !== score) { shown += (score - shown) * Math.min(1, dt * 14); if (Math.abs(score - shown) < 2) shown = score; $('sc').textContent = Math.round(shown).toLocaleString(); }
     if (combo !== lastCombo) updateCombo();
     if (t > SONG_LEN) finish();
