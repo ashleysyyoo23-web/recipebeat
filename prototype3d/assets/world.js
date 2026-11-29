@@ -73,7 +73,7 @@ export async function loadZone(name, url, metaUrl, style = {}) {
   const byName = {}; root.children.forEach(c => { byName[c.name] = c; });
   const fixed = byName['Fixed'] || null;
   const segs = []; for (let i = 0; i < NSEG; i++) segs.push(byName['Seg_' + i]);
-  if (new URLSearchParams(location.search).get('refine') !== '0') segs.forEach(s => s && refineForBend(s));          // 둥근 길에서 바닥이 직선으로 꺾여 보이지 않게 긴 삼각형만 잘게 나눔
+  if (new URLSearchParams(location.search).get('refine') !== '0') [...segs, fixed].forEach(s => s && refineForBend(s, s === fixed ? 2.4 : 1.6));          // 둥근 길에서 바닥이 직선으로 꺾여 보이지 않게 긴 삼각형만 잘게 나눔
   const arches = root.children.filter(c => /^(Filament|Vermilion)/.test(c.name));   // 오븐의 열선 아치
   // 카메라 / 앵커
   const c = meta.camera, f = c.fwd;
