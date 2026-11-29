@@ -48,6 +48,15 @@
   #uiBR .kb{left:0;top:0;width:387.5px;height:66.5px}
   #uiBR .kt{top:10px;width:59px;height:46px}
   #uiBR .kl{top:18px;width:27px;font-size:42.524px;-webkit-text-stroke:5px #1a1f66;text-shadow:none}
+  #uiTL .x2t{display:none;left:292px;top:6px;font-size:54px;color:#eb0462;-webkit-text-stroke:5px #fff;paint-order:stroke fill;text-shadow:none;transform:rotate(-8deg)}
+  #uiTL.x2 .x2t{display:block;animation:x2p .5s ease-in-out infinite alternate}
+  @keyframes x2p{from{transform:rotate(-8deg) scale(1)}to{transform:rotate(-4deg) scale(1.16)}}
+  #uiBL.fever .fl{filter:drop-shadow(0 0 16px #ff7a2a) brightness(1.18)}
+  #uiBL.fever #fv{animation:fvp .35s ease-in-out infinite alternate}
+  @keyframes fvp{from{transform:scale(1)}to{transform:scale(1.14)}}
+  #feverEdge{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 140px 36px rgba(255,110,30,.6),inset 0 0 320px 60px rgba(235,4,98,.28)}
+  #feverEdge.on{opacity:1;animation:fedge .5s ease-in-out infinite alternate}
+  @keyframes fedge{from{filter:brightness(.8)}to{filter:brightness(1.25)}}
   #pop{left:5px;top:-151px;width:358px;height:146px;opacity:0}
   #pop .t{top:0;left:0;font-size:146.189px;-webkit-text-stroke:0;text-shadow:none;color:#ededed}
   #pop .t.sh{left:10.4px;top:9px;color:#eb0462}
@@ -87,7 +96,8 @@
 </head>
 <body>
 <div id="uiTC" class="ui"><img class="track" src="assets/ui/progress_track.svg" alt=""><img id="progIcon" src="assets/ui/croc_icon.png" alt=""></div>
-<div id="uiTL" class="ui"><img class="plate" src="assets/ui/score_plate.svg" alt=""><img class="spark" src="assets/ui/score_spark.svg" alt=""><span id="sc" class="t">0</span></div>
+<div id="uiTL" class="ui"><img class="plate" src="assets/ui/score_plate.svg" alt=""><img class="spark" src="assets/ui/score_spark.svg" alt=""><span id="sc" class="t">0</span><span class="x2t t">x2</span></div>
+<div id="feverEdge"></div>
 <div id="uiBL" class="ui"><img class="fs" src="assets/ui/fever_shadow.svg" alt=""><img class="fl" src="assets/ui/fever_label.svg" alt=""><span id="fv" class="t">fever</span><img class="fb" src="assets/ui/fever_bar.svg" alt=""><span id="segs"></span></div>
 <div id="uiBR" class="ui"><img class="kb" src="assets/ui/keys_bar.svg" alt=""><span id="kts"></span><div id="pop"><span class="t sh"></span><span class="t"></span></div></div>
 <button id="restart" title="다시 시작 (R)">↻</button>
@@ -587,18 +597,39 @@ function uiTiles() {
     h += `<img class="kt" style="left:${x}px" src="${UIA}${g === 'C' || !g ? 'key_tile_c' : 'key_tile'}.svg" alt="">` + (g ? `<span class="kl t" style="left:${x + 16}px">${g}</span>` : ''); }
   $('kts').innerHTML = h;
 }
+/* 피버: PERFECT +1 / GOOD +0.5 가 FEVER_MAX 까지 쌓이면 FEVER_LEN 초 동안 점수 x2 + 연출. MISS 는 게이지를 FEVER_MISS 만큼 깎는다(피버 중엔 영향 없음). */
+const FEVER_MAX = 28, FEVER_LEN = 8, FEVER_MISS = 12, FEVER_MULT = 2;
+let feverCharge = 0, feverT = 0, segShown = -1, feverTick = 0;
 function uiFever() {
-  const n = Math.min(7, Math.floor(combo / 4)); let h = '';
+  const n = feverT > 0 ? Math.max(1, Math.ceil(7 * feverT / FEVER_LEN)) : Math.min(7, Math.floor(feverCharge / (FEVER_MAX / 7)));
+  if (n === segShown) return; segShown = n; let h = '';
   for (let i = 0; i < 7; i++) h += `<img class="seg" style="left:${204 + 38 * i}px" src="${UIA}${i < n ? FEVER_SEG[i] : 'seg_off'}.svg" alt="">`;
   $('segs').innerHTML = h;
 }
+function feverSet(on) { $('uiBL').classList.toggle('fever', on); $('uiTL').classList.toggle('x2', on); $('feverEdge').classList.toggle('on', on); }
+function feverStart() {
+  feverT = FEVER_LEN; feverCharge = 0; feverSet(true); uiFever();
+  showJudge('FEVER!', '#ff8a3c'); fovKick = 1.4; flash = .2; glowKick = 1.6; shake = .35;
+  burst(new THREE.Vector3(0, .8, .3), 0xff8a3c, 36, 9); burst(new THREE.Vector3(0, .8, .3), 0xffe27a, 24, 7);
+  fx(new THREE.Vector3(0, .6, .3), 'circle_05', 0xff8a3c, 3.2, .6, { grow: 3 });
+}
+function feverEnd() { feverT = 0; feverCharge = 0; feverSet(false); segShown = -1; uiFever(); }
+function feverUpdate(dt) {                      // 매 프레임(플레이 중)
+  if (feverT <= 0) return;
+  feverT -= dt; if (feverT <= 0) { feverEnd(); return; }
+  glowKick = Math.max(glowKick, .45);           // 블룸을 계속 살짝 올려 빛나게
+  feverTick -= dt; if (feverTick <= 0) { feverTick = .22; fx(new THREE.Vector3(rnd(-1.4, 1.4), rnd(.2, 1.6), rnd(-.5, .6)), 'star_04', Math.random() < .5 ? 0xffb347 : 0xff5fa2, rnd(.25, .5), rnd(.5, .8), { v: new THREE.Vector3(0, rnd(1.2, 2.4), 0) }); }
+  uiFever();
+}
+function feverGain(j) { if (feverT > 0) return; feverCharge = Math.min(FEVER_MAX, feverCharge + (j === 'PERFECT' ? 1 : .5)); if (feverCharge >= FEVER_MAX) feverStart(); }
+function feverMiss() { if (feverT > 0) return; feverCharge = Math.max(0, feverCharge - FEVER_MISS); }
 function uiHit(gain, j) {
   uiGrades.push('A'); uiTiles(); uiFever();
   const p = $('pop'); p.querySelectorAll('.t').forEach(e => e.textContent = '+ ' + gain);
   p.classList.remove('go'); void p.offsetWidth; p.classList.add('go');
 }
 function uiMiss() { uiGrades.push('C'); uiTiles(); uiFever(); }
-function uiReset() { uiGrades.length = 0; uiTiles(); uiFever(); $('pop').classList.remove('go'); $('uiTC').style.setProperty('--p', 0); }
+function uiReset() { feverT = 0; feverCharge = 0; segShown = -1; feverSet(false); uiGrades.length = 0; uiTiles(); uiFever(); $('pop').classList.remove('go'); $('uiTC').style.setProperty('--p', 0); }
 uiReset();
 
 function press(k) {
@@ -614,7 +645,7 @@ function press(k) {
 }
 function hit(n, j, off, t) {
   n.state = 1; stats[j]++; combo++; maxCombo = Math.max(maxCombo, combo);
-  const gain = (j === 'PERFECT' ? 300 : 120) + Math.min(combo, 100) * 5; score += gain; uiHit(gain, j);
+  const gain = ((j === 'PERFECT' ? 300 : 120) + Math.min(combo, 100) * 5) * (feverT > 0 ? FEVER_MULT : 1); score += gain; feverGain(j); uiHit(gain, j);
   showJudge(j, j === 'PERFECT' ? '#ffd23f' : '#7ee08a', j === 'GOOD' ? (off < 0 ? '빠름' : '느림') : '');
   sfxHit(j); hudAcc();
   glowKick = Math.max(glowKick, j === 'PERFECT' ? 1 : 0.5);
@@ -630,7 +661,7 @@ function hit(n, j, off, t) {
 function miss(n) {
   n.state = 2; if (n.mesh) fx(n.mesh.position.clone().setY(.6), 'smoke_03', 0x5a4660, 1.7, .55, { normal: true, v: new THREE.Vector3(0, 1.3, 0), grow: 1.4 });
   missFx(n.mesh ? n.mesh.position.clone().setY(.6) : new THREE.Vector3(LANE_X[n.type], .6, 0));
-  stats.MISS++; combo = 0; uiMiss(); showJudge('MISS', '#ff6b6b'); hurt = .35; sfxMiss(); hudAcc();
+  stats.MISS++; combo = 0; feverMiss(); uiMiss(); showJudge('MISS', '#ff6b6b'); hurt = .35; sfxMiss(); hudAcc();
   if (n.type === 'J') { stumble = .45; shake = .3; }
 }
 function checkMiss(t) {
@@ -887,7 +918,7 @@ function frame() {
   if (!playing && !intro && startScene.render(dt)) return;
   let t;
   if (playing) {
-    t = gameTime(); checkMiss(t);
+    t = gameTime(); checkMiss(t); feverUpdate(dt);
     // A debug seek clears active meshes. Prime their visuals before the first automatic input.
     if (dbg.auto && active.length === 0) updateNotes(t, 0);
     if (dbg.auto) for (let i = judgeIdx; i < chart.length; i++) { const n = chart[i]; if (n.t - t > .5) break; const c = n.type === 'J' ? JCENT : 0; if (n.state === 0 && n.t - c - t < .004 && n.t - c - t > -.05) press(n.type); }
