@@ -8,13 +8,62 @@ export const highQuality = (() => {
   return !matchMedia('(pointer:coarse)').matches;
 })();
 
-// 둥근 길(curved world): 판정선에서 BEND.start m 이상 먼 곳부터 길이 아래로(bend) / 옆으로(bendx) 휘어짐.
-// 월드 재질은 정점 셰이더에서, 노트·밀대는 같은 식(bendY/bendX)으로 위치를 옮겨 길 위에 붙어 있게 한다.
+// 둥근 길(curved world): 판정선에서 BEND.start m 뒤부터 BEND.len m 구간에 걸쳐 길이 부드러운 S자(양 끝 기울기 0)로 아래로(bend, m) / 옆으로(bendx, m) 휘고,
+// 그 뒤는 일정하게 내려앉아 끝 배경(냉장고·후드)이 통째로 같이 가라앉음. 월드 재질은 정점 셰이더에서, 노트·밀대는 같은 식(bendY/bendX)으로 위치를 옮긴다.
 const _q = new URLSearchParams(location.search);
-export const BEND = { v: +(_q.get('bend') ?? .012), x: +(_q.get('bendx') ?? 0), start: 8, max: 14 };   // max: 이만큼 멀어진 뒤로는 일정하게 내려앉아 끝 배경(냉장고·후드)이 통째로 같이 가라앉음
-const _bd = z => Math.pow(Math.min(Math.max(0, -z - BEND.start), BEND.max), 2);
-export const bendY = z => -BEND.v * _bd(z);
-export const bendX = z => BEND.x * _bd(z);
+export const BEND = { v: +(_q.get('bend') ?? 2.4), x: +(_q.get('bendx') ?? 0), start: 3, len: 19 };
+const _ss = z => { const u = Math.min(1, Math.max(0, (-z - BEND.start) / BEND.len)); return u * u * (3 - 2 * u); };
+export const bendY = z => -BEND.v * _ss(z);
+export const bendX = z => BEND.x * _ss(z);
+
+/* 바닥 같은 긴 삼각형은 정점이 양 끝에만 있어 휘어도 직선으로 꺾여 보이므로, z 방향으로 maxLen m 보다 긴 삼각형만 잘게 나눈다.
+   짧은 삼각형은 typed array 통째 복사(빠름), 긴 삼각형만 JS 로 재귀 분할한다. */
+export function refineForBend(root, maxLen = 1.6) {
+  root.updateMatrixWorld(true);
+  const done = new Map(), a = new THREE.Vector3();
+  root.traverse(o => {
+    if (!o.isMesh || o.isSkinnedMesh) return;
+    if (done.has(o.geometry)) { o.geometry = done.get(o.geometry); return; }
+    const src = o.geometry, M = o.matrixWorld;
+    const ng = src.index ? src.toNonIndexed() : src;                 // 정점 3개씩 한 삼각형
+    const P = ng.attributes.position, nTri = P.count / 3, wz = new Float32Array(P.count);
+    for (let i = 0; i < P.count; i++) wz[i] = a.fromBufferAttribute(P, i).applyMatrix4(M).z;
+    const longTri = [];
+    for (let t = 0; t < nTri; t++) {
+      const z0 = wz[t * 3], z1 = wz[t * 3 + 1], z2 = wz[t * 3 + 2];
+      if (Math.max(z0, z1, z2) - Math.min(z0, z1, z2) > maxLen) longTri.push(t);
+    }
+    if (!longTri.length) { done.set(src, src); return; }
+    const names = Object.keys(ng.attributes), at = names.map(k => ng.attributes[k]);
+    const vert = i => at.map(A => { const r = []; for (let c = 0; c < A.itemSize; c++) r.push(A.array[i * A.itemSize + c]); return r; });
+    const mid = (u, v) => u.map((r, k) => r.map((x, c) => (x + v[k][c]) / 2));
+    const zOf = v => { a.set(v[0][0], v[0][1], v[0][2]).applyMatrix4(M); return a.z; };
+    const gen = [];                                                  // 분할로 생긴 삼각형들(정점별 속성 배열)
+    for (const t of longTri) {                                       // 변마다 중점을 잡아 1→4 로 쪼갬(z 폭이 maxLen 이하가 될 때까지, 최대 3단계 = 64개)
+      const stack = [[vert(t * 3), vert(t * 3 + 1), vert(t * 3 + 2), 0]];
+      while (stack.length) {
+        const tri = stack.pop(), z = [zOf(tri[0]), zOf(tri[1]), zOf(tri[2])];
+        if (Math.max(z[0], z[1], z[2]) - Math.min(z[0], z[1], z[2]) <= maxLen || tri[3] >= 3) { gen.push(tri); continue; }
+        const [A, B, C] = tri, ab = mid(A, B), bc = mid(B, C), ca = mid(C, A), d = tri[3] + 1;
+        stack.push([A, ab, ca, d], [ab, B, bc, d], [ca, bc, C, d], [ab, bc, ca, d]);
+      }
+    }
+    const isLong = new Uint8Array(nTri); for (const t of longTri) isLong[t] = 1;
+    const keep = nTri - longTri.length, total = (keep + gen.length) * 3;
+    const g = new THREE.BufferGeometry();
+    names.forEach((k, ai) => {
+      const A = at[ai], size = A.itemSize, arr = new A.array.constructor(total * size); let w = 0, run = -1;
+      for (let t = 0; t <= nTri; t++) {                              // 연속된 짧은 삼각형 구간을 통째로 복사
+        if (t < nTri && !isLong[t]) { if (run < 0) run = t; continue; }
+        if (run >= 0) { arr.set(A.array.subarray(run * 3 * size, t * 3 * size), w); w += (t - run) * 3 * size; run = -1; }
+      }
+      for (const tri of gen) for (let q = 0; q < 3; q++) for (let c = 0; c < size; c++) arr[w++] = tri[q][ai][c];
+      g.setAttribute(k, new THREE.BufferAttribute(arr, size, A.normalized));
+    });
+    g.userData = { ...src.userData }; g.computeBoundingSphere();
+    done.set(src, g); o.geometry = g;
+  });
+}
 
 const palettes = {
   board: { air: 0xcfdcc0, rim: 0xffde9c, shadow: 0x8b80a8, density: .012, falloff: .15, edge: .16, mistStart: 8, sun: [-8, 12, 2], fill: [7, 5, -10] },
@@ -27,7 +76,7 @@ const state = {
 };
 state.stageWeights = new THREE.Uniform(new THREE.Vector3(1,0,0));
 window.__stage = state;   // 디버그: 콘솔에서 __stage.stageBend.value.set(v, x, start, max) 로 휘어짐을 실시간 조절
-state.stageBend = new THREE.Uniform(new THREE.Vector4(BEND.v, BEND.x, BEND.start, BEND.max));
+state.stageBend = new THREE.Uniform(new THREE.Vector4(BEND.v, BEND.x, BEND.start, BEND.len));
 state.stageArches = new THREE.Uniform(new THREE.Vector4(1e3,1e3,1e3,1e3));
 const weights = {board:new THREE.Vector3(1,0,0), stove:new THREE.Vector3(0,1,0), oven:new THREE.Vector3(0,0,1)};
 // The filaments follow the existing world animation. Sample their transforms after the world update.
@@ -128,7 +177,7 @@ export function shadeStageMaterial(m) {
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms,state);
     shader.vertexShader = 'varying vec3 stageWorld; uniform vec4 stageBend;\n' + shader.vertexShader
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 sbW=(modelMatrix*vec4(transformed,1.)).xyz; float sbD=min(max(0.,-sbW.z-stageBend.z),stageBend.w); float sbD2=sbD*sbD; transformed+=inverse(mat3(modelMatrix))*vec3(stageBend.y*sbD2,-stageBend.x*sbD2,0.); }')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 sbW=(modelMatrix*vec4(transformed,1.)).xyz; float sbU=clamp((-sbW.z-stageBend.z)/stageBend.w,0.,1.); float sbS=sbU*sbU*(3.-2.*sbU); transformed+=inverse(mat3(modelMatrix))*vec3(stageBend.y*sbS,-stageBend.x*sbS,0.); }')
       .replace('#include <project_vertex>', '#include <project_vertex>\nstageWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
     shader.fragmentShader = 'varying vec3 stageWorld; uniform vec3 stageAir,stageRim,stageShadow,stageWeights; uniform vec4 stageAirParams,stageArches;\n'
       + shader.fragmentShader.replace('#include <opaque_fragment>', lighting+'\n#include <opaque_fragment>');
@@ -136,7 +185,7 @@ export function shadeStageMaterial(m) {
     if (encode) shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>',
        '#include <dithering_fragment>\ngl_FragColor.a=.06+.35*vViewPosition.z/(16.+vViewPosition.z);');
   };
-  m.customProgramCacheKey = () => encode ? 'stage-air-depth-bend-v3' : 'stage-air-bend-v3';
+  m.customProgramCacheKey = () => encode ? 'stage-air-depth-bend-v4' : 'stage-air-bend-v4';
   return m;
 }
 
