@@ -624,7 +624,7 @@ addEventListener('resize', resize); resize();
 /* 카메라: 각 블렌드 파일의 Player camera 에서 살짝 뒤·위로(악어가 가운데 레인을 가리지 않게). ?cam=art 이면 원본 공유 링크의 카메라 */
 const CAMMODE = params.get('cam') || 'unified';                       // unified(기본: 세 구간 같은 카메라) | blend(구간별 Blender 카메라) | art
 const CAM_OFF = new THREE.Vector3(0, 1.0, .8), CAM_PITCH = .03;
-const CU = { y: +(params.get('camy') || 3.1), z: +(params.get('camz') || 5.3), pitch: +(params.get('pitch') || 11), fov: +(params.get('fov') || 52) };   // 통일 카메라: 높이, 뒤로 거리, 내려보는 각(도), 세로 FOV
+const CU = { y: +(params.get('camy') || 2.12), z: +(params.get('camz') || 4.85), pitch: +(params.get('pitch') || 6), fov: +(params.get('fov') || 51) };   // 통일 카메라: 높이, 뒤로 거리, 내려보는 각(도), 세로 FOV
 const CU_DIR = new THREE.Vector3(0, -Math.sin(CU.pitch * Math.PI / 180), -Math.cos(CU.pitch * Math.PI / 180));
 const camPos = new THREE.Vector3(0, 2.1, 4.9), camDir = new THREE.Vector3(0, -.1, -1).normalize(), camLook = new THREE.Vector3(), camTP = new THREE.Vector3(), camTD = new THREE.Vector3();
 let camFov = 51;
