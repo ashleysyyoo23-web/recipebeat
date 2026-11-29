@@ -17,6 +17,7 @@ function buildMenu(menu, held) {
   const style = document.createElement('style');
   style.textContent = `
     html.recipe-room body:has(#menu:not(.hidden)) > :is(.ui,.hud,#restart,#pads,#flash,#wflash){visibility:hidden}
+    html.room-loading #menu:not(.hidden){background:#f7e1c2 !important}
     .recipe-room #menu:not(.hidden){display:block;inset:0;padding:0;background:transparent;color:#392c30;overflow:hidden;pointer-events:none;text-align:left}
     #menu .room-title{position:absolute;top:max(20px,4.1vh);left:4vw;color:#fff9e7;text-shadow:0 3px 0 #62452e,0 0 18px #33201988}
     #menu .room-title h1{font:clamp(24px,3vw,44px)/1 'Luckiest Guy',Jua,sans-serif;margin:0;text-shadow:inherit}
@@ -177,6 +178,8 @@ export function createStartScene(renderer,environment,high,launch) {
     if(visible()&&canPlay()&&selected){held.clear();launch(selected.recipe);}
   }
   ui=buildMenu(menu,held);
+  const helpText=menu.querySelector('.room-help'),helpDone=helpText.textContent;
+  document.documentElement.classList.add('room-loading');helpText.textContent='주방을 불러오는 중… (처음 한 번은 조금 걸려요)';helpText.style.display='block';
   addEventListener('keydown',e=>{
     if(!visible()||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('.room-tools'))return;
     const enter=e.code==='Enter'||e.code==='NumpadEnter';
@@ -212,6 +215,7 @@ export function createStartScene(renderer,environment,high,launch) {
     if(high)effects.unshift(new BloomEffect({intensity:.25,luminanceThreshold:1,luminanceSmoothing:.24,kernelSize:KernelSize.SMALL,resolutionScale:.35}));
     pipeline.addPass(new EffectPass(camera,...effects));
     if(high)pipeline.addPass(new EffectPass(camera,new SMAAEffect({preset:SMAAPreset.LOW})));
+    document.documentElement.classList.remove('room-loading');helpText.textContent=helpDone;helpText.style.display='';
   },undefined,err=>{menu.querySelector('#msg').textContent='주방을 불러오지 못했습니다. 새로고침해 주세요.';console.error(err);});
   function setCroc(source){
     actor=cloneSkeleton(source);const box=new T.Box3().setFromObject(actor);
