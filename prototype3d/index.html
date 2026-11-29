@@ -95,7 +95,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EffectComposer, EffectPass, RenderPass, BloomEffect, VignetteEffect, BrightnessContrastEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, SMAAPreset, BlendFunction, Effect, KernelSize } from 'postprocessing';
-import { highQuality, StageFocus, updateStageLook, updateHeatSources } from './assets/stage-look.js';
+import { highQuality, StageFocus, updateStageLook, updateHeatSources, bendX, bendY } from './assets/stage-look.js';
 import { loadZone, World } from './assets/world.js';
 
 /* ───────── 원본(키친 리듬 크록)과 같은 상수 · 구간 시간표 ───────── */
@@ -353,23 +353,20 @@ function makeNote(type) {
 }
 
 /* 구간이 바뀌는 이음매마다 놓이는 밀대: 점프 장애물과 똑같은 모델·재질·외곽선·구르기(makeNote('J')), 판정만 없음.
-   기존 장애물 밀대의 간격은 그대로 두고, 너무 붙으면 이 밀대만 이음매 근처에서 살짝(최대 SEAM_SHIFT m) 비켜 놓는다 */
-const SEAM_PINS = [], SEAM_CLEAR = 3.4, SEAM_SHIFT = 1.8;
-let obstacleT = null;
+   기존 장애물 밀대의 간격은 그대로 두고, 장애물 밀대와 SEAM_GAP(5초) 안에 겹치는 이음매에는 놓지 않는다(이미 같은 자리에 밀대가 있으므로) */
+const SEAM_PINS = [], SEAM_GAP = +(params.get('pingap') || 5);   // 밀대끼리 최소 간격(초)
+let obstacleT = null, obstacleFor = null;
 function updateSeamPins(t) {
   if (!SEAM_PINS.length) for (let i = 0; i < 3; i++) { const m = makeNote('J'); m.visible = false; scene.add(m); SEAM_PINS.push(m); }
-  if (!obstacleT) obstacleT = chart.filter(n => n.type === 'J').map(n => n.t);
+  if (obstacleFor !== chart) { obstacleFor = chart; obstacleT = chart.filter(n => n.type === 'J').map(n => n.t); }   // 게임을 새로 시작하면 chart 가 새 배열이 되므로 다시 계산
   const sl = world.slots.slice().sort((x, y) => x.z - y.z); let k = 0;
   for (let i = 0; i < sl.length - 1 && k < SEAM_PINS.length; i++) {
     const a = sl[i], b = sl[i + 1];
     if (b.z - a.z > 8 || a.zone === b.zone) continue;               // 링이 되감기는 자리(멀리 떨어진 쌍)와 같은 구간끼리는 제외
-    const seam = (a.z + b.z) / 2; let z = seam;
-    for (const tj of obstacleT) {                                    // 가까운 장애물 밀대가 있으면 그 반대쪽으로 비킴
-      const zj = -(tj - t) * SPEED, d = z - zj;
-      if (Math.abs(d) < SEAM_CLEAR) z = THREE.MathUtils.clamp(zj + (d < 0 ? -SEAM_CLEAR : SEAM_CLEAR), seam - SEAM_SHIFT, seam + SEAM_SHIFT);
-    }
-    if (z > 10) continue;
-    const m = SEAM_PINS[k++]; m.position.set(0, 0, z); m.visible = z > spawnZ;
+    const z = (a.z + b.z) / 2; if (z > 10) continue;
+    const ts = t - z / SPEED;                                        // 이 이음매가 판정선에 닿는 곡 시간(밀대가 움직여도 변하지 않음)
+    if (obstacleT.some(tj => Math.abs(ts - tj) < SEAM_GAP)) continue;   // 장애물 밀대와 5초 안에 겹치면 이음매 밀대는 생략
+    const m = SEAM_PINS[k++]; m.position.set(bendX(z), bendY(z), z); m.visible = z > spawnZ;
     if (m.visible) m.scale.setScalar(Math.min(1, Math.max(.02, (z - spawnZ) * .6)));
     m.userData.roll.rotation.x = -z / .38;
   }
@@ -778,7 +775,7 @@ function updateNotes(t, dt) {
       h.position.x += dt * 3; inner.position.x -= dt * 3; h.rotation.z -= n.spin * dt; inner.rotation.z += n.spin * dt; h.rotation.x += dt * 8; inner.rotation.x += dt * 6;
       n.life -= dt; m.scale.setScalar(Math.max(.01, Math.min(1, n.life * 2))); if (n.life <= 0) { scene.remove(m); active.splice(i, 1); } continue;
     }
-    const z = -(n.t - t) * SPEED; m.position.set(LANE_X[n.type], 0, z);
+    const z = -(n.t - t) * SPEED; m.position.set(LANE_X[n.type] + bendX(z), bendY(z), z);
     m.visible = z > spawnZ; if (m.visible) m.scale.setScalar(Math.min(1, Math.max(.02, (z - spawnZ) * .6)));   // 냉장고/후드 앞에서 튀어나오듯 등장
     if (n.type === 'J') m.userData.roll.rotation.x = -z / .38;
     else { const ph = (t - T0) / BEAT, inner = m.userData.inner; inner.position.y = Math.abs(Math.sin(ph * PI)) * .3; const sq = .08 * Math.cos(ph * PI * 2); inner.scale.set(.56 * (1 + sq), .56 * (1 - sq), .56); if (n.state === 2) inner.rotation.z += dt * 6; }

@@ -8,6 +8,14 @@ export const highQuality = (() => {
   return !matchMedia('(pointer:coarse)').matches;
 })();
 
+// 둥근 길(curved world): 판정선에서 BEND.start m 이상 먼 곳부터 길이 아래로(bend) / 옆으로(bendx) 휘어짐.
+// 월드 재질은 정점 셰이더에서, 노트·밀대는 같은 식(bendY/bendX)으로 위치를 옮겨 길 위에 붙어 있게 한다.
+const _q = new URLSearchParams(location.search);
+export const BEND = { v: +(_q.get('bend') ?? .012), x: +(_q.get('bendx') ?? 0), start: 8, max: 14 };   // max: 이만큼 멀어진 뒤로는 일정하게 내려앉아 끝 배경(냉장고·후드)이 통째로 같이 가라앉음
+const _bd = z => Math.pow(Math.min(Math.max(0, -z - BEND.start), BEND.max), 2);
+export const bendY = z => -BEND.v * _bd(z);
+export const bendX = z => BEND.x * _bd(z);
+
 const palettes = {
   board: { air: 0xcfdcc0, rim: 0xffde9c, shadow: 0x8b80a8, density: .012, falloff: .15, edge: .16, mistStart: 8, sun: [-8, 12, 2], fill: [7, 5, -10] },
   stove: { air: 0x8198c7, rim: 0x6be1ff, shadow: 0x57778e, density: .038, falloff: .16, edge: .27, mistStart: 5, sun: [-7, 10, 4], fill: [8, 6, -12] },
@@ -18,6 +26,8 @@ const state = {
   stageShadow: new THREE.Uniform(new THREE.Color()), stageAirParams: new THREE.Uniform(new THREE.Vector4())
 };
 state.stageWeights = new THREE.Uniform(new THREE.Vector3(1,0,0));
+window.__stage = state;   // 디버그: 콘솔에서 __stage.stageBend.value.set(v, x, start, max) 로 휘어짐을 실시간 조절
+state.stageBend = new THREE.Uniform(new THREE.Vector4(BEND.v, BEND.x, BEND.start, BEND.max));
 state.stageArches = new THREE.Uniform(new THREE.Vector4(1e3,1e3,1e3,1e3));
 const weights = {board:new THREE.Vector3(1,0,0), stove:new THREE.Vector3(0,1,0), oven:new THREE.Vector3(0,0,1)};
 // The filaments follow the existing world animation. Sample their transforms after the world update.
@@ -117,15 +127,16 @@ export function shadeStageMaterial(m) {
   const encode = highQuality && !m.transparent;
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms,state);
-    shader.vertexShader = 'varying vec3 stageWorld;\n' + shader.vertexShader.replace('#include <project_vertex>',
-      '#include <project_vertex>\nstageWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
+    shader.vertexShader = 'varying vec3 stageWorld; uniform vec4 stageBend;\n' + shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 sbW=(modelMatrix*vec4(transformed,1.)).xyz; float sbD=min(max(0.,-sbW.z-stageBend.z),stageBend.w); float sbD2=sbD*sbD; transformed+=inverse(mat3(modelMatrix))*vec3(stageBend.y*sbD2,-stageBend.x*sbD2,0.); }')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nstageWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
     shader.fragmentShader = 'varying vec3 stageWorld; uniform vec3 stageAir,stageRim,stageShadow,stageWeights; uniform vec4 stageAirParams,stageArches;\n'
       + shader.fragmentShader.replace('#include <opaque_fragment>', lighting+'\n#include <opaque_fragment>');
     // Encode positive view depth only for opaque scenery. Gameplay coverage stays at its native alpha.
     if (encode) shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>',
        '#include <dithering_fragment>\ngl_FragColor.a=.06+.35*vViewPosition.z/(16.+vViewPosition.z);');
   };
-  m.customProgramCacheKey = () => encode ? 'stage-air-depth-v1' : 'stage-air-v1';
+  m.customProgramCacheKey = () => encode ? 'stage-air-depth-bend-v3' : 'stage-air-bend-v3';
   return m;
 }
 
