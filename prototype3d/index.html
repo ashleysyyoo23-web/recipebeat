@@ -20,6 +20,9 @@
   #judge,#zone{left:0;right:0;text-align:center;opacity:0}
   #judge{top:36%;font-size:40px}
   #judge .js{display:block;font-size:16px;opacity:.9}
+  #judge .jt{display:inline-block;font-weight:900;letter-spacing:.04em;text-shadow:0 0 16px currentColor,0 3px 0 rgba(30,10,40,.45);-webkit-text-stroke:1.5px rgba(40,14,50,.55);paint-order:stroke fill}
+  #judge.miss .jt{animation:jshake .3s ease-out}
+  @keyframes jshake{0%,100%{transform:translateX(0) rotate(0)}15%{transform:translateX(-9px) rotate(-3deg)}35%{transform:translateX(8px) rotate(2.5deg)}55%{transform:translateX(-5px) rotate(-1.5deg)}75%{transform:translateX(3px)}}
   #zone{top:22%;font-size:30px}
   #judge.pop,#zone.pop{animation:pop .6s ease-out}
   @keyframes pop{0%{transform:scale(.6);opacity:1}25%{transform:scale(1.15);opacity:1}70%{opacity:1}100%{transform:scale(1) translateY(-20px);opacity:0}}
@@ -229,7 +232,7 @@ const dotCv = document.createElement('canvas'); dotCv.width = dotCv.height = 64;
 { const g = dotCv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
 const dotTex = new THREE.CanvasTexture(dotCv);
 const fxT = {};                                                   // Kenney Particle Pack (CC0)
-for (const n of ['circle_05', 'flare_01', 'slash_02', 'smoke_01', 'smoke_03', 'smoke_06', 'star_04']) { const t = new THREE.TextureLoader().load(`assets/fx/${n}.png`); t.colorSpace = THREE.SRGBColorSpace; fxT[n] = t; }
+for (const n of ['circle_05', 'flare_01', 'slash_02', 'slash_04', 'trace_01', 'spark_05', 'star_01', 'light_01', 'dirt_01', 'smoke_01', 'smoke_03', 'smoke_06', 'star_04']) { const t = new THREE.TextureLoader().load(`assets/fx/${n}.png`); t.colorSpace = THREE.SRGBColorSpace; fxT[n] = t; }
 const ptsMat = new THREE.PointsMaterial({ size: 0.4, map: fxT.star_04, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 const pts = new THREE.Points(ptsGeo, ptsMat); pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts);
 
@@ -490,10 +493,30 @@ function fx(pos, tex, color, size, life, o = {}) {
   m.map = fxT[tex]; m.color.set(color); m.blending = o.normal ? THREE.NormalBlending : THREE.AdditiveBlending; m.rotation = o.rot || 0;
   p.s.position.copy(pos); p.s.visible = true; p.v.copy(o.v || ZERO); p.life = p.max = life; p.size = size; p.grow = o.grow || 0; p.spin = o.spin || 0; p.g = o.g || 0;
 }
-function hitFx(at, perfect) {                                     // 판정별 반짝임: PERFECT = 금빛 번쩍 + 별, GOOD = 하늘색 링
+function juice(pos, color, n) {                                  // 재료 즙/조각이 튀는 물방울
+  for (let i = 0; i < n; i++) { const p = parts[pIdx++ % parts.length]; p.m.visible = true; p.m.position.copy(pos); p.m.material.color.set(color); p.m.material.opacity = 1; p.m.scale.setScalar(rnd(.3, .85)); p.v.set(rnd(-4.5, 4.5), rnd(3, 8.5), rnd(-2.5, 2)); p.life = rnd(.55, .9); }
+}
+function slashFx(at, side, color) {                               // 칼질: 대각 칼선 두 줄 + 호 + 파편. side: L=-1, R=+1
+  const a = side * .8;
+  fx(at, 'trace_01', 0xffffff, 6, .16, { rot: a, grow: .7 });
+  fx(at, 'trace_01', color, 7.5, .24, { rot: a + side * .06, grow: .9 });
+  fx(at, 'slash_04', 0xffffff, 3.4, .2, { rot: side * .55, grow: .55 });
+  fx(at, 'dirt_01', color, 1.7, .5, { normal: true, v: new THREE.Vector3(side * 2.2, 3.2, -1), g: 14, spin: side * 5, grow: .5 });
+  juice(at, color, 12);
+}
+function hitFx(at, perfect) {                                     // 판정별 반짝임: PERFECT = 금빛 번쩍 + 4갈래 별 + 충격 링 + 번개, GOOD = 하늘색 링
   const star = (col, n, sz) => { for (let i = 0; i < n; i++) fx(at, 'star_04', col[i % col.length], rnd(sz * .7, sz * 1.3), rnd(.45, .75), { v: new THREE.Vector3(rnd(-3, 3), rnd(2, 5), rnd(-1, 1)), g: 6, spin: rnd(-4, 4), grow: -.3 }); };
-  if (perfect) { fx(at, 'flare_01', 0xffe066, 3.4, .28, { grow: 1.2 }); star([0xfff2a0, 0xffd23f], 7, .9); }
-  else { fx(at, 'circle_05', 0x8fe3ff, 1.2, .3, { grow: 2 }); star([0xbff0ff], 3, .6); }
+  if (perfect) {
+    fx(at, 'flare_01', 0xffe066, 3.4, .28, { grow: 1.2 }); star([0xfff2a0, 0xffd23f], 8, .9);
+    fx(at, 'star_01', 0xfff0a0, 3.8, .3, { grow: .6, spin: 1.5 }); fx(at, 'light_01', 0xffd23f, 1.6, .42, { grow: 3.2 });
+    fx(at, 'spark_05', 0xffe9a0, 2.8, .18, { rot: rnd(-.6, .6), grow: .4 }); fx(at, 'spark_05', 0xffffff, 2.2, .14, { rot: rnd(.8, 2), grow: .3 });
+    fovKick = 1;
+  } else { fx(at, 'circle_05', 0x8fe3ff, 1.2, .3, { grow: 2 }); star([0xbff0ff], 4, .6); fx(at, 'star_01', 0xbff0ff, 1.8, .22, { grow: .5 }); fovKick = .35; }
+}
+function missFx(at) {                                             // MISS: 붉은 링이 오그라들고 어두운 파편이 떨어짐
+  fx(at, 'light_01', 0xff3b4a, 2.8, .4, { grow: -.7 }); fx(at, 'circle_05', 0xff6b6b, 1.6, .3, { grow: 1.2 });
+  fx(at, 'dirt_01', 0x6a2a38, 1.5, .55, { normal: true, v: new THREE.Vector3(rnd(-1.5, 1.5), 1.5, 0), g: 10, spin: rnd(-4, 4), grow: .3 });
+  juice(at, 0x7a2434, 7);
 }
 function updateFx(dt) {
   for (const p of fxPool) {
@@ -507,7 +530,7 @@ function updateParts(dt) { for (const p of parts) { if (!p.m.visible) continue; 
 /* ───────── 게임 상태 · 판정 (원본 로직 그대로) ───────── */
 let chart = [], active = [], spawnIdx = 0, judgeIdx = 0, perfStart = 0, offsetMs = 0;
 let score = 0, combo = 0, maxCombo = 0, stats = { PERFECT: 0, GOOD: 0, MISS: 0 };
-let swing = { t: -9, dir: 'L' }, jumpAt = -9, hurt = 0, stumble = 0, shake = 0, cues = 0, flash = 0, glowKick = 0, curZone = '';      // 빈 값으로 시작해야 첫 프레임에 배경이 깔림
+let swing = { t: -9, dir: 'L' }, jumpAt = -9, hurt = 0, stumble = 0, shake = 0, cues = 0, flash = 0, glowKick = 0, fovKick = 0, curZone = '';      // 빈 값으로 시작해야 첫 프레임에 배경이 깔림
 try { offsetMs = +localStorage.getItem('rs-off') || 0; } catch (e) {}
 $('off').value = offsetMs; $('offv').textContent = offsetMs + 'ms';
 const setOffset = v => { offsetMs = Math.max(-150, Math.min(150, v)); $('off').value = offsetMs; $('offv').textContent = offsetMs + 'ms'; try { localStorage.setItem('rs-off', offsetMs); } catch (e) {} showInfo(); };
@@ -518,7 +541,7 @@ function showInfo() { $('info').innerHTML = RAW.length ? `BPM ${(60 / BEAT).toFi
 
 function pop(el, txt, color, sub) {
   el.querySelector('.jt').textContent = txt; const s = el.querySelector('.js'); if (s) s.textContent = sub || '';
-  if (color) el.style.color = color; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  if (color) el.style.color = color; el.classList.toggle('miss', txt === 'MISS'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
 }
 const showJudge = (t, c, s) => pop($('judge'), t, c, s);
 let shown = 0, lastCombo = 0;
@@ -551,11 +574,12 @@ function hit(n, j, off, t) {
   const half = inner.clone(); half.scale.set(inner.scale.x * .55, inner.scale.y, inner.scale.z); inner.scale.x *= .55;
   half.position.x = .25; inner.position.x = -.25; m.add(half); m.userData.half = half;
   n.fly = true; n.v = new THREE.Vector3(s * rnd(4, 6), 9, -2); n.spin = 10 * s; n.life = .9;
-  const p = m.position.clone(); p.y = .7; burst(p, m.userData.col, 20, 8); burst(p, 0xffffff, 8, 5); hitFx(p, j === 'PERFECT');
+  const p = m.position.clone(); p.y = .7; burst(p, m.userData.col, 20, 8); burst(p, 0xffffff, 8, 5); slashFx(p, s, m.userData.col); hitFx(p, j === 'PERFECT');
   rings[n.type].userData.flash = 1; shake = j === 'PERFECT' ? .22 : .12; if (j === 'PERFECT') flash = .08;
 }
 function miss(n) {
   n.state = 2; if (n.mesh) fx(n.mesh.position.clone().setY(.6), 'smoke_03', 0x5a4660, 1.7, .55, { normal: true, v: new THREE.Vector3(0, 1.3, 0), grow: 1.4 });
+  missFx(n.mesh ? n.mesh.position.clone().setY(.6) : new THREE.Vector3(LANE_X[n.type], .6, 0));
   stats.MISS++; combo = 0; showJudge('MISS', '#ff6b6b'); hurt = .35; sfxMiss(); hudAcc();
   if (n.type === 'J') { stumble = .45; shake = .3; }
 }
@@ -698,7 +722,7 @@ function updateWorld(t, dt, speed) {
     ptsPos[i * 3 + 2] = mod(s[2] * 50 + off * 0.9, 50) - 42;
   }
   ptsGeo.attributes.position.needsUpdate = true;
-  glowKick *= Math.exp(-5 * dt);
+  glowKick *= Math.exp(-5 * dt); fovKick *= Math.exp(-9 * dt);
 }
 function updateArcs(clock) {
   for (const k in arcs) {
@@ -825,7 +849,7 @@ function frame() {
   if (intro && dbg.hold != null) intro.t0 = clock - dbg.hold;      // 점검용: 인트로를 특정 시각에 고정
   if (intro) updateIntro(clock);
   const sk = shake * .35, fov = Math.min(88, Math.atan(Math.tan(camFov * PI / 360) * baseScale) * 360 / PI);
-  if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  const fovK = fov - fovKick * 2.2; if (Math.abs(camera.fov - fovK) > .01) { camera.fov = fovK; camera.updateProjectionMatrix(); }
   camera.position.set(camPos.x + rnd(-1, 1) * sk, camPos.y + rnd(-1, 1) * sk, camPos.z);
   camLook.copy(camera.position).addScaledVector(camDir, 20); camera.lookAt(camLook);
   syncNoteOutlines();
