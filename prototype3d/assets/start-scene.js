@@ -1,42 +1,76 @@
-// Recipe Slash · kitchen tour. Gameplay owns the renderer, clock, HUD and input.
+// Recipe Slash · walkable recipe menu. Gameplay owns the renderer, clock, HUD and input.
 import * as T from 'three';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode,
   KernelSize, SMAAEffect, SMAAPreset } from 'postprocessing';
 
 const UP = new T.Vector3(0, 1, 0);
-const smooth = x => x*x*(3-2*x);
 const ease = x => 1 - (1-x)**3;
-const clamp = T.MathUtils.clamp;
 const TURN = Math.PI*2;
-const LEG = 9.6;
 const fullscreenSize = new T.Vector2();
 const at = (obj, fallback) => obj ? obj.getWorldPosition(new T.Vector3()) : fallback;
 const gltfName = obj => obj.userData.name ?? obj.name;
 
-function styleMenu() {
-  const style=document.createElement('style');
-  style.textContent=`
-  html.kitchen-loaded body:has(#menu:not(.hidden)) > :is(.ui,.hud,#restart,#pads,#flash,#wflash){visibility:hidden}
-  html.kitchen-loaded #menu:not(.hidden){inset:auto auto max(24px,5vh) max(20px,3vw);box-sizing:border-box;width:min(290px,32vw);
-    padding:20px 18px 15px;background:linear-gradient(135deg,#fff9eaf5,#fff4dfe8);color:#49362c;
-    border:1px solid #fff5de;border-radius:20px;text-align:left;align-items:stretch;box-shadow:0 8px 32px #422b222b}
-  html.kitchen-loaded #menu h1{font:normal clamp(23px,3vw,36px)/1 'Luckiest Guy',Jua,sans-serif;color:#56392f;text-shadow:none;margin-bottom:5px}
-  html.kitchen-loaded #menu .lab{margin:6px 0;letter-spacing:0}
-  html.kitchen-loaded #chars{justify-content:flex-start;gap:5px;flex-wrap:nowrap}
-  html.kitchen-loaded #menu .card{height:57px;min-width:0;width:31%;background:#e8d8bf80;border:2px solid transparent;border-radius:10px}
-  html.kitchen-loaded #menu .card.sel{border-color:#a56328;background:#ffe69d}
-  html.kitchen-loaded #menu .card span{background:transparent;color:#49362c;font-size:10px;white-space:nowrap;text-align:center}
-  html.kitchen-loaded #menu .sync{gap:5px;white-space:nowrap} html.kitchen-loaded #menu .sync input{min-width:0;width:45%;flex:1;accent-color:#b27039}
-  html.kitchen-loaded #menu #start{margin-top:10px;padding:8px 16px;font-size:18px;box-shadow:0 2px 0 #b98236}
-  html.kitchen-loaded #menu .note{margin-top:8px;font-size:10px;line-height:1.35}
-  @media(max-width:640px) and (orientation:portrait){html.kitchen-loaded #menu:not(.hidden){left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto;max-height:43vh;padding:12px 15px;overflow:auto}html.kitchen-loaded #menu .card{height:46px;width:66px} html.kitchen-loaded #menu h1{font-size:24px} html.kitchen-loaded #menu .lab{margin:3px 0}}
-  @media(max-height:460px) and (orientation:landscape){html.kitchen-loaded #menu:not(.hidden){bottom:8px;left:10px;padding:10px 12px;width:min(230px,31vw);max-height:95vh}html.kitchen-loaded #menu .card{height:40px}html.kitchen-loaded #menu .note{font-size:9px}}
+function buildMenu(menu, held) {
+  const style = document.createElement('style');
+  style.textContent = `
+    html.recipe-room body:has(#menu:not(.hidden)) > :is(.ui,.hud,#restart,#pads,#flash,#wflash){visibility:hidden}
+    .recipe-room #menu:not(.hidden){display:block;inset:0;padding:0;background:transparent;color:#392c30;overflow:hidden;pointer-events:none;text-align:left}
+    #menu .room-title{position:absolute;top:max(20px,4.1vh);left:4vw;color:#fff9e7;text-shadow:0 3px 0 #62452e,0 0 18px #33201988}
+    #menu .room-title h1{font:clamp(24px,3vw,44px)/1 'Luckiest Guy',Jua,sans-serif;margin:0;text-shadow:inherit}
+    #menu .room-title p{margin:4px 0 0;font-size:17px;letter-spacing:.04em}
+    #menu .room-tools{position:absolute;left:4vw;bottom:max(18px,3vh);pointer-events:auto}
+    #menu .room-tools summary,#menu .room-help{font:14px/1.4 Jua,sans-serif;background:#382a26e8;color:#fff6de;border-radius:16px;padding:8px 13px;box-shadow:0 2px 8px #371b161a}
+    #menu .room-tools summary{cursor:pointer;width:fit-content}
+    #menu .settings-body{background:#fff7e7;color:#392c30;border-radius:14px;padding:12px;margin-top:6px;width:min(255px,80vw)}
+    #menu .settings-body .card{width:64px;height:58px;background-color:#eddfce}#menu .settings-body .sel{border-color:#ca8443}
+    #menu .settings-body .sync input{width:100px}
+    #menu .room-help{position:absolute;right:4vw;bottom:max(18px,3vh);margin:0}
+    #menu .dish-card{position:absolute;right:4vw;top:max(20px,4.1vh);width:clamp(148px,16vw,232px);box-sizing:border-box;padding:12px 16px 14px;background:#fff9eaf5;border:2px solid #fffdf2;
+       border-radius:20px;box-shadow:0 8px 28px #3f282941;pointer-events:auto;text-align:center;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .19s ease,transform .19s ease,visibility .19s}
+    #menu .dish-card.on{opacity:1;visibility:visible;transform:translateY(0)}
+    #menu .dish-card img{display:block;width:100%;height:clamp(52px,6vw,84px);object-fit:contain}
+    #menu .dish-card h2{font:clamp(20px,2.2vw,32px)/1.12 Jua,sans-serif;margin:6px 0 4px}
+    #menu .dish-card small{color:#785b43;font:13px Jua,sans-serif}
+    #menu .dish-card button{display:block;width:100%;margin-top:10px;font:16px Jua,sans-serif;padding:8px 8px;box-shadow:0 2px 0 #b58638}
+    #menu .walkpad{display:none;pointer-events:auto;touch-action:none}
+    @media(pointer:coarse){#menu .walkpad{display:grid;position:absolute;left:4vw;bottom:max(18px,3vh);grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,36px);gap:2px} #menu .walkpad button{background:#392b29d9;border:1px solid #fff6df90;color:#fff;border-radius:9px;font-size:18px;touch-action:none}#menu .walkpad button:first-child{grid-column:2}#menu .walkpad button:nth-child(2){grid-column:1}
+    #menu .room-tools{bottom:calc(max(18px,3vh) + 84px)}#menu .room-help{display:none}}
+    @media(max-width:600px) and (orientation:portrait){#menu .dish-card{top:auto;bottom:max(18px,3vh);right:3vw;width:155px;padding:9px 12px}#menu .room-help{top:max(75px,11vh);bottom:auto;font-size:12px;left:4vw;right:auto}#menu .room-title p{font-size:14px}}
   `;
   document.head.append(style);
+  const title=document.createElement('header');
+  title.className='room-title';
+  title.append(menu.querySelector('h1'));
+  const sub=document.createElement('p');sub.textContent='요리를 골라주세요';title.append(sub);
+  const settings=document.createElement('details');settings.className='room-tools';
+  settings.innerHTML='<summary>게임 설정</summary><div class="settings-body"></div>';
+  settings.lastElementChild.append(menu.querySelector('.lab'),menu.querySelector('#chars'),menu.querySelector('.sync'));
+  const card=document.createElement('section');card.className='dish-card';card.setAttribute('aria-live','polite');
+  card.innerHTML='<img alt=""><h2></h2><small></small>';
+  const start=menu.querySelector('#start');card.append(start);
+  const hint=menu.querySelector('#msg');hint.className='room-help';hint.textContent='방향키 또는 WASD로 이동  ·  Enter로 요리 시작';
+  const pad=document.createElement('div');pad.className='walkpad';
+  for(const [key,glyph,label] of [['ArrowUp','↑','앞'],['ArrowLeft','←','왼쪽'],['ArrowDown','↓','뒤'],['ArrowRight','→','오른쪽']]){
+    const button=document.createElement('button');button.type='button';button.textContent=glyph;button.setAttribute('aria-label',label+'으로 이동');
+    button.onpointerdown=e=>{e.preventDefault();button.setPointerCapture(e.pointerId);held.add(key);};
+    button.onlostpointercapture=button.onpointercancel=button.onpointerup=()=>held.delete(key);pad.append(button);
+  }
+  menu.replaceChildren(title,settings,card,hint,pad);
+  document.documentElement.classList.add('recipe-room');
+  let current=null;
+  return {show(stop,canPlay){
+    if(stop!==current){
+      current=stop;card.classList.toggle('on',!!stop);
+      if(stop){card.querySelector('h2').textContent=stop.recipe.title;card.querySelector('small').textContent=stop.recipe.cookZone==='oven'?'광파오븐':'인덕션';
+        const image=card.querySelector('img');image.hidden=!stop.recipe.cardImage;if(stop.recipe.cardImage)image.src=stop.recipe.cardImage;}
+    }
+    start.disabled=!stop||!canPlay;
+    const label=canPlay?'Enter  ·  요리 시작':'재료 준비 중…';if(start.textContent!==label)start.textContent=label;
+  }};
 }
-
 // One mesh per GLB primitive is common. Clone shared glow materials per item, so
 // lighting this dish cannot leak into another occurrence of the same material.
 function collectStops(root) {
@@ -53,7 +87,6 @@ function collectStops(root) {
     const scale=zone.getWorldScale(new T.Vector3()), radius=Math.max(Math.abs(scale.x),Math.abs(scale.y),Math.abs(scale.z));
     if(radius<.0001)return [];
     const center=at(zone),box=new T.Box3().setFromObject(item), extent=box.getSize(new T.Vector3());
-    const direction=new T.Vector3(0,.56,1).applyQuaternion(zone.getWorldQuaternion(new T.Quaternion())).normalize();
     const aim=box.isEmpty()?at(item):box.getCenter(new T.Vector3());
     if(!box.isEmpty())aim.y+=extent.y*.24;
     const original=item.position.clone();
@@ -69,7 +102,7 @@ function collectStops(root) {
       return materials.get(mat).copy;
     }
     item.traverse(obj=>{if(obj.isMesh)obj.material=Array.isArray(obj.material)?obj.material.map(isolate):isolate(obj.material);});
-    return [{key,center,radius,item,aim,direction,original,localUp,span:Math.max(extent.x,extent.z,.15),
+    return [{key,recipe:{title:key,...zone.userData},center,radius,item,aim,original,localUp,span:Math.max(extent.x,extent.z,.15),
       glow:[...materials.values()],value:0,from:0,target:0,age:.4,lift:0,phase:0}];
   });
 }
@@ -121,113 +154,130 @@ function contactShadow(scene,stop) {
   mesh.rotation.x=-Math.PI/2;mesh.scale.set(stop.span*1.32,stop.span*1.18,1);scene.add(mesh);return mesh;
 }
 
-export function createStartScene(renderer,environment,high) {
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.025,120);
-  scene.background=new T.Color(0xf6dcb8);scene.fog=new T.FogExp2(0xf3dbb9,.026);
-  scene.environment=environment;scene.environmentIntensity=.39;
-  scene.add(new T.HemisphereLight(0xfff2d8,0xb996a2,1.0));
-  const sun=new T.DirectionalLight(0xffdfad,2.05),fill=new T.DirectionalLight(0xffecde,.65);
-  scene.add(sun,sun.target,fill,fill.target);sun.castShadow=true;sun.shadow.mapSize.setScalar(high?2048:1024);
-  sun.shadow.bias=-.00035;sun.shadow.normalBias=.012;sun.shadow.autoUpdate=false;
+export function createStartScene(renderer,environment,high,launch) {
+  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.02,90);
+  scene.background=new T.Color(0xf7e1c2);scene.fog=new T.FogExp2(0xf2dabe,.024);
+  scene.environment=environment;scene.environmentIntensity=.53;
+  scene.add(new T.HemisphereLight(0xfff1d7,0xb9a4b2,1.12));
+  const sun=new T.DirectionalLight(0xffdfad,2.05),fill=new T.DirectionalLight(0xffecde,.7);
+  scene.add(sun,sun.target,fill,fill.target);
+  sun.castShadow=true;sun.shadow.mapSize.setScalar(high?2048:1024);sun.shadow.normalBias=.012;
+  sun.shadow.bias=-.00035;sun.shadow.autoUpdate=false;
   const motes=makeMotes(high);scene.add(motes);
-  let pipeline,stops=[],overview,homeAim,elapsed=0,owner=null,ready=false,viewportX=0,viewportY=0;
-  let root;
-  const desired=new T.Vector3(),look=new T.Vector3(),eye=new T.Vector3(),oldEye=new T.Vector3(),oldAim=new T.Vector3();
-  const warm=new T.Color().setRGB(.68,.31,.075);
-  const bounds=new T.Box3(),size=new T.Vector3();
+  const player=new T.Group();scene.add(player);
+  const held=new Set(),dir=new T.Vector2(),bounds=new T.Box2(),spawn=new T.Vector3();
+  const bodyRadius=.255, warm=new T.Color(.68,.31,.075);
   const menu=document.getElementById('menu');
-  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  loader.load(new URL('./world/start.glb',import.meta.url).href, gltf=>{
-    root=gltf.scene;scene.add(root);stops=collectStops(root);
-    bounds.setFromObject(root);bounds.getSize(size);
-    let middle=bounds.getCenter(new T.Vector3());
-    if(stops.length)middle=stops.reduce((v,s)=>v.add(s.center),new T.Vector3()).multiplyScalar(1/stops.length);
-    const reach=Math.max(2,...stops.map(s=>s.center.distanceTo(middle)+s.radius));
-    homeAim=at(root.getObjectByName('Tour_LookAt'),middle.clone());
-    overview=at(root.getObjectByName('Tour_Overview'),middle.clone().addScaledVector(new T.Vector3(.65,.56,1.12),reach));
-    sun.target.position.copy(middle);sun.position.copy(middle).addScaledVector(new T.Vector3(-.7,1.25,.76),reach*1.6);
-    fill.target.position.copy(middle);fill.position.copy(middle).addScaledVector(new T.Vector3(.85,.65,-.65),reach);
-    Object.assign(sun.shadow.camera,{left:-reach*1.33,right:reach*1.33,top:reach*1.33,bottom:-reach*1.33,near:.1,far:reach*6});
-    sun.shadow.camera.updateProjectionMatrix();
+  let ui,stops=[],pipeline,actor,selected=null,owner=null,elapsed=0,phase=0,walk=0,side=0,depth=0,open=false;
+  const bones=new Map(),axis=new T.Vector3(1,0,0),q=new T.Quaternion();
+  const visible=()=>!menu.classList.contains('hidden');
+  const canPlay=()=>!!pipeline&&!!actor&&window.__ready===1;
+  const moveKeys=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD']);
+  function confirm(){
+    if(visible()&&canPlay()&&selected){held.clear();launch(selected.recipe);}
+  }
+  ui=buildMenu(menu,held);
+  addEventListener('keydown',e=>{
+    if(!visible()||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('.room-tools'))return;
+    const enter=e.code==='Enter'||e.code==='NumpadEnter';
+    if(!moveKeys.has(e.code)&&!enter&&e.code!=='Space')return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(moveKeys.has(e.code))held.add(e.code);
+    if(enter&&!e.repeat)confirm();
+  },true);
+  addEventListener('keyup',e=>held.delete(e.code));
+  addEventListener('blur',()=>held.clear());
+  document.addEventListener('visibilitychange',()=>held.clear());
+  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(new URL('./world/start.glb',import.meta.url).href,gltf=>{
+    const root=gltf.scene;scene.add(root);stops=collectStops(root);
+    const marker=n=>root.getObjectByName(n).getWorldPosition(new T.Vector3());
+    const lo=marker('WalkMin'),hi=marker('WalkMax');
+    bounds.min.set(lo.x+bodyRadius,lo.z+bodyRadius);bounds.max.set(hi.x-bodyRadius,hi.z-bodyRadius);
+    spawn.copy(marker('PlayerSpawn'));player.position.copy(spawn);
+    const aim=marker('MenuFocus');camera.position.copy(marker('MenuCamera'));camera.lookAt(aim);
+    const reach=hi.distanceTo(lo);
+    sun.target.position.copy(aim);sun.position.copy(aim).addScaledVector(new T.Vector3(-.7,1.25,.76),reach*1.4);
+    fill.target.position.copy(aim);fill.position.copy(aim).addScaledVector(new T.Vector3(.85,.65,-.65),reach);
+    Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:.1,far:reach*5});
+    sun.shadow.camera.updateProjectionMatrix();sun.shadow.needsUpdate=true;
     root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-    stops.forEach(s=>{s.item.traverse(o=>{if(o.isMesh)o.castShadow=false;});s.shadow=contactShadow(scene,s);});
-    sun.shadow.needsUpdate=true;
+    stops.forEach(s=>{
+      s.item.traverse(o=>{if(o.isMesh)o.castShadow=false;});s.shadow=contactShadow(scene,s);
+      s.halo=new T.Mesh(new T.PlaneGeometry(s.recipe.padWidth||.65,s.recipe.padDepth||.65),new T.MeshBasicMaterial({color:0xffc46b,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));
+      s.halo.rotation.x=-Math.PI/2;s.halo.position.copy(s.center);s.halo.position.y-=.001;scene.add(s.halo);
+    });
     pipeline=new EffectComposer(renderer,{frameBufferType:T.HalfFloatType,multisampling:0});
     pipeline.addPass(new RenderPass(scene,camera));
     const effects=[new ToneMappingEffect({mode:ToneMappingMode.NEUTRAL})];
-    if(high)effects.unshift(new BloomEffect({intensity:.22,luminanceThreshold:1.05,luminanceSmoothing:.24,kernelSize:KernelSize.SMALL,resolutionScale:.35}));
+    if(high)effects.unshift(new BloomEffect({intensity:.25,luminanceThreshold:1,luminanceSmoothing:.24,kernelSize:KernelSize.SMALL,resolutionScale:.35}));
     pipeline.addPass(new EffectPass(camera,...effects));
     if(high)pipeline.addPass(new EffectPass(camera,new SMAAEffect({preset:SMAAPreset.LOW})));
-    styleMenu();document.documentElement.classList.add('kitchen-loaded');ready=true;
-  },undefined,error=>console.warn('Starting kitchen could not be loaded.',error));
-
-  function setView(stop,factor,side,outEye,outAim){
-    const radial=stop.radius*factor;
-    outEye.copy(stop.center).addScaledVector(stop.direction,radial);
-    desired.crossVectors(UP,stop.direction).normalize();
-    outEye.addScaledVector(desired,side*stop.radius);
-    outAim.copy(stop.aim);outAim.y+=stop.lift*.68;
+  },undefined,err=>{menu.querySelector('#msg').textContent='주방을 불러오지 못했습니다. 새로고침해 주세요.';console.error(err);});
+  function setCroc(source){
+    actor=cloneSkeleton(source);const box=new T.Box3().setFromObject(actor);
+    const scale=.84/(box.max.y-box.min.y||1);actor.scale.multiplyScalar(scale);actor.position.y=-box.min.y*scale;
+    actor.traverse(o=>{if(o.isBone)bones.set(o.name,{bone:o,rest:o.quaternion.clone()});});
+    player.add(actor);
+    const shade=new T.Mesh(new T.PlaneGeometry(.76,.58),new T.MeshBasicMaterial({map:shadowDisc(),transparent:true,depthWrite:false,color:0x594335}));
+    shade.rotation.x=-Math.PI/2;shade.position.y=.002;player.add(shade);
   }
-  function tour(t){
-    if(!stops.length){camera.position.copy(overview);camera.lookAt(homeAim);return;}
-    const intro=2.4;
-    if(t<intro){
-      setView(stops[0],1.42,-.10,eye,look);
-      const w=smooth(t/intro);camera.position.lerpVectors(overview,eye,w);look.lerpVectors(homeAim,look,w);
-    }else{
-      const leg=(t-intro)/LEG,index=Math.floor(leg)%stops.length,u=(leg%1)*LEG;
-      const s=stops[index],next=stops[(index+1)%stops.length];
-      if(u<2.3){const k=smooth(u/2.3);setView(s,1.42-.62*k,-.10+.04*k,eye,look);}
-      else if(u<4.8){const k=smooth((u-2.3)/2.5);setView(s,.80,-.06+.12*k,eye,look);}
-      else if(u<6.8){const k=smooth((u-4.8)/2);setView(s,.80+.65*k,.06+.06*k,eye,look);}
-      else{
-        const k=smooth((u-6.8)/2.8);
-        setView(s,1.45,.12,oldEye,oldAim);setView(next,1.42,-.10,eye,look);
-        const dist=oldEye.distanceTo(eye);
-        eye.lerpVectors(oldEye,eye,k);eye.y+=Math.sin(Math.PI*k)*dist*.28;
-        eye.z+=Math.sin(Math.PI*k)*dist*.25;look.lerpVectors(oldAim,look,k);
-      }
-      camera.position.copy(eye);
+  function shadowDisc(){
+    const c=document.createElement('canvas');c.width=c.height=64;const ctx=c.getContext('2d'),g=ctx.createRadialGradient(32,32,0,32,32,31);
+    g.addColorStop(0,'#ffffffb4');g.addColorStop(.52,'#ffffff64');g.addColorStop(1,'#ffffff00');ctx.fillStyle=g;ctx.fillRect(0,0,64,64);return new T.CanvasTexture(c);
+  }
+  function isFree(x,z){
+    if(x<bounds.min.x||x>bounds.max.x||z<bounds.min.y||z>bounds.max.y)return false;
+    return stops.every(s=>{
+      const dx=Math.max(0,Math.abs(x-s.center.x)-(s.recipe.padWidth||.65)/2);
+      const dz=Math.max(0,Math.abs(z-s.center.z)-(s.recipe.padDepth||.65)/2);
+      return dx*dx+dz*dz>=bodyRadius*bodyRadius;
+    });
+  }
+  const down=(a,b)=>Number(held.has(a)||held.has(b));
+  function move(dt){
+    dir.set(down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),down('KeyS','ArrowDown')-down('KeyW','ArrowUp')).normalize();
+    const p=player.position,x=p.x,z=p.z,step=dt*1.88;
+    if(isFree(p.x+dir.x*step,p.z))p.x+=dir.x*step;
+    if(isFree(p.x,p.z+dir.y*step))p.z+=dir.y*step;
+    const dist=Math.hypot(p.x-x,p.z-z);phase+=dist*11;walk=T.MathUtils.damp(walk,dist>.0001?1:0,14,dt);
+    if(dir.lengthSq()){const yaw=Math.atan2(dir.x,dir.y);player.rotation.y+=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y))*(1-Math.exp(-16*dt));}
+    for(const [name,sign] of [['LegL',1],['LegR',-1],['UpperArmL',-.65],['UpperArmR',.65]]){
+      const b=bones.get(name);if(b)b.bone.quaternion.copy(b.rest).multiply(q.setFromAxisAngle(axis,Math.sin(phase)*walk*.48*sign));
     }
-    camera.lookAt(look);
   }
-  function target(s,value){
-    if(s.target===value)return;s.from=s.value;s.target=value;s.age=0;
-  }
-  function animateItems(dt){
-    let near=null,distance=Infinity;
-    for(const s of stops){
-      const d=camera.position.distanceToSquared(s.center);
-      if(d<=s.radius*s.radius && d<distance){near=s;distance=d;}
-    }
-    if(!owner)owner=near;
+  function react(dt){
+    let nearest=null,best=Infinity;
+    for(const s of stops){const d=Math.hypot(player.position.x-s.center.x,player.position.z-s.center.z);if(d<=s.radius&&d<best){nearest=s;best=d;}}
+    if(!owner)owner=nearest;
+    selected=nearest===owner?nearest:null;ui.show(selected,canPlay());
     if(!owner){motes.visible=false;return;}
-    const s=owner;
-    target(s,near===s?1:0);s.age=Math.min(.4,s.age+dt);s.phase+=dt;
-    s.value=T.MathUtils.lerp(s.from,s.target,ease(s.age/.4));
-    s.lift=s.value*(.213+.017*Math.sin(s.phase*1.65));
+    const s=owner,goal=nearest===s?1:0;
+    if(s.target!==goal){s.from=s.value;s.target=goal;s.age=0;}
+    s.age=Math.min(.4,s.age+dt);s.phase+=dt;s.value=T.MathUtils.lerp(s.from,goal,ease(s.age/.4));
+    s.lift=s.value*(.18+.012*Math.sin(s.phase*1.65));
     s.item.position.copy(s.original).addScaledVector(s.localUp,s.lift);
-    for(const {copy,base} of s.glow)copy.emissive.copy(warm).multiplyScalar(s.value*(.55+.04*Math.sin(s.phase*1.65))).add(base);
-    s.shadow.material.uniforms.lift.value=s.value;
-    motes.position.copy(s.aim);motes.position.y+=s.lift;
-    motes.material.uniforms.time.value=elapsed;motes.material.uniforms.span.value=s.span;
-    motes.material.uniforms.strength.value=s.value;motes.visible=s.value>.003;
-    if(s.target===0&&s.age===.4){owner=null;s.phase=0;}
+    for(const {copy,base} of s.glow)copy.emissive.copy(warm).multiplyScalar(s.value*.8).add(base);
+    s.halo.material.opacity=s.value*(.50+.06*Math.sin(s.phase*2));s.shadow.material.uniforms.lift.value=s.value;
+    motes.position.copy(s.aim);motes.position.y+=s.lift;motes.material.uniforms.time.value=elapsed;
+    motes.material.uniforms.span.value=s.span;motes.material.uniforms.strength.value=s.value;motes.visible=s.value>.003;
+    if(s.age===.4&&!goal){owner=null;s.phase=0;}
   }
-  return {render(dt){
-    if(!ready||menu.classList.contains('hidden'))return false;
-    if(document.hidden)return true;
+  const clean=()=>{held.clear();selected=null;owner=null;open=false;ui.show(null,false);
+    for(const s of stops){s.item.position.copy(s.original);s.value=s.lift=s.target=s.from=s.phase=0;s.age=.4;s.halo.material.opacity=0;s.shadow.material.uniforms.lift.value=0;for(const {copy,base} of s.glow)copy.emissive.copy(base);}
+    motes.visible=false;player.position.copy(spawn);player.rotation.y=0;};
+  return {setCroc,confirm,render(dt){
+    if(!visible()){if(open)clean();return false;}
+    if(!pipeline||!actor){ui.show(null,false);return false;}
+    if(!open){clean();open=true;}
     renderer.getDrawingBufferSize(fullscreenSize);
-    if(viewportX!==fullscreenSize.x||viewportY!==fullscreenSize.y){
-      viewportX=fullscreenSize.x;viewportY=fullscreenSize.y;
-      const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight;
-      camera.aspect=w/h;
-      // Preserve the dish's horizontal framing on a narrow phone above the menu dock.
-      camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(21))/Math.min(1,camera.aspect)));
-      camera.setViewOffset(w,h,w>h?-w*.105:0,w>h?0:h*.16,w,h);
-      pipeline.setSize(w,h);motes.material.uniforms.pixelHeight.value=viewportY;
+    if(side!==fullscreenSize.x||depth!==fullscreenSize.y){
+      side=fullscreenSize.x;depth=fullscreenSize.y;
+      const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight,aspect=w/h;
+      const height=Math.max(5.50,7.25/aspect);camera.top=height/2;camera.bottom=-height/2;
+      camera.left=-height*aspect/2;camera.right=-camera.left;camera.updateProjectionMatrix();
+      pipeline.setSize(w,h);motes.material.uniforms.pixelHeight.value=depth;
     }
-    elapsed+=dt;tour(elapsed);animateItems(dt);pipeline.render(dt);
-    return true;
-  }};
+    if(document.hidden)return true;
+    elapsed+=dt;move(dt);react(dt);pipeline.render(dt);return true;
+  },leave:clean};
 }

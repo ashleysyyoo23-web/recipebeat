@@ -117,11 +117,11 @@
 
 <script type="module">
 import * as THREE from 'three';
+import { createStartScene } from './assets/start-scene.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EffectComposer, EffectPass, RenderPass, BloomEffect, VignetteEffect, BrightnessContrastEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, SMAAPreset, BlendFunction, Effect, KernelSize } from 'postprocessing';
 import { highQuality, StageFocus, updateStageLook, updateHeatSources, bendX, bendY } from './assets/stage-look.js';
 import { loadZone, World } from './assets/world.js';
-import { createStartScene } from './assets/start-scene.js';
 
 /* ───────── 원본(키친 리듬 크록)과 같은 상수 · 구간 시간표 ───────── */
 const SPEED = 14, PERF = 0.06, GOOD = 0.13, LATE = 0.16;
@@ -131,8 +131,8 @@ const ZONES = [[0, 'board'], [13.2, 'stove'], [20, 'board'], [33, 'oven'], [40, 
 const MUSIC = 'assets/bgm_easy.mp3', PI = Math.PI, params = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 const mod = (a, n) => ((a % n) + n) % n, ease = p => 1 - Math.pow(1 - p, 3), rnd = (a, b) => a + Math.random() * (b - a);
-let playing = false;
-function zoneAt(time) { if (!playing) return 'board'; let z = 'board'; for (const [s, n] of ZONES) if (time >= s) z = n; return z; }
+let playing = false, selectedRecipe = null;
+function zoneAt(time) { if (!playing) return 'board'; let z = 'board'; for (const [s, n] of ZONES) if (time >= s) z = n; return z !== 'board' && selectedRecipe?.cookZone ? selectedRecipe.cookZone : z; }
 
 const CHARS = [
   { id: 'croc',  name: '악어 셰프 3D', src: 'assets/char_croc.png',  h: 1.15, glb: 'assets/croc.glb' },   // 뼈대 3D 모델(썸네일만 이미지)
@@ -360,7 +360,7 @@ function loadIngredients() {
   }, undefined, no))));
 }
 function nextIngredient() {
-  if (!ingDeck.length) { ingDeck = ingModels.slice(); for (let i = ingDeck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ingDeck[i], ingDeck[j]] = [ingDeck[j], ingDeck[i]]; } }
+  if (!ingDeck.length) { ingDeck = ingModels.filter((m,i)=>!selectedRecipe?.ingredients?.length || selectedRecipe.ingredients.includes(ING[i][0])); if (!ingDeck.length) ingDeck = ingModels.slice(); for (let i = ingDeck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ingDeck[i], ingDeck[j]] = [ingDeck[j], ingDeck[i]]; } }
   return ingDeck.pop();
 }
 const GI = { log: new THREE.CylinderGeometry(0.38, 0.38, 4.4, 20), handle: new THREE.CylinderGeometry(0.13, 0.13, 0.9, 10) };
@@ -639,7 +639,7 @@ function stopSong() { if (src) { try { src.stop(); } catch (e) {} src.disconnect
 let intro = null, starting = false;
 const INTRO_LEN = 3.15, GIANT_Z = -11, GIANT_S = 3.2;      // Blender 월드는 냉장고 앞면이 -22m 라서, 거대 악어는 길 위에 세움
 async function startGame(withIntro) {
-  if (starting) return; starting = true; playing = false; intro = null; hero.visible = true; hero.scale.setScalar(1);
+  if (starting) return; startScene.leave(); starting = true; playing = false; intro = null; hero.visible = true; hero.scale.setScalar(1);
   if (ac.state !== 'running') { try { await ac.resume(); } catch (e) {} }
   stopSong();
   for (const n of active) scene.remove(n.mesh);
@@ -684,11 +684,11 @@ function finish() {
   playing = false; stopSong();
   const total = chart.length, acc = total ? (stats.PERFECT + stats.GOOD * .6) / total * 100 : 0;
   $('rk').textContent = acc >= 95 ? 'S' : acc >= 85 ? 'A' : acc >= 70 ? 'B' : 'C';
-  $('rs').textContent = `점수 ${score.toLocaleString()} · 정확도 ${acc.toFixed(1)}%`;
+  $('rs').textContent = `${selectedRecipe ? selectedRecipe.title + ' · ' : ''}점수 ${score.toLocaleString()} · 정확도 ${acc.toFixed(1)}%`;
   $('rp').textContent = stats.PERFECT; $('rg').textContent = stats.GOOD; $('rm').textContent = stats.MISS; $('rc').textContent = `최대 콤보 ${maxCombo} / ${total}`;
   $('result').classList.remove('hidden'); const st = $('stamp'); st.classList.remove('hit'); void st.offsetWidth; st.classList.add('hit'); $('again').focus();
 }
-$('start').addEventListener('click', () => startGame(true));
+$('start').addEventListener('click', () => startScene.confirm());
 $('again').addEventListener('click', () => startGame(true));
 $('restart').addEventListener('click', e => { e.currentTarget.blur(); if (ready) startGame(true); });
 $('toMenu').addEventListener('click', () => { $('result').classList.add('hidden'); $('menu').classList.remove('hidden'); });
@@ -700,7 +700,7 @@ addEventListener('keydown', e => {
   if (e.key === '[') { setOffset(offsetMs - 10); return; } if (e.key === ']') { setOffset(offsetMs + 10); return; }
   if (e.code === 'KeyR' && !e.repeat && ready && $('menu').classList.contains('hidden')) { startGame(true); return; }
   const k = KEYS[e.code]; if (!k) return; e.preventDefault(); if (e.repeat) return;
-  if (!playing && !intro && e.code === 'Space' && !$('menu').classList.contains('hidden') && !$('start').disabled) { startGame(true); return; }
+  if (!$('menu').classList.contains('hidden')) return;
   press(k);
 });
 for (const b of document.querySelectorAll('#pads button')) b.addEventListener('pointerdown', e => { e.preventDefault(); press(b.dataset.k); });
@@ -847,7 +847,7 @@ Promise.all([
     });
     const walk = v => { if (!v) return; if (v.isObject3D) fix(v); else if (typeof v === 'object') for (const k in v) walk(v[k]); }; walk(models);
   }
-  setupCroc(crocGltf); ingModels = models; BEAT = c.P; T0 = c.t0; RAW = c.chart; songBytes = bytes;
+  startScene.setCroc(crocGltf.scene); setupCroc(crocGltf); ingModels = models; BEAT = c.P; T0 = c.t0; RAW = c.chart; songBytes = bytes;
   zoneSet = { board: zb, stove: zs, oven: zo }; spawnZ = zb.spawnZ;
   world = new World(zoneSet, t => zoneAt(t), SPEED); scene.add(world.group);
   {                                                                 // 구간 전환 때 셰이더 컴파일로 끊기지 않게 미리 컴파일
@@ -865,7 +865,7 @@ Promise.all([
 
 /* 점검용: __dbg.start(초) = 오디오 없이 그 시각부터, __dbg.auto = true 자동 플레이 */
 const dbg = window.__dbg = { auto: false, hold: null, start(sec = 0) {
-  $('menu').classList.add('hidden'); $('result').classList.add('hidden'); intro = null; hero.visible = true; hero.scale.setScalar(1); hero.position.set(0, 0, 0);
+  selectedRecipe = null; ingDeck = []; startScene.leave(); $('menu').classList.add('hidden'); $('result').classList.add('hidden'); intro = null; hero.visible = true; hero.scale.setScalar(1); hero.position.set(0, 0, 0);
   for (const n of active) scene.remove(n.mesh);
   active = []; chart = buildChart(); chart.forEach(n => { if (n.t < sec - 0.2) n.state = 3; });
   spawnIdx = judgeIdx = chart.findIndex(n => !n.state); if (spawnIdx < 0) spawnIdx = judgeIdx = chart.length;
@@ -873,7 +873,9 @@ const dbg = window.__dbg = { auto: false, hold: null, start(sec = 0) {
   perfStart = performance.now() - sec * 1000; playing = true;
 }, get stats() { return { ...stats, score, maxCombo, total: chart.length, zone: curZone, playing }; }, get hero() { return hero; }, get camera() { return camera; }, get world() { return world; } };
 
-const startScene = createStartScene(renderer, scene.environment, highQuality);
+const startScene = createStartScene(renderer, scene.environment, highQuality, recipe => {
+  selectedRecipe = recipe; ingDeck = []; startGame(true);
+});
 let last = performance.now();
 function frame() {
   requestAnimationFrame(frame);
