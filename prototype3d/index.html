@@ -743,7 +743,8 @@ for (const b of document.querySelectorAll('#pads button')) b.addEventListener('p
 /* ───────── 화면 · 카메라 · 구간 분위기 · 월드 ───────── */
 function resize() {
   const w = innerWidth, h = innerHeight;
-  const want = Math.min(devicePixelRatio || 1, highQuality ? 1.5 : 1), cap = Math.sqrt((highQuality ? 2.1e6 : .85e6) / (w * h));     // 큰 창에서 HalfFloat 버퍼가 너무 커지지 않게 총 화소 수를 제한
+  const menuUp = highQuality && !$('menu').classList.contains('hidden');                // 시작 화면(가벼운 장면)은 해상도 예산을 크게 → 레티나에서도 선명
+  const want = Math.min(devicePixelRatio || 1, highQuality ? (menuUp ? 2 : 1.5) : 1), cap = Math.sqrt((highQuality ? (menuUp ? 4.6e6 : 2.1e6) : .85e6) / (w * h));     // 큰 창에서 HalfFloat 버퍼가 너무 커지지 않게 총 화소 수를 제한
   PR = Math.min(want, cap); renderer.setPixelRatio(PR);
   renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h;
   baseScale = Math.max(1, (16 / 9) / camera.aspect);                // 세로로 긴 화면은 세로 시야를 넓혀 16:9 일 때와 같은 가로 범위를 보여줌
@@ -911,10 +912,11 @@ const dbg = window.__dbg = { auto: false, hold: null, start(sec = 0) {
 const startScene = createStartScene(renderer, scene.environment, highQuality, recipe => {
   selectedRecipe = recipe; ingDeck = []; startGame(true);
 });
-let last = performance.now();
+let menuWas = true, last = performance.now();
 function frame() {
   requestAnimationFrame(frame);
   const nowp = performance.now(), dt = Math.min(.05, (nowp - last) / 1000), clock = nowp / 1000; last = nowp;
+  { const mu = !$('menu').classList.contains('hidden'); if (mu !== menuWas) { menuWas = mu; resize(); } }
   if (!playing && !intro && startScene.render(dt)) return;
   let t;
   if (playing) {

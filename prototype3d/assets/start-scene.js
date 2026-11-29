@@ -3,7 +3,7 @@ import * as T from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { EffectComposer, RenderPass, EffectPass, DepthOfFieldEffect, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, BrightnessContrastEffect,
+import { EffectComposer, RenderPass, EffectPass, DepthOfFieldEffect, HueSaturationEffect, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, BrightnessContrastEffect,
   KernelSize, SMAAEffect, SMAAPreset } from 'postprocessing';
 import { shadeStageMaterial, stageLocal } from './stage-look.js';
 
@@ -181,7 +181,7 @@ function contactShadow(scene,stop) {
 
 export function createStartScene(renderer,environment,high,launch) {
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,.1,140);
-  const sq=new URLSearchParams(location.search), PITCH=T.MathUtils.degToRad(+(sq.get('spitch')||36)), YAW=T.MathUtils.degToRad(+(sq.get('syaw')||0)), BASEFOV=+(sq.get('sfov')||44), ZOOM=+(sq.get('szoom')||.82);   // ZOOM: 전체가 들어오는 거리에 곱해 더 가까이(1=전부 보임)
+  const sq=new URLSearchParams(location.search), PITCH=T.MathUtils.degToRad(+(sq.get('spitch')||36)), YAW=T.MathUtils.degToRad(+(sq.get('syaw')||0)), BASEFOV=+(sq.get('sfov')||44), ZOOM=+(sq.get('szoom')||.74);   // ZOOM: 전체가 들어오는 거리에 곱해 더 가까이(1=전부 보임)
   const camRight=new T.Vector3(Math.cos(YAW),0,-Math.sin(YAW)), camFwd=new T.Vector3(-Math.sin(YAW),0,-Math.cos(YAW));   // 카메라 기준 오른쪽·앞(수평) — 이동 입력에 사용
   const focus=new T.Vector3(),span=new T.Box3(),corner=new T.Vector3(),look=new T.Vector3();
   const stageUniforms=stageLocal({air:0xf6e3c6,rim:0xffd9a0,shadow:0xa58d9c,density:.018,falloff:.15,edge:.2,mistStart:10});
@@ -242,7 +242,7 @@ export function createStartScene(renderer,environment,high,launch) {
     span.makeEmpty();   // 세 패드와 악어 시작점이 화면을 가득 채우도록 가깝게 잡는다(조리대·벽은 화면 가장자리에서 잘려도 됨)
     for(const st of stops)span.expandByPoint(new T.Vector3(st.center.x-1.25,0,st.center.z-1.05)).expandByPoint(new T.Vector3(st.center.x+1.25,1.15,st.center.z+1.05));
     span.expandByPoint(new T.Vector3(spawn.x-.7,0,spawn.z-.7)).expandByPoint(new T.Vector3(spawn.x+.7,1.0,spawn.z+.7));
-    span.getCenter(focus);focus.y=.3;
+    span.getCenter(focus);focus.y=.3;focus.z+=.2;
     fitCamera();
     dust.position.copy(focus);dust.scale.set(span.max.x-span.min.x,2.6,span.max.z-span.min.z);dust.material.uniforms.pixelHeight.value=720;
     const reach=hi.distanceTo(lo);
@@ -270,8 +270,8 @@ export function createStartScene(renderer,environment,high,launch) {
     });
     pipeline=new EffectComposer(renderer,{frameBufferType:T.HalfFloatType,multisampling:0});
     pipeline.addPass(new RenderPass(scene,camera));
-    if(high){dof=new DepthOfFieldEffect(camera,{worldFocusDistance:camera.position.distanceTo(focus),worldFocusRange:camera.position.distanceTo(focus)*.55,bokehScale:2.2,resolutionScale:.5});pipeline.addPass(new EffectPass(camera,dof));}   // 화면 가장자리 앞쪽(왼쪽 화분 등)을 살짝 흐리게
-    const effects=[new BrightnessContrastEffect({brightness:0,contrast:.04}),new ToneMappingEffect({mode:ToneMappingMode.NEUTRAL})];
+    if(high){dof=new DepthOfFieldEffect(camera,{worldFocusDistance:camera.position.distanceTo(focus),worldFocusRange:camera.position.distanceTo(focus)*.9,bokehScale:1.4,resolutionScale:.5});pipeline.addPass(new EffectPass(camera,dof));}   // 화면 가장자리 앞쪽(왼쪽 화분 등)을 살짝 흐리게
+    const effects=[new HueSaturationEffect({saturation:.16}),new BrightnessContrastEffect({brightness:0,contrast:.09}),new ToneMappingEffect({mode:ToneMappingMode.NEUTRAL})];
     if(high)effects.unshift(new BloomEffect({mipmapBlur:false,intensity:.32,luminanceThreshold:1,luminanceSmoothing:.3,kernelSize:KernelSize.LARGE,resolutionScale:.5}));
     pipeline.addPass(new EffectPass(camera,...effects));
     pipeline.addPass(new EffectPass(camera,new VignetteEffect({darkness:.34,offset:.3}),...(high?[new SMAAEffect({preset:SMAAPreset.HIGH})]:[])));
@@ -340,7 +340,7 @@ export function createStartScene(renderer,environment,high,launch) {
       const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight,aspect=w/h;
       camera.aspect=aspect;camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(BASEFOV)/2)/Math.min(1,aspect/1.2)));   // 세로 화면에서는 가로 폭을 확보
       camera.updateProjectionMatrix();fitCamera();
-      if(dof){const cd=camera.position.distanceTo(focus),m=dof.circleOfConfusionMaterial;m.worldFocusDistance=cd;m.worldFocusRange=cd*.55;}
+      if(dof){const cd=camera.position.distanceTo(focus),m=dof.circleOfConfusionMaterial;m.worldFocusDistance=cd;m.worldFocusRange=cd*.9;}
       pipeline.setSize(w,h);motes.material.uniforms.pixelHeight.value=depth;dust.material.uniforms.pixelHeight.value=depth;
     }
     if(document.hidden)return true;
