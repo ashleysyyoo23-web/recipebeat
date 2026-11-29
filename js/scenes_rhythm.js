@@ -18,10 +18,10 @@ function rhythmHud(nP) {
 }
 function refreshScore(hud, p) { const s = G.P[p]; hud[p].b.textContent = fmt(s.score); hud[p].c.textContent = `×${s.combo} COMBO`; }
 function popJudge(p, kind, sub) {
-  const j = el('div', 'judge ' + (kind === 'g' ? 'good' : kind === 'm' ? 'miss' : ''), L.hud, kind === 'p' ? 'PERFECT' : kind === 'g' ? 'GOOD' : 'MISS'); j.style.top = px(p ? 400 : 590); if (sub) el('div', 'jsub', j, sub); if (typeof Juice !== 'undefined') { Juice.judge(j, kind); if (kind === 'm') Juice.fever(0); } setTimeout(() => j.remove(), 620);   // one fixed box (see .judge): same spot for every judgement
+  const j = el('div', 'judge ' + (kind === 'g' ? 'good' : kind === 'm' ? 'miss' : ''), L.hud, kind === 'p' ? 'PERFECT' : kind === 'g' ? 'GOOD' : 'MISS'); j.style.top = px(p ? 400 : 590); if (sub) el('div', 'jsub', j, sub); if (typeof Juice !== 'undefined') { Juice.judge(j, kind); if (kind === 'm') Juice.fever(0); } setTimeout(() => j.remove(), 620); typeof Cine !== 'undefined' && Cine.judge(kind, p);   // one fixed box (see .judge): same spot for every judgement
 }
 function bigNum(t, cls) { const b = el('div', 'bignum ' + (cls || ''), L.hud, t); setTimeout(() => b.remove(), 950); }
-function milestone(t, p) { const m = el('div', 'milestone', L.hud, t); m.style.top = px(p ? 215 : 410); setTimeout(() => m.remove(), 1200); }   // fixed spot right above the judgement text
+function milestone(t, p) { const m = el('div', 'milestone', L.hud, t); m.style.top = px(p ? 215 : 410); setTimeout(() => m.remove(), 1200); typeof Cine !== 'undefined' && Cine.milestone(); }   // fixed spot right above the judgement text
 function credit(p, kind, pts) {          // shared scoring for judged notes
   const s = G.P[p];
   if (kind === 'm') { s.combo = 0; s.miss++; s.score = Math.max(0, s.score - 200); return; }       // a miss costs points too
@@ -54,7 +54,7 @@ function makeRhythm(cfg) {
     async begin() {
       const tok = Scene.token; this.phase = 'count'; clearLayer('popup'); this.introHud = null;
       this.hud = rhythmHud(this.nP); for (let i = 0; i < this.nP; i++) refreshScore(this.hud, i);      // score and combo carry over from the previous stage
-      cfg.decorate && cfg.decorate(this);
+      cfg.decorate && cfg.decorate(this); typeof Cine !== 'undefined' && Cine.start(this);
       this.hud.forEach(h => { const w = h.tr.offsetWidth; h.lane.style.clipPath = `inset(0 ${Math.max(0, 2000 - (140 + w - 72))}px 0 0)`; });          // notes stop at the board's handle
       const t0 = now() + .45, beat = this.beat; this.cs = t0 + 4 * beat;       // chart time zero = bar 1
       this.notes = [0, 1].slice(0, this.nP).map(p => cfg.chart(this, p));
@@ -66,6 +66,7 @@ function makeRhythm(cfg) {
     input(e) { cfg.input && cfg.input(this, e); },
     update(dt) {
       cfg.frame && cfg.frame(this, dt);
+      if (this.cs && (this.phase === 'count' || this.phase === 'play') && typeof Cine !== 'undefined') Cine.frame(this, now() - this.cs, dt);
       if (this.phase !== 'play') return;
       const tn = now() - this.cs;
       if (typeof Juice !== 'undefined') Juice.beat(this, tn);
@@ -74,10 +75,10 @@ function makeRhythm(cfg) {
     },
     finish() {
       if (this.phase === 'end') return; this.phase = 'end'; this.off && this.off(); try { musicPlay('menu', 108, now() + .1); } catch (e) { }   // no silence after the song
-      cfg.after && cfg.after(this);
+      cfg.after && cfg.after(this); typeof Cine !== 'undefined' && Cine.finale();
       sfxSafe('fanfare'); const tok = Scene.token; setTimeout(() => { if (sceneAlive(tok)) go(cfg.next); }, 900);
     },
-    exit() { this.off && this.off(); stage.classList.remove('chopui'); cfg.leave && cfg.leave(this); },
+    exit() { this.off && this.off(); typeof Cine !== 'undefined' && Cine.stop(); stage.classList.remove('chopui'); cfg.leave && cfg.leave(this); },
   };
 }
 
@@ -215,7 +216,7 @@ SCENES.chop = makeRhythm({
     self.notes.forEach((notes, p) => { const s = G.P[p]; notes.forEach(n => { if (n.type === 'rapid') s.chopPts += Math.min(3, n.hits * .4); if (n.type === 'balloon') s.chopPts += n.st === 2 && n.hits >= n.need ? 3 : 3 * (n.hits / n.need) * .6; }); });
   },
 });
-SCENES.chop.shake = function () { stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); };
+SCENES.chop.shake = function () { stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); typeof Cine !== 'undefined' && Cine.tap(); };
 // bind shake to the scene object itself (makeRhythm returns a fresh object per scene)
 SCENES.chop.shake = SCENES.chop.shake.bind(SCENES.chop);
 

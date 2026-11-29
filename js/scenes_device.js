@@ -322,14 +322,17 @@ function mountChar3d(ch, o) {
   const T = THREE, cv = document.createElement('canvas'); cv.className = 'c3d ovcv'; L.scene.appendChild(cv);
   const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, premultipliedAlpha: true }); R.setPixelRatio(2); R.setSize(2000, 1125, false); cv.style.width = '2000px'; cv.style.height = '1125px'; R.setClearColor(0, 0);
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 2000 / 1125, .1, 60); cam.position.set(0, 1.55, 9.3); cam.lookAt(0, 1.3, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
-  sc.add(new T.HemisphereLight(0xffffff, 0xffe9dc, .6)); sc.add(new T.AmbientLight(0xffffff, .26)); const dl = new T.DirectionalLight(0xffffff, .36); dl.position.set(-3, 6, 6); sc.add(dl);
+  const hemi = new T.HemisphereLight(0xffffff, 0xffe9dc, .6); sc.add(hemi); sc.add(new T.AmbientLight(0xffffff, .26)); const dl = new T.DirectionalLight(0xffffff, .36); dl.position.set(-3, 6, 6); sc.add(dl);
+  const rim = new T.DirectionalLight(0xff4f99, 0); rim.position.set(2.5, 3.5, -5); sc.add(rim);   // coloured rim light, driven by js/cine.js (off by default)
+  const camBase = cam.position.clone();
   const proj = (x, y) => { const v = new T.Vector3(x, y, 0).project(cam); return [(v.x + 1) / 2 * 2000, (1 - v.y) / 2 * 1125]; };
   const [px0, py0] = proj(0, 0), [px1] = proj(1, 0), [, py2] = proj(0, 1), ux = px1 - px0, uy = py0 - py2;
   const holder = new T.Group(); holder.position.set((o.x - px0) / ux, (py0 - o.y) / uy, 0); sc.add(holder);
-  const k0 = o.h / (CHAR3D.TARGET_H * uy), obj = { dead: false, t: 0 };
+  const k0 = o.h / (CHAR3D.TARGET_H * uy), obj = { dead: false, t: 0, cam, view: { x: 0, y: 0, z: 0, roll: 0 }, lights: { dl, rim, hemi, tmp: new T.Color() } };
   CHAR3D.load(ch).then(c => { if (obj.dead) return; const h = new T.Group(); h.add(c.root); holder.add(h); obj.c = c; obj.h = h; if (o.knife && c.setKnife) c.setKnife(true); if (obj.pending) { obj.pending = false; c.chop && c.chop(); } }).catch(e => console.warn('glb failed', e));
   obj.update = (dt, happy) => {
     if (obj.c) { obj.t += dt; const k = Math.min(1, obj.t / .5), back = 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2); obj.h.scale.setScalar(k0 * (.4 + .6 * back)); obj.h.rotation.y = (o.yaw !== undefined ? o.yaw + .08 : -.35) + Math.sin(obj.t * .8) * (o.yaw !== undefined ? .03 : .12); obj.c.tick(dt, 0, happy); }
+    const vw = obj.view; if (vw.x || vw.y || vw.z || vw.roll || obj.viewOn) { obj.viewOn = !!(vw.x || vw.y || vw.z || vw.roll); cam.position.set(camBase.x + vw.x, camBase.y + vw.y, camBase.z + vw.z); cam.lookAt(0, 1.3, 0); if (vw.roll) cam.rotateZ(vw.roll); }   // camera move from js/cine.js
     R.render(sc, cam);
   };
   obj.dispose = () => { obj.dead = true; try { R.dispose(); } catch (e) { } cv.remove(); };

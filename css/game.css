@@ -741,3 +741,24 @@ body .pop.pill.low{top:785px;height:166px}
 /* intro movie */
 .introvid{position:absolute;left:0;top:0;width:2000px;height:1125px;object-fit:cover;z-index:3;background:#000;pointer-events:none}
 .introskip{position:absolute;right:46px;bottom:36px;z-index:50;padding:10px 26px;border-radius:999px;background:rgba(255,255,255,.82);color:#e0457d;font:400 34px var(--kr);letter-spacing:1px;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:opacity .6s;pointer-events:none}
+
+#setup .kbguide{margin-top:20px;padding-top:16px;border-top:1px solid #4a3326}
+#setup .kbguide h2{margin:0 0 4px;font:700 19px var(--kr);color:#FFD45C}
+#setup .kbguide table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+#setup .kbguide th{width:36%;text-align:left;padding:5px 10px 5px 0;color:#fff;font-weight:600;vertical-align:top}
+#setup .kbguide td{padding:5px 0;color:#d8c7b8}
+#setup .kbguide tr+tr{border-top:1px solid #33241a}
+#setup .kbsub{font-size:13px}
+#setup .adminnote{margin-top:14px;padding:12px 16px;border-radius:12px;background:#5a2418;border:1px solid #ff7a5c;color:#ffe2d8;font-size:15px;line-height:1.5}
+#setup .adminnote b{display:block;color:#ffb4a0;font-size:17px;margin-bottom:2px}
+#setup .box{max-height:94vh;overflow:auto}
+
+/* ---------- cine: camera / light direction layer for the rhythm stages (js/cine.js) ---------- */
+.cine{position:absolute;inset:0;pointer-events:none;z-index:2}
+.cine i{position:absolute;display:block;pointer-events:none;opacity:0}
+.cine .cl{top:-10%;width:34%;height:120%;mix-blend-mode:screen;filter:blur(20px)}
+.cine .cl.l{left:-8%;background:radial-gradient(ellipse at 20% 40%,rgba(255,79,153,.85),rgba(255,79,153,0) 70%)}
+.cine .cl.r{right:-8%;background:radial-gradient(ellipse at 80% 40%,rgba(255,214,90,.85),rgba(255,214,90,0) 70%)}
+.cine .cspot{left:1080px;top:650px;width:1300px;height:820px;margin:-410px 0 0 -650px;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(var(--c,255,226,120),.85),rgba(var(--c,255,226,120),0))}
+.cine .cvig{inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 52%,rgba(30,8,40,.7) 100%)}
+.cine .cmiss{inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,40,60,0) 45%,rgba(255,40,60,.55) 100%)}

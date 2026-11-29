@@ -36,13 +36,29 @@
       <button id="btnStart" disabled>게임 시작</button>
       <button id="btnReset" class="sec">초기화</button>
     </div>
-    <p style="margin-top:18px;font-size:13px;color:#d8c7b8">초기화: F9 (조이콘은 − 와 + 를 2초간 같이 누르기) · 입력 모니터: F3<br>키보드 체험: 방향키=스틱/흔들기 · Enter=A · Esc=B · F=왼손 칼질 · J=오른손 칼질 · D=ZL · K=ZR · N=노크 · P=양손 당기기 · 마우스=포인터 · Q/E 또는 휠=손목 비틀기</p>
+    <div class="kbguide">
+      <h2>⌨ 키보드로 조작하기 (조이콘 없이)</h2>
+      <p>위의 <b>키보드로 체험</b> 버튼을 누르면 조이콘 없이 키보드와 마우스로 전체 게임을 해볼 수 있어요.</p>
+      <table>
+        <tr><th>마우스</th><td>포인터 이동 (재료 고르기, 캐릭터 선택, 칼질·양념 조준)</td></tr>
+        <tr><th><kbd>Enter</kbd> / <kbd>Space</kbd></th><td>A 버튼 (선택·확인)</td></tr>
+        <tr><th><kbd>Esc</kbd> / <kbd>Backspace</kbd></th><td>B 버튼 (뒤로)</td></tr>
+        <tr><th><kbd>F</kbd> / <kbd>J</kbd></th><td>칼질 — 왼손 / 오른손 휘두르기</td></tr>
+        <tr><th><kbd>D</kbd> / <kbd>K</kbd></th><td>재료 넣기 — 왼손 ZL / 오른손 ZR (길게 눌렀다 떼기)</td></tr>
+        <tr><th><kbd>←</kbd> <kbd>→</kbd></th><td>양념 흔들기 (빠르게 번갈아 누르기), 스틱 좌우</td></tr>
+        <tr><th><kbd>↑</kbd> <kbd>↓</kbd></th><td>스틱 상하</td></tr>
+        <tr><th><kbd>N</kbd> / <kbd>P</kbd></th><td>냉장고 노크 / 양손 당기기</td></tr>
+        <tr><th><kbd>Q</kbd> <kbd>E</kbd> 또는 마우스 휠</th><td>손목 비틀기 (오븐·인덕션 다이얼)</td></tr>
+      </table>
+      <p class="kbsub">초기화: <kbd>F9</kbd> (조이콘은 − 와 + 를 2초간 같이 누르기) · 입력 모니터: <kbd>F3</kbd></p>
+      <div class="adminnote"><b>⚠ 관리자 전용 페이지</b> 이 설정 화면(조이콘 연결·키보드 체험·초기화)은 운영하는 분만 사용하는 페이지예요. 관람객에게는 보여주지 마세요.</div>
+    </div>
   </div>
 </div>
 
 <script>
 /* ordered loader with a cache-buster so edits show up immediately during development */
-(function(){var v=Date.now();window.__v=v;var l=document.createElement('link');l.rel='stylesheet';l.href='css/game.css?v='+v;document.head.appendChild(l);var f=['audio','joycon','vendor/three.min','vendor/GLTFLoader','vendor/anime.min','vendor/confetti.min','chars3d','core','scenes_setup','scenes_play','menu3d','scenes_rhythm','scenes_device','serve3d','wipe','fx','main'];
+(function(){var v=Date.now();window.__v=v;var l=document.createElement('link');l.rel='stylesheet';l.href='css/game.css?v='+v;document.head.appendChild(l);var f=['audio','joycon','vendor/three.min','vendor/GLTFLoader','vendor/anime.min','vendor/confetti.min','chars3d','core','scenes_setup','scenes_play','menu3d','scenes_rhythm','scenes_device','serve3d','wipe','fx','cine','main'];
 (function next(i){if(i>=f.length)return;var s=document.createElement('script');s.src='js/'+f[i]+'.js?v='+v;s.onload=function(){next(i+1)};s.onerror=function(){console.error('failed to load '+f[i])};document.body.appendChild(s);})(0);})();
 </script>
 </body>
