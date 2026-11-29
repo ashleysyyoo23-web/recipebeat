@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { highQuality, shadeStageMaterial } from './stage-look.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -30,7 +31,7 @@ function convertMaterial(old, info, style) {
   info = info || {};
   const glass = (info.trans || 0) > 0.2;
   const coat = info.coat || 0;
-  const Ctor = (coat > 0.05 && !glass) ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+  const Ctor = ((coat > 0.05 || (highQuality && /Oat linen|Quilt seam/.test(name))) && !glass) ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
   const m = new Ctor({
     name,
     color: vertex ? new THREE.Color(1, 1, 1) : lin(info.color || [0.8, 0.8, 0.8]),
@@ -53,7 +54,7 @@ function convertMaterial(old, info, style) {
     m.userData.glow = true;
   }
   m.userData.zoneMat = true;
-  return m;
+  return shadeStageMaterial(m);
 }
 
 export async function loadZone(name, url, metaUrl, style = {}) {

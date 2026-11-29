@@ -95,6 +95,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EffectComposer, EffectPass, RenderPass, BloomEffect, VignetteEffect, BrightnessContrastEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, SMAAPreset, BlendFunction, Effect, KernelSize } from 'postprocessing';
+import { highQuality, StageFocus, updateStageLook, updateHeatSources } from './assets/stage-look.js';
 import { loadZone, World } from './assets/world.js';
 
 /* ───────── 원본(키친 리듬 크록)과 같은 상수 · 구간 시간표 ───────── */
@@ -115,9 +116,9 @@ const CHARS = [
 ];
 // 구간(zone): board=도마, stove=인덕션, oven=오븐. 배경·길은 사용자가 모델링한 Blender GLB(assets/world/*.glb)이고, 여기는 분위기(안개·조명·후처리)만 정함
 const ENV = {
-  board: { bg: 0xbcd6c4, fog: [14, 74], hemi: [0xf2f8e6, 0xc9a46f, .7], sun: [0xffe9c4, 1.9], fill: [0xffe0b8, .3], env: .55, bloom: .34, bloomT: 1.05, tint: [1.02, 1, .97], sat: .1, con: .04, label: '다시 도마 위로', col: '#ffffff' },
-  stove: { bg: 0x35508f, fog: [7, 46],  hemi: [0x7fa2ff, 0x141c46, .95], sun: [0xb9cfff, 1.9], fill: [0x5aa8ff, .8], env: .55, bloom: .7,  bloomT: .9,  tint: [.96, 1, 1.08], sat: .14, con: .06, label: '인덕션 구간!',   col: '#9fd6ff' },
-  oven:  { bg: 0xd79a62, fog: [7, 48],  hemi: [0xffd2a0, 0x6a2a10, 1.15], sun: [0xffb878, 2.7], fill: [0xff8a4a, .75], env: .75, bloom: .62, bloomT: .95, tint: [1.07, .98, .9], sat: .12, con: .05, label: '오븐 속으로!',   col: '#ffb36b' },
+  board: { bg: 0xd8dfbe, fog: [18, 80], hemi: [0xfff2d9, 0x9587a6, .72], sun: [0xffdfa1, 2.35], fill: [0xffecc8, .68], env: .52, bloom: .34, bloomT: 1.05, tint: [1.02, 1, .97], sat: .1, con: .04, label: '다시 도마 위로', col: '#ffffff' },
+  stove: { bg: 0x657eac, fog: [17, 70],  hemi: [0xc3d8ff, 0x586487, .83], sun: [0xffdac5, 2.05], fill: [0x65caff, 1.55], env: .54, bloom: .72, bloomT: .94,  tint: [.96, 1, 1.08], sat: .14, con: .06, label: '인덕션 구간!',   col: '#9fd6ff' },
+  oven:  { bg: 0xf7b276, fog: [17, 72],  hemi: [0xffdbc1, 0x9a6374, .82], sun: [0xffc48b, 2.30], fill: [0xff834e, 1.45], env: .59, bloom: .74, bloomT: 1.03, tint: [1.07, .98, .9], sat: .12, con: .05, label: '오븐 속으로!',   col: '#ffb36b' },
 };
 const ZP = {                                                      // 구간별 공기 입자(먼지·김·불씨)
   board: { c: 0xfff3d0, s: 0.3,  rise: 0.15, o: 0.8,  tex: 'star_04' },
@@ -174,15 +175,15 @@ class SanitizeFx extends Effect {   // N8AO·하이라이트가 가끔 내보내
 }
 const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new EffectPass(camera, new SanitizeFx()));
-const bloom = new BloomEffect({ mipmapBlur: false, kernelSize: KernelSize.LARGE, resolutionScale: .5, intensity: .4, luminanceThreshold: 1.0, luminanceSmoothing: .35 });
+composer.addPass(new EffectPass(camera, highQuality ? new StageFocus() : new SanitizeFx()));
+const bloom = new BloomEffect({ mipmapBlur: false, kernelSize: highQuality ? KernelSize.LARGE : KernelSize.SMALL, resolutionScale: highQuality ? .5 : .35, intensity: .4, luminanceThreshold: 1.0, luminanceSmoothing: .35 });
 const tintFx = new TintFlash(), contrast = new BrightnessContrastEffect({ brightness: 0, contrast: .04 });
 composer.addPass(new EffectPass(camera, bloom, tintFx, contrast, new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL })));
-composer.addPass(new EffectPass(camera, new VignetteEffect({ darkness: .55, offset: .28 }), new SMAAEffect({ preset: SMAAPreset.HIGH })));
+composer.addPass(new EffectPass(camera, new VignetteEffect({ darkness: .38, offset: .28 }), new SMAAEffect({ preset: highQuality ? SMAAPreset.HIGH : SMAAPreset.LOW })));
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x8e94b6, 1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dc, 3); sun.position.set(-6, 13, 7); sun.castShadow = true;
-sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
+sun.shadow.mapSize.set(highQuality ? 2048 : 1024, highQuality ? 2048 : 1024);
 Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 13, bottom: -16, near: 1, far: 48 });
 sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; sun.shadow.radius = 3;
 sun.target.position.set(0, 0, -6); scene.add(sun, sun.target);
@@ -662,8 +663,8 @@ for (const b of document.querySelectorAll('#pads button')) b.addEventListener('p
 /* ───────── 화면 · 카메라 · 구간 분위기 · 월드 ───────── */
 function resize() {
   const w = innerWidth, h = innerHeight;
-  const want = Math.min(devicePixelRatio || 1, 1.5), cap = Math.sqrt(2.6e6 / (w * h));     // 큰 창에서 HalfFloat 버퍼가 너무 커지지 않게 총 화소 수를 제한
-  PR = Math.max(.75, Math.min(want, cap)); renderer.setPixelRatio(PR);
+  const want = Math.min(devicePixelRatio || 1, highQuality ? 1.5 : 1), cap = Math.sqrt((highQuality ? 2.1e6 : .85e6) / (w * h));     // 큰 창에서 HalfFloat 버퍼가 너무 커지지 않게 총 화소 수를 제한
+  PR = Math.min(want, cap); renderer.setPixelRatio(PR);
   renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h;
   baseScale = Math.max(1, (16 / 9) / camera.aspect);                // 세로로 긴 화면은 세로 시야를 넓혀 16:9 일 때와 같은 가로 범위를 보여줌
   camera.updateProjectionMatrix();
@@ -687,6 +688,7 @@ function updateEnv(t, dt) {
   }
   // 분위기는 곧 도착할 구간 쪽으로 미리 기울인다(앞쪽 길이 바뀌는 순간 안개가 같이 바뀌도록)
   const key = playing ? zoneAt(t + .9) : 'board', E = ENV[key], k = 1 - Math.exp(-dt * 2.2);
+  updateStageLook(key, k, sun, fillL);
   scene.background.lerp(cTmp.setHex(E.bg), k); scene.fog.color.copy(scene.background);
   fogN += (E.fog[0] - fogN) * k; fogF += (E.fog[1] - fogF) * k; scene.fog.near = fogN; scene.fog.far = fogF;
   hemi.color.lerp(cTmp.setHex(E.hemi[0]), k); hemi.groundColor.lerp(cTmp.setHex(E.hemi[1]), k); hemi.intensity += (E.hemi[2] - hemi.intensity) * k;
@@ -710,7 +712,7 @@ function updateEnv(t, dt) {
 function updateWorld(t, dt, speed) {
   const off = t * SPEED, frac = mod((t - T0) / BEAT, 1), pulse = Math.pow(1 - frac, 2);
   if (world) {
-    world.update(off, t); world.setFixed(zoneAt(t + (-spawnZ) / SPEED)); world.updateShadows(); updateSeamPins(t);   // 길 8조각이 고리로 돌고, 끝의 고정 배경은 도착 시점 구간으로
+    world.update(off, t); world.setFixed(zoneAt(t + (-spawnZ) / SPEED)); world.updateShadows(); updateSeamPins(t); updateHeatSources(world);   // 길 8조각이 고리로 돌고, 끝의 고정 배경은 도착 시점 구간으로
     for (const Z of Object.values(zoneSet)) for (const m of Z.mats) if (m.userData.baseEm != null) m.emissiveIntensity = m.userData.baseEm * (.78 + .5 * pulse);   // 발광체가 박자에 맞춰 숨쉼
   }
   for (const k in rings) { const r = rings[k]; r.userData.flash = Math.max(0, r.userData.flash - dt * 4); r.scale.setScalar(1 + .12 * Math.pow(1 - frac, 3) + r.userData.flash * .45); r.material.opacity = .5 + r.userData.flash * .5; }
