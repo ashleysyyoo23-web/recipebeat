@@ -149,7 +149,15 @@ const lighting = `
   outgoingLight = mix(shaded,scattered,clamp(fogAmount,0.,.94))+lampAir;
 `;
 
-export function shadeStageMaterial(m) {
+export function stageLocal(pal) {   // 시작 화면 전용: 게임 월드의 전역 uniform(휘어짐·구간 색)과 분리된 개인 uniform
+  const c = hex => new THREE.Uniform(new THREE.Color(hex));
+  return { stageAir: c(pal.air), stageRim: c(pal.rim), stageShadow: c(pal.shadow),
+    stageAirParams: new THREE.Uniform(new THREE.Vector4(pal.density, pal.falloff, pal.edge, pal.mistStart)),
+    stageWeights: new THREE.Uniform(new THREE.Vector3(0, 0, 0)), stageBend: new THREE.Uniform(new THREE.Vector4(0, 0, 3, 19)),
+    stageArches: new THREE.Uniform(new THREE.Vector4(1e3, 1e3, 1e3, 1e3)) };
+}
+
+export function shadeStageMaterial(m, local = null) {
   const name = m.name.replace(/#v$/, '');
   if (m.isMeshPhysicalMaterial) {
     if (/Oat linen|Quilt seam/.test(name)) {
@@ -173,9 +181,9 @@ export function shadeStageMaterial(m) {
     m.emissiveIntensity *= 1.35;
   }
   m.fog = false;
-  const encode = highQuality && !m.transparent;
+  const encode = !local && highQuality && !m.transparent;
   m.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms,state);
+    Object.assign(shader.uniforms,local || state);
     shader.vertexShader = 'varying vec3 stageWorld; uniform vec4 stageBend;\n' + shader.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 sbW=(modelMatrix*vec4(transformed,1.)).xyz; float sbU=clamp((-sbW.z-stageBend.z)/stageBend.w,0.,1.); float sbS=sbU*sbU*(3.-2.*sbU); transformed+=inverse(mat3(modelMatrix))*vec3(stageBend.y*sbS,-stageBend.x*sbS,0.); }')
       .replace('#include <project_vertex>', '#include <project_vertex>\nstageWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
@@ -185,7 +193,7 @@ export function shadeStageMaterial(m) {
     if (encode) shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>',
        '#include <dithering_fragment>\ngl_FragColor.a=.06+.35*vViewPosition.z/(16.+vViewPosition.z);');
   };
-  m.customProgramCacheKey = () => encode ? 'stage-air-depth-bend-v4' : 'stage-air-bend-v4';
+  m.customProgramCacheKey = () => local ? 'stage-air-local-v1' : encode ? 'stage-air-depth-bend-v4' : 'stage-air-bend-v4';
   return m;
 }
 

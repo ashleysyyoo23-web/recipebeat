@@ -3,8 +3,9 @@ import * as T from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode,
+import { EffectComposer, RenderPass, EffectPass, DepthOfFieldEffect, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, BrightnessContrastEffect,
   KernelSize, SMAAEffect, SMAAPreset } from 'postprocessing';
+import { shadeStageMaterial, stageLocal } from './stage-look.js';
 
 const UP = new T.Vector3(0, 1, 0);
 const ease = x => 1 - (1-x)**3;
@@ -142,6 +143,29 @@ function makeMotes(high) {
   return points;
 }
 
+function makeDust(high) {   // 공중에 천천히 떠다니는 부드러운 빛 알갱이(보케)
+  const count=high?34:16,g=new T.BufferGeometry(),pos=new Float32Array(3*count),seed=new Float32Array(count);
+  for(let i=0;i<count;i++)seed[i]=i+.5;
+  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('seed',new T.BufferAttribute(seed,1));
+  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},pixelHeight:{value:720}},
+    vertexShader:`attribute float seed;uniform float time,pixelHeight;varying float alpha;
+    float rand(float n){return fract(sin(n*12.9898+4.1)*43758.5453);}
+    void main(){
+      float age=fract(time*(.018+.02*rand(seed+3.))+rand(seed+9.));
+      vec3 p=vec3(rand(seed)-.5+.03*sin(time*.4+seed),age*.9-.1,rand(seed+5.)-.5+.03*cos(time*.33+seed));
+      vec4 eye=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*eye;
+      float size=mix(.05,.22,rand(seed+7.));
+      gl_PointSize=clamp(pixelHeight*size*.55/max(.5,-eye.z),2.,34.);
+      alpha=smoothstep(0.,.18,age)*(1.-smoothstep(.62,1.,age))*mix(.28,.6,rand(seed+11.));
+    }`,
+    fragmentShader:`varying float alpha;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;
+      float a=alpha*(smoothstep(1.,.55,d)*.75+.25*smoothstep(.78,.92,d)*(1.-smoothstep(.92,1.,d)));
+      gl_FragColor=vec4(1.,.96,.86,a);
+      #include <colorspace_fragment>
+    }`});
+  const pts=new T.Points(g,mat);pts.frustumCulled=false;pts.renderOrder=4;return pts;
+}
+
 function contactShadow(scene,stop) {
   const material=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{lift:{value:0}},
     vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -156,20 +180,37 @@ function contactShadow(scene,stop) {
 }
 
 export function createStartScene(renderer,environment,high,launch) {
-  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.02,90);
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,.1,140);
+  const sq=new URLSearchParams(location.search), PITCH=T.MathUtils.degToRad(+(sq.get('spitch')||36)), YAW=T.MathUtils.degToRad(+(sq.get('syaw')||0)), BASEFOV=+(sq.get('sfov')||44), ZOOM=+(sq.get('szoom')||.82);   // ZOOM: 전체가 들어오는 거리에 곱해 더 가까이(1=전부 보임)
+  const camRight=new T.Vector3(Math.cos(YAW),0,-Math.sin(YAW)), camFwd=new T.Vector3(-Math.sin(YAW),0,-Math.cos(YAW));   // 카메라 기준 오른쪽·앞(수평) — 이동 입력에 사용
+  const focus=new T.Vector3(),span=new T.Box3(),corner=new T.Vector3(),look=new T.Vector3();
+  const stageUniforms=stageLocal({air:0xf6e3c6,rim:0xffd9a0,shadow:0xa58d9c,density:.018,falloff:.15,edge:.2,mistStart:10});
+  function fitCamera(){   // 걸을 수 있는 바닥·조리대 전체가 화면에 들어오는 가장 가까운 거리
+    const dirv=new T.Vector3(Math.sin(YAW)*Math.cos(PITCH),Math.sin(PITCH),Math.cos(YAW)*Math.cos(PITCH));
+    for(let d=5;d<80;d+=.25){
+      camera.position.copy(focus).addScaledVector(dirv,d);camera.lookAt(focus);camera.updateMatrixWorld(true);camera.updateProjectionMatrix();
+      let ok=true;
+      for(let i=0;i<8&&ok;i++){
+        corner.set(i&1?span.max.x:span.min.x,i&2?span.max.y:span.min.y,i&4?span.max.z:span.min.z).project(camera);
+        if(Math.abs(corner.x)>.9||Math.abs(corner.y)>.84)ok=false;
+      }
+      if(ok){camera.position.copy(focus).addScaledVector(dirv,d*ZOOM);camera.lookAt(focus);camera.updateMatrixWorld(true);return;}
+    }
+  }
   scene.background=new T.Color(0xf7e1c2);scene.fog=new T.FogExp2(0xf2dabe,.024);
-  scene.environment=environment;scene.environmentIntensity=.53;
-  scene.add(new T.HemisphereLight(0xfff1d7,0xb9a4b2,1.12));
-  const sun=new T.DirectionalLight(0xffdfad,2.05),fill=new T.DirectionalLight(0xffecde,.7);
+  scene.environment=environment;scene.environmentIntensity=.36;
+  scene.add(new T.HemisphereLight(0xfff0dc,0xa88f9c,.62));
+  const sun=new T.DirectionalLight(0xffd6a0,2.9),fill=new T.DirectionalLight(0xcfe0ff,.55);
   scene.add(sun,sun.target,fill,fill.target);
   sun.castShadow=true;sun.shadow.mapSize.setScalar(high?2048:1024);sun.shadow.normalBias=.012;
   sun.shadow.bias=-.00035;sun.shadow.autoUpdate=false;
   const motes=makeMotes(high);scene.add(motes);
+  const dust=makeDust(high);scene.add(dust);
   const player=new T.Group();scene.add(player);
   const held=new Set(),dir=new T.Vector2(),bounds=new T.Box2(),spawn=new T.Vector3();
   const bodyRadius=.255, warm=new T.Color(.68,.31,.075);
   const menu=document.getElementById('menu');
-  let ui,stops=[],pipeline,actor,selected=null,owner=null,elapsed=0,phase=0,walk=0,side=0,depth=0,open=false;
+  let ui,stops=[],pipeline,dof,actor,selected=null,owner=null,elapsed=0,phase=0,walk=0,side=0,depth=0,open=false;
   const bones=new Map(),axis=new T.Vector3(1,0,0),q=new T.Quaternion();
   const visible=()=>!menu.classList.contains('hidden');
   const canPlay=()=>!!pipeline&&!!actor&&window.__ready===1;
@@ -197,13 +238,31 @@ export function createStartScene(renderer,environment,high,launch) {
     const lo=marker('WalkMin'),hi=marker('WalkMax');
     bounds.min.set(lo.x+bodyRadius,lo.z+bodyRadius);bounds.max.set(hi.x-bodyRadius,hi.z-bodyRadius);
     spawn.copy(marker('PlayerSpawn'));player.position.copy(spawn);
-    const aim=marker('MenuFocus');camera.position.copy(marker('MenuCamera'));camera.lookAt(aim);
+    const aim=marker('MenuFocus');
+    span.makeEmpty();   // 세 패드와 악어 시작점이 화면을 가득 채우도록 가깝게 잡는다(조리대·벽은 화면 가장자리에서 잘려도 됨)
+    for(const st of stops)span.expandByPoint(new T.Vector3(st.center.x-1.25,0,st.center.z-1.05)).expandByPoint(new T.Vector3(st.center.x+1.25,1.15,st.center.z+1.05));
+    span.expandByPoint(new T.Vector3(spawn.x-.7,0,spawn.z-.7)).expandByPoint(new T.Vector3(spawn.x+.7,1.0,spawn.z+.7));
+    span.getCenter(focus);focus.y=.3;
+    fitCamera();
+    dust.position.copy(focus);dust.scale.set(span.max.x-span.min.x,2.6,span.max.z-span.min.z);dust.material.uniforms.pixelHeight.value=720;
     const reach=hi.distanceTo(lo);
     sun.target.position.copy(aim);sun.position.copy(aim).addScaledVector(new T.Vector3(-.7,1.25,.76),reach*1.4);
     fill.target.position.copy(aim);fill.position.copy(aim).addScaledVector(new T.Vector3(.85,.65,-.65),reach);
     Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:.1,far:reach*5});
     sun.shadow.camera.updateProjectionMatrix();sun.shadow.needsUpdate=true;
     root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    // 바닥 체크무늬는 정점 색에 구워져 있어 대비가 세다 → 바닥 정점 색을 평균 쪽으로 섞어 은은한 타일로(?floor=1 이면 원본 무늬)
+    const FLOORMIX=+(sq.get('floor')??.28);   // 원본 무늬를 남기는 비율
+    if(FLOORMIX<1)root.traverse(o=>{
+      if(!o.isMesh||!o.geometry.attributes.color)return;
+      const P=o.geometry.attributes.position,N=o.geometry.attributes.normal,C=o.geometry.attributes.color,w=new T.Vector3(),idx=[];
+      for(let i=0;i<P.count;i++){w.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(w.y<.075&&w.y>.03&&N.getY(i)>.9)idx.push(i);}
+      if(idx.length<50)return;
+      const avg=[0,0,0];for(const i of idx){avg[0]+=C.getX(i);avg[1]+=C.getY(i);avg[2]+=C.getZ(i);}avg.forEach((v,k)=>avg[k]=v/idx.length);
+      for(const i of idx)C.setXYZ(i,avg[0]+(C.getX(i)-avg[0])*FLOORMIX,avg[1]+(C.getY(i)-avg[1])*FLOORMIX,avg[2]+(C.getZ(i)-avg[2])*FLOORMIX);
+      C.needsUpdate=true;
+    });
+    const shaded=new Set();root.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))if(!shaded.has(m)){shaded.add(m);shadeStageMaterial(m,stageUniforms);}});
     stops.forEach(s=>{
       s.item.traverse(o=>{if(o.isMesh)o.castShadow=false;});s.shadow=contactShadow(scene,s);
       s.halo=new T.Mesh(new T.PlaneGeometry(s.recipe.padWidth||.65,s.recipe.padDepth||.65),new T.MeshBasicMaterial({color:0xffc46b,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));
@@ -211,10 +270,11 @@ export function createStartScene(renderer,environment,high,launch) {
     });
     pipeline=new EffectComposer(renderer,{frameBufferType:T.HalfFloatType,multisampling:0});
     pipeline.addPass(new RenderPass(scene,camera));
-    const effects=[new ToneMappingEffect({mode:ToneMappingMode.NEUTRAL})];
-    if(high)effects.unshift(new BloomEffect({intensity:.25,luminanceThreshold:1,luminanceSmoothing:.24,kernelSize:KernelSize.SMALL,resolutionScale:.35}));
+    if(high){dof=new DepthOfFieldEffect(camera,{worldFocusDistance:camera.position.distanceTo(focus),worldFocusRange:camera.position.distanceTo(focus)*.55,bokehScale:2.2,resolutionScale:.5});pipeline.addPass(new EffectPass(camera,dof));}   // 화면 가장자리 앞쪽(왼쪽 화분 등)을 살짝 흐리게
+    const effects=[new BrightnessContrastEffect({brightness:0,contrast:.04}),new ToneMappingEffect({mode:ToneMappingMode.NEUTRAL})];
+    if(high)effects.unshift(new BloomEffect({mipmapBlur:false,intensity:.32,luminanceThreshold:1,luminanceSmoothing:.3,kernelSize:KernelSize.LARGE,resolutionScale:.5}));
     pipeline.addPass(new EffectPass(camera,...effects));
-    if(high)pipeline.addPass(new EffectPass(camera,new SMAAEffect({preset:SMAAPreset.LOW})));
+    pipeline.addPass(new EffectPass(camera,new VignetteEffect({darkness:.34,offset:.3}),...(high?[new SMAAEffect({preset:SMAAPreset.HIGH})]:[])));
     document.documentElement.classList.remove('room-loading');helpText.textContent=helpDone;helpText.style.display='';
   },undefined,err=>{menu.querySelector('#msg').textContent='주방을 불러오지 못했습니다. 새로고침해 주세요.';console.error(err);});
   function setCroc(source){
@@ -239,7 +299,8 @@ export function createStartScene(renderer,environment,high,launch) {
   }
   const down=(a,b)=>Number(held.has(a)||held.has(b));
   function move(dt){
-    dir.set(down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),down('KeyS','ArrowDown')-down('KeyW','ArrowUp')).normalize();
+    const kx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),ky=down('KeyS','ArrowDown')-down('KeyW','ArrowUp');   // 화면 기준 입력을 카메라 방향으로 돌려 월드 방향으로
+    dir.set(camRight.x*kx-camFwd.x*ky,camRight.z*kx-camFwd.z*ky).normalize();
     const p=player.position,x=p.x,z=p.z,step=dt*1.88;
     if(isFree(p.x+dir.x*step,p.z))p.x+=dir.x*step;
     if(isFree(p.x,p.z+dir.y*step))p.z+=dir.y*step;
@@ -277,11 +338,12 @@ export function createStartScene(renderer,environment,high,launch) {
     if(side!==fullscreenSize.x||depth!==fullscreenSize.y){
       side=fullscreenSize.x;depth=fullscreenSize.y;
       const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight,aspect=w/h;
-      const height=Math.max(5.50,7.25/aspect);camera.top=height/2;camera.bottom=-height/2;
-      camera.left=-height*aspect/2;camera.right=-camera.left;camera.updateProjectionMatrix();
-      pipeline.setSize(w,h);motes.material.uniforms.pixelHeight.value=depth;
+      camera.aspect=aspect;camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(BASEFOV)/2)/Math.min(1,aspect/1.2)));   // 세로 화면에서는 가로 폭을 확보
+      camera.updateProjectionMatrix();fitCamera();
+      if(dof){const cd=camera.position.distanceTo(focus),m=dof.circleOfConfusionMaterial;m.worldFocusDistance=cd;m.worldFocusRange=cd*.55;}
+      pipeline.setSize(w,h);motes.material.uniforms.pixelHeight.value=depth;dust.material.uniforms.pixelHeight.value=depth;
     }
     if(document.hidden)return true;
-    elapsed+=dt;move(dt);react(dt);pipeline.render(dt);return true;
+    elapsed+=dt;dust.material.uniforms.time.value=elapsed;move(dt);react(dt);pipeline.render(dt);return true;
   },leave:clean};
 }
