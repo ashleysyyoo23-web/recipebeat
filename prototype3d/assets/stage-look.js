@@ -11,7 +11,7 @@ export const highQuality = (() => {
 // 둥근 길(curved world): 판정선에서 BEND.start m 뒤부터 BEND.len m 구간에 걸쳐 길이 부드러운 S자(양 끝 기울기 0)로 아래로(bend, m) / 옆으로(bendx, m) 휘고,
 // 그 뒤는 일정하게 내려앉아 끝 배경(냉장고·후드)이 통째로 같이 가라앉음. 월드 재질은 정점 셰이더에서, 노트·밀대는 같은 식(bendY/bendX)으로 위치를 옮긴다.
 const _q = new URLSearchParams(location.search);
-export const BEND = { v: +(_q.get('bend') ?? 2.4), x: +(_q.get('bendx') ?? 0), start: 3, len: 19 };
+export const BEND = { v: +(_q.get('bend') ?? 1), x: +(_q.get('bendx') ?? 0), start: 3, len: 19 };
 const _ss = z => { const u = Math.min(1, Math.max(0, (-z - BEND.start) / BEND.len)); return u * u * (3 - 2 * u); };
 export const bendY = z => -BEND.v * _ss(z);
 export const bendX = z => BEND.x * _ss(z);
