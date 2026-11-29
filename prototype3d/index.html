@@ -121,6 +121,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EffectComposer, EffectPass, RenderPass, BloomEffect, VignetteEffect, BrightnessContrastEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, SMAAPreset, BlendFunction, Effect, KernelSize } from 'postprocessing';
 import { highQuality, StageFocus, updateStageLook, updateHeatSources, bendX, bendY } from './assets/stage-look.js';
 import { loadZone, World } from './assets/world.js';
+import { createStartScene } from './assets/start-scene.js';
 
 /* ───────── 원본(키친 리듬 크록)과 같은 상수 · 구간 시간표 ───────── */
 const SPEED = 14, PERF = 0.06, GOOD = 0.13, LATE = 0.16;
@@ -872,10 +873,12 @@ const dbg = window.__dbg = { auto: false, hold: null, start(sec = 0) {
   perfStart = performance.now() - sec * 1000; playing = true;
 }, get stats() { return { ...stats, score, maxCombo, total: chart.length, zone: curZone, playing }; }, get hero() { return hero; }, get camera() { return camera; }, get world() { return world; } };
 
+const startScene = createStartScene(renderer, scene.environment, highQuality);
 let last = performance.now();
 function frame() {
   requestAnimationFrame(frame);
   const nowp = performance.now(), dt = Math.min(.05, (nowp - last) / 1000), clock = nowp / 1000; last = nowp;
+  if (!playing && !intro && startScene.render(dt)) return;
   let t;
   if (playing) {
     t = gameTime(); checkMiss(t);
