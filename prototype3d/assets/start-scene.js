@@ -3,7 +3,7 @@ import * as T from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { EffectComposer, RenderPass, EffectPass, DepthOfFieldEffect, HueSaturationEffect, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, BrightnessContrastEffect,
+import { EffectComposer, RenderPass, NormalPass, SSAOEffect, BlendFunction, EffectPass, DepthOfFieldEffect, HueSaturationEffect, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, BrightnessContrastEffect,
   KernelSize, SMAAEffect, SMAAPreset } from 'postprocessing';
 import { shadeStageMaterial, stageLocal } from './stage-look.js';
 
@@ -251,6 +251,8 @@ export function createStartScene(renderer,environment,high,launch) {
     Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:.1,far:reach*5});
     sun.shadow.camera.updateProjectionMatrix();sun.shadow.needsUpdate=true;
     root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    // GLB 안의 창가 햇빛(스포트라이트)이 창틀 그림자 모양으로 바닥에 떨어지도록 그림자를 켠다(장면은 정적이라 한 번만 그림)
+    root.traverse(o=>{if(o.isSpotLight){o.castShadow=true;o.shadow.mapSize.setScalar(high?2048:1024);o.shadow.bias=-.0004;o.shadow.normalBias=.03;o.shadow.radius=3;o.shadow.autoUpdate=false;o.shadow.needsUpdate=true;}});
     // 바닥 체크무늬는 정점 색에 구워져 있어 대비가 세다 → 바닥 정점 색을 평균 쪽으로 섞어 은은한 타일로(?floor=1 이면 원본 무늬)
     const FLOORMIX=+(sq.get('floor')??.28);   // 원본 무늬를 남기는 비율
     if(FLOORMIX<1)root.traverse(o=>{
@@ -270,6 +272,11 @@ export function createStartScene(renderer,environment,high,launch) {
     });
     pipeline=new EffectComposer(renderer,{frameBufferType:T.HalfFloatType,multisampling:0});
     pipeline.addPass(new RenderPass(scene,camera));
+    if(high){   // 화면 공간 AO: 캐비닛·벽 모서리, 소품 아래, 패드 둘레에 어두운 접촉 그림자
+      const normals=new NormalPass(scene,camera);pipeline.addPass(normals);
+      pipeline.addPass(new EffectPass(camera,new SSAOEffect(camera,normals.texture,{blendFunction:BlendFunction.MULTIPLY,distanceScaling:true,depthAwareUpsampling:true,
+        samples:12,rings:5,worldDistanceThreshold:26,worldDistanceFalloff:6,worldProximityThreshold:.7,worldProximityFalloff:.35,luminanceInfluence:.45,radius:.1,intensity:+(sq.get('ao')||1.8),bias:.03,fade:.02,resolutionScale:.6})));
+    }
     if(high){dof=new DepthOfFieldEffect(camera,{worldFocusDistance:camera.position.distanceTo(focus),worldFocusRange:camera.position.distanceTo(focus)*.9,bokehScale:1.4,resolutionScale:.5});pipeline.addPass(new EffectPass(camera,dof));}   // 화면 가장자리 앞쪽(왼쪽 화분 등)을 살짝 흐리게
     const effects=[new HueSaturationEffect({saturation:.16}),new BrightnessContrastEffect({brightness:0,contrast:.09}),new ToneMappingEffect({mode:ToneMappingMode.NEUTRAL})];
     if(high)effects.unshift(new BloomEffect({mipmapBlur:false,intensity:.32,luminanceThreshold:1,luminanceSmoothing:.3,kernelSize:KernelSize.LARGE,resolutionScale:.5}));
