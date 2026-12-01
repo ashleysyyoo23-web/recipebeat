@@ -202,7 +202,9 @@ function updateSections(t) {
   const el = $('sect'); el.querySelector('.sn').textContent = SECTIONS[k].name; el.querySelector('.ss').textContent = SECTIONS[k].sub;
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
-const ZONES = [[0, 'board'], [13.2, 'stove'], [20, 'board'], [33, 'oven'], [40, 'board'], [56, 'stove'], [63, 'board'], [76, 'oven']];
+// 배경 구간 전환 = 곡 구간 경계(마디 단위). 4/4, 마디 = 8슬롯, 한 마디 = BEAT*4 = 1.644초, 시작 0.218초
+const BAR_S = b => 0.218 + b * 1.644;
+const ZONES = [[0, 'board'], [BAR_S(12), 'stove'], [BAR_S(20), 'oven'], [BAR_S(32), 'board'], [BAR_S(40), 'stove'], [BAR_S(48), 'oven'], [BAR_S(51), 'board']];   // 도마(INTRO·CHOP) → 인덕션(CHOP RUSH) → 오븐(SIZZLE) → 도마(MIX 브리지) → 인덕션(FEVER RUSH) → 오븐(FINAL BEAT) → 도마(COMPLETE)
 const MUSIC = 'assets/bgm_easy.mp3', PI = Math.PI, params = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 const mod = (a, n) => ((a % n) + n) % n, ease = p => 1 - Math.pow(1 - p, 3), rnd = (a, b) => a + Math.random() * (b - a);
