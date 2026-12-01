@@ -174,15 +174,15 @@ const PATS = {
   both:  { 0: 'R', 2: 'L', 4: 'B', 6: 'B' },                                   // 양손 액션: 큰 악센트에 동시
   fever: { 0: 'R', 1: 'L', 2: 'R', 3: 'L', 4: 'B', 6: 'R', 7: 'L' },           // 피버
 };
-const SECTIONS = [                                                              // bar = 시작 마디(0부터). 90초 구성안을 이 곡 길이(86초)에 맞춰 환산
+const SECTIONS = [                                                              // bar = 시작 마디(0부터). 곡을 분석해 킥이 빠지는 구간(0~3, 11, 32~39, 47)과 드롭(4, 12, 40, 48)에 맞춘 구성
   { bar: 0,  name: 'INTRO',       sub: '재료를 꺼내요',        pats: ['intro'] },
   { bar: 4,  name: 'CHOP!',       sub: '기본 정박으로 칼질',   pats: ['basic'] },
-  { bar: 13, name: 'CHOP RUSH!',  sub: '교차 연타!',           pats: ['cross'] },
-  { bar: 18, name: 'SIZZLE!',     sub: '엇박이 섞여요',        pats: ['basic', 'off'] },
-  { bar: 27, name: 'MIX!',        sub: '숨 고르기 · 브리지',   pats: ['basic', 'cross'] },
-  { bar: 36, name: 'FEVER RUSH!', sub: '양손 액션과 연타',     pats: ['fever', 'both', 'fever', 'rapid'] },
-  { bar: 45, name: 'FINAL BEAT!', sub: '마지막 악센트',        pats: ['both', 'cross', 'both', 'rapid'] },
-  { bar: 50, name: 'COMPLETE!',   sub: '요리 완성!',           pats: ['end'] },
+  { bar: 12, name: 'CHOP RUSH!',  sub: '교차 연타!',           pats: ['cross'] },
+  { bar: 20, name: 'SIZZLE!',     sub: '엇박이 섞여요',        pats: ['basic', 'off'] },
+  { bar: 32, name: 'MIX!',        sub: '브리지 · 숨 고르기',   pats: ['off', 'basic'] },
+  { bar: 40, name: 'FEVER RUSH!', sub: '양손 액션과 연타',     pats: ['fever', 'both', 'fever', 'rapid'] },
+  { bar: 48, name: 'FINAL BEAT!', sub: '마지막 악센트',        pats: ['both', 'cross', 'both'] },
+  { bar: 51, name: 'COMPLETE!',   sub: '요리 완성!',           pats: ['end'] },
 ];
 function buildPatternChart(base) {
   const out = [], J = base.filter(n => n[1] === 'J'), nearJ = e => J.some(j => e >= j[0] - 2 && e <= j[0] + 1);   // 점프 앞뒤는 비워 둔다
@@ -1020,7 +1020,7 @@ Promise.all([
     });
     const walk = v => { if (!v) return; if (v.isObject3D) fix(v); else if (typeof v === 'object') for (const k in v) walk(v[k]); }; walk(models);
   }
-  startScene.setCroc(crocGltf.scene); setupCroc(crocGltf); ingModels = models; BEAT = c.P; T0 = c.t0; RAW = buildPatternChart(c.chart); songBytes = bytes;
+  startScene.setCroc(crocGltf.scene); setupCroc(crocGltf); ingModels = models; BEAT = c.P; T0 = c.t0; RAW = c.music ? c.chart : buildPatternChart(c.chart);   // chart.json 의 music:true = 곡 분석으로 만든 최종 차트 songBytes = bytes;
   zoneSet = { board: zb, stove: zs, oven: zo }; spawnZ = zb.spawnZ;
   world = new World(zoneSet, t => zoneAt(t), SPEED); scene.add(world.group);
   {                                                                 // 구간 전환 때 셰이더 컴파일로 끊기지 않게 미리 컴파일
