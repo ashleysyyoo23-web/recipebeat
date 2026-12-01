@@ -1,0 +1,461 @@
+// 서빙 무빙(5초): 탑뷰 → 아이레벨로 카메라가 내려오고, 4초에 클로슈가 확 열리며 요리가 드러난다.
+//
+// 결과 화면 GLB(models/Result_Table.glb) 구성
+// - 'Top view • baked window light' 변형: Cycles로 구운 탑뷰 이미지(Shot)를 TEXCOORD_1로 투영한 unlit 재질
+//   → 위에서 볼 때만 맞는 색이라, 카메라가 기울기 시작하면 실시간(PBR) 재질로 부드럽게 넘긴다.
+// - 'PBR • relightable' 변형: 실시간 조명용 재질(아이레벨 구간)
+// 두 변형을 한 셰이더 안에서 bakeMix(1=구운 색, 0=실시간)로 섞어서 재질이 툭 바뀌는 순간이 없게 했다.
+//
+// 아이레벨 배경: backdrops/eye_level_wall.webp(분홍 줄무늬 벽 + 원목 수납장)를 식탁 뒤 벽 위치에 세운 판에 붙인다.
+// 위에서 볼 때는 판이 화면과 수직이라 보이지 않는다.
+//
+// URL: ?dish=stew|pork|fish  ?t=2.5(그 시각에 멈춤)  ?ui=0(메뉴 숨김)  ?cloth=0(식탁보 보정 끔)
+import * as T from 'three';
+import {makeLoader} from './world.js';
+import {makeWorldEnv} from './environment.js';
+import {dishes} from './dish-preview.js';
+import {makeBurntSmoke, SMOKE} from './burnt-smoke.js';
+
+const query = new URLSearchParams(location.search);
+const dishKey = Object.hasOwn(dishes, query.get('dish')) ? query.get('dish') : 'pork';
+// 익힘 단계: 요리 3가지 × 덜 익음/알맞게/탐 = 9가지. 모델은 사진 생성 → 3D 변환으로 만든 models/gen/<요리>_<단계>.glb
+// (파일이 없거나 ?hq=0 이면 예전 모델)
+const COOK = {raw: ['덜 익음', 'Raw'], good: ['알맞게', 'Good'], burnt: ['탐', 'Burnt']};
+const cookKey = Object.hasOwn(COOK, query.get('cook')) ? query.get('cook') : 'good';
+const GEN_NAME = {stew: 'Doenjang_Jjigae', pork: 'Jeyuk_Bokkeum', fish: 'Grilled_Mackerel'};
+const genModel = query.get('hq') === '0' ? null : `gen/${GEN_NAME[dishKey]}_${COOK[cookKey][1]}`;
+const freezeAt = query.has('t') ? +query.get('t') : null;
+const status = document.querySelector('output');
+const nav = document.querySelector('nav');
+if (query.get('ui') === '0') nav.style.display = 'none';
+
+// ── 타임라인(초) ───────────────────────────────────────────
+const TL = {
+  holdTop: .5,      // 탑뷰 정지
+  moveEnd: 3.4,     // 아이레벨 도착
+  pop: 4.0,         // 뚜껑 팝
+  popDur: .32,      // 뚜껑이 화면 밖으로 빠지는 시간(짧을수록 '확')
+  end: 5.0,
+};
+// ── 도착 구도(= 마지막 정지 구도) ─────────────────────────────
+// 탑뷰에서 한 번만 내려와 이 각도에서 멈춘다(다시 올라가지 않음). 접시가 화면 아래쪽 여백을 두고 앉는다.
+const EYE = {
+  elevation: 20,                // 도(수평 기준). 0이면 완전히 수평, 클수록 위에서 내려다봄 — 음식 윗면·옆면이 함께 보이는 각도
+  fov: 34,
+  frameHalf: .21,               // 화면 세로 절반 높이(m) — 작을수록 가까이
+  target: [0, .1, -.08],        // 바라보는 점(접시보다 살짝 뒤 → 접시 아래로 여백)
+  pushIn: .95,                  // 도착 후 끝까지 같은 각도로 천천히 다가가는 비율
+};
+// ── 내려갈 때 '두구두구' 흔들림 ───────────────────────────────
+const DRUM = {
+  amp: .036,                    // 흔들림 크기(화면 세로 절반 대비 비율)
+  rate: 13,                     // 초당 타격 수
+  decay: 7,                     // 한 번 친 뒤 잦아드는 속도
+};
+// ── 뚜껑 열릴 때 빛 뿜기 ─────────────────────────────────────
+const BURST = {
+  life: .85,                    // 빛이 퍼졌다 사라지는 시간(초)
+  size: 2.6,                    // 최대 크기(접시 지름 배수)
+  strength: .55,                // 밝기
+  sparks: 46,                   // 튀어나오는 반짝이 수
+  flash: .4,                     // 접시에서 터지는 순간 조명 세기
+};
+// ── 덮개(클로슈) 실시간 재질: 탑뷰 구운 모습(위에서 떨어지는 하이라이트 + 어두운 테두리)에 맞춘 매끈한 금속 ──
+const CLOCHE = {
+  roughness: .32,               // 낮을수록 거울처럼 또렷하게 비침(원래 1 = 무광 새틴)
+  envIntensity: 1.0,            // 방 반사 세기
+  topLight: 2.2,                  // 천장 위 넓은 조명 밝기 → 돔 위쪽의 하이라이트
+};
+// ── 음식 색감(음식 재질에만) ───────────────────────────────────
+const FOOD_LOOK = {gain: 1.18, gamma: .88, saturation: 1.18, glow: .1};
+// 요리별 보정: 뚝배기는 입구가 높아 속이 가려지므로 조금 더 위에서 보고, 국물은 더 진하고 윤기 있게
+const DISH_TUNE = {
+  stew: {elevation: 27, look: {gain: 1.12, saturation: 1.5}, roughness: .5, scale: .7},   // 뚝배기는 접시 지름에 맞추면 너무 커 보인다
+  fish: {look: {gain: 1.25}, roughness: .7, scale: 1.12},   // 긴 타원 접시라 둥근 자리 지름에 맞추면 작아 보인다
+  pork: {roughness: .45, scale: 1.12},                      // 고추장 양념 윤기, 고등어와 같은 타원 접시
+};
+{ const tune = DISH_TUNE[dishKey] ?? {}; if (tune.elevation) EYE.elevation = tune.elevation; Object.assign(FOOD_LOOK, tune.look); }
+// ── 음식 조명 ─────────────────────────────────────────────
+const FINAL = {
+  keyLight: 3.5,                // 음식 옆에서 낮게 비추는 키 라이트 세기(0이면 끔) — 음식 재질에만 더해져 식탁보는 밝아지지 않는다
+  foodFill: .55,                // 음식 재질의 환경광(채움빛) 세기 — 낮을수록 그림자가 진해져 덩어리감이 산다
+};
+// 위를 향한 면(식탁보·바닥·식탁 윗면)은 카메라가 내려온 뒤에도 탑뷰 구운 그림 유지 → 화풍이 끝까지 이어진다
+// 처음부터 끝까지 실시간으로만 그린다(구운 탑뷰 그림을 쓰려면 ?baked=1)
+const USE_BAKE = query.get('baked') === '1';
+const BAKE_HOLD = {on: USE_BAKE && query.get('hold') !== '0', edge: .025, up: [.82, .96]};
+// 식탁보 보정(구운 색 구간에만 적용)
+const CLOTH = {on: query.get('cloth') !== '0', gain: .92, gamma: 1.15, saturation: 1.1};
+// 배경 그림: 분홍 줄무늬 벽 + 수납장 윗판(꽃병·항아리·접시). 그림 아래 끝(수납장 문 윗부분)을 bottom 높이에 띄우고,
+// 그 아래는 그림 맨 아래 줄을 세로로 늘려 수납장 몸통(나뭇결)과 벽을 바닥까지 채운다 → 살짝 내려다봐도 바닥과 자연스럽게 만난다.
+// 그림 좌우 바깥은 오른쪽 벽지 한 줄무늬 주기(1646~1776px)를 이어 붙인다.
+const BACKDROP = {z: -.86, width: 1.5, aspect: 2000 / 648, bottom: .13, color: 0xf6c6b0, px: 2000, tileFrom: 1646, tilePeriod: 130};
+
+function link(label, params, current, row) {
+  const a = document.createElement('a');
+  const url = new URL(location.href);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  url.searchParams.delete('t');
+  a.href = url.href; a.textContent = label;
+  if (current) a.setAttribute('aria-current', 'true');
+  row.append(a);
+}
+// 선택 UI: 윗줄은 메뉴, 그 밑 줄은 익힘 정도
+const row = name => { const r = document.createElement('div'); r.className = 'row'; r.setAttribute('aria-label', name); nav.append(r); return r; };
+const menuRow = row('메뉴'), cookRow = row('익힘 정도');
+for (const [k, d] of Object.entries(dishes)) link(d[0], {dish: k}, k === dishKey, menuRow);
+for (const [k, [label]] of Object.entries(COOK)) link(label, {cook: k}, k === cookKey, cookRow);
+menuRow.append(document.createElement('hr'));
+const playBtn = document.createElement('button'); playBtn.textContent = '무빙 재생'; menuRow.append(playBtn);
+
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const smooth = x => x * x * (3 - 2 * x);
+const easeInOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeOutExpo = x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+const range = (t, a, b) => clamp01((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+
+function variantMaterialIndex(json, prim, vi) {
+  return prim.extensions?.KHR_materials_variants?.mappings?.find(m => m.variants.includes(vi))?.material;
+}
+
+async function run() {
+  const renderer = new T.WebGLRenderer({canvas: document.querySelector('canvas'), antialias: true, powerPreference: 'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  // 실시간 조명 쪽만 톤 매핑을 받는다(구운 색은 톤 매핑 뒤에 섞어서 원본 그대로 유지)
+  renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = .72;   // 실시간 구간 밝기를 구운 색에 맞춤
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const scene = new T.Scene();
+  scene.background = new T.Color(BACKDROP.color);
+  scene.environment = makeWorldEnv(renderer);
+  scene.environmentIntensity = .4;
+
+  const loader = makeLoader();
+  const [gltf, {scene: food}, wallTex] = await Promise.all([
+    loader.loadAsync('./models/Result_Table.glb'),
+    (genModel ? loader.loadAsync('./models/' + genModel + '.glb') : Promise.reject()).catch(() => loader.loadAsync('./models/' + dishes[dishKey][1] + '.glb')),
+    new T.TextureLoader().loadAsync('./backdrops/eye_level_wall.webp')
+  ]);
+  const room = gltf.scene; scene.add(room);
+  const {parser} = gltf, json = parser.json;
+  const variants = json.extensions.KHR_materials_variants.variants;
+  const viBaked = variants.findIndex(v => v.name === 'Top view • baked window light');
+  const viPbr = variants.findIndex(v => v.name === 'PBR • relightable');
+
+  const key = n => n.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const byName = n => { let hit; room.traverse(o => { if (!hit && key(o.name) === key(n)) hit = o; }); if (!hit) throw new Error('노드 없음: ' + n); return hit; };
+  const cloth = byName('Fitted round cloth • softened folded hem');
+  const clothMeshes = new Set(); cloth.traverse(o => o.isMesh && clothMeshes.add(o));
+
+  // ── 구운 색 ↔ 실시간 재질 섞기 ────────────────────────────────
+  const bakeMix = {value: 1};
+  let bakeMap = null;
+  const blended = new Map();   // key: pbr 재질 index + cloth 여부
+  const jobs = [];
+  room.traverse(o => {
+    if (!o.isMesh) return;
+    const a = parser.associations.get(o); if (!a || a.meshes === undefined) return;
+    const prim = json.meshes[a.meshes].primitives[a.primitives ?? 0];
+    const pi = variantMaterialIndex(json, prim, viPbr), bi = variantMaterialIndex(json, prim, viBaked);
+    if (pi === undefined) return;
+    if (!bakeMap && bi !== undefined) jobs.push(parser.getDependency('material', bi).then(m => { bakeMap = m.map; }));
+    o.geometry.setAttribute('bakeUv', o.geometry.getAttribute('uv1'));
+    const isCloth = clothMeshes.has(o), k = pi + (isCloth ? ':cloth' : '');
+    if (!blended.has(k)) blended.set(k, parser.getDependency('material', pi).then(src => {
+      const m = src.clone();
+      // 실시간 바닥 타일이 구운 색보다 밝은 라임색으로 떠서(측정: 188,214,108 vs 157,176,94) 선형 배율로 맞춘다
+      if (/^(Olive|Grout)/.test(src.name)) m.color.multiply(new T.Color(.67, .65, .74));
+      // 위를 향한 무광 면(식탁보·타일·줄눈·식탁): 구운 빛은 보는 방향과 무관하므로 탑뷰 그림을 카메라가 내려온 뒤에도 그대로 쓴다
+      const hold = BAKE_HOLD.on && /^(Gingham|Olive|Grout|Table)/.test(src.name);
+      m.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, {bakeMap: {value: bakeMap}, bakeMix, clothGain: {value: CLOTH.gain}, clothGamma: {value: CLOTH.gamma}, clothSat: {value: CLOTH.saturation}});
+        sh.vertexShader = 'attribute vec2 bakeUv;\nvarying vec2 vBakeUv;\nvarying vec3 vBakeN;\n' + sh.vertexShader
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBakeUv = bakeUv;')
+          .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvBakeN = normalize(mat3(modelMatrix) * objectNormal);');
+        sh.fragmentShader = 'uniform sampler2D bakeMap; uniform float bakeMix, clothGain, clothGamma, clothSat;\nvarying vec2 vBakeUv;\nvarying vec3 vBakeN;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', `#include <tonemapping_fragment>
+          float bakeK = bakeMix;
+          ${hold ? `{ vec2 e = min(vBakeUv, 1. - vBakeUv);                                   // 탑뷰 화면 밖이면 실시간으로
+            bakeK = max(bakeK, smoothstep(0., ${BAKE_HOLD.edge.toFixed(3)}, min(e.x, e.y)) * smoothstep(${BAKE_HOLD.up[0].toFixed(3)}, ${BAKE_HOLD.up[1].toFixed(3)}, normalize(vBakeN).y)); }` : ''}
+          if (bakeK > 0.) {
+            vec3 baked = texture2D(bakeMap, vBakeUv).rgb;   // sRGB 텍스처 → 선형으로 읽힘
+            ${isCloth && CLOTH.on ? `baked = pow(max(baked, 0.), vec3(clothGamma)) * clothGain;
+            float bl = dot(baked, vec3(.2126, .7152, .0722)); baked = max(mix(vec3(bl), baked, clothSat), 0.);` : ''}
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, baked, bakeK);
+          }`);
+      };
+      m.customProgramCacheKey = () => 'bake-blend-' + (isCloth && CLOTH.on ? 'cloth' : 'base') + (hold ? '-hold' : '');
+      return m;
+    }));
+    jobs.push(blended.get(k).then(m => { o.material = m; }));
+    o.castShadow = o.receiveShadow = true;
+  });
+  await Promise.all(jobs);
+  room.updateMatrixWorld(true);
+
+  // ── 덮개 반사용 '방' 환경맵: 사방이 분홍 줄무늬 벽, 앞쪽엔 수납장, 위엔 넓고 밝은 조명, 아래는 식탁보·바닥색 ──
+  // 내려오는 동안 돔에 방이 서서히 비쳐 들어오고, 탑뷰에선 위 조명이 돔 가운데 하이라이트가 돼 구운 모습과 이어진다.
+  {
+    const envScene = new T.Scene();
+    const sky = new T.Mesh(new T.SphereGeometry(6, 48, 24), new T.ShaderMaterial({side: T.BackSide, toneMapped: false,
+      vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `varying vec3 d; void main(){
+        vec3 floorC = vec3(.55, .55, .36), wallC = vec3(.95, .62, .55), ceilC = vec3(1., .93, .86);
+        vec3 c = d.y < 0. ? mix(wallC * .8, floorC, smoothstep(0., .45, -d.y)) : mix(wallC, ceilC, smoothstep(.25, .8, d.y));
+        gl_FragColor = vec4(c, 1.); }`}));
+    envScene.add(sky);
+    wallTex.colorSpace = T.SRGBColorSpace;
+    const wallH = 2.4, wallW = wallH * BACKDROP.aspect;
+    for (const [rotY, z] of [[0, -3], [Math.PI, 3]]) {   // 앞(수납장)과 뒤(카메라 쪽)에 같은 벽 그림
+      const w = new T.Mesh(new T.PlaneGeometry(wallW, wallH), new T.MeshBasicMaterial({map: wallTex, toneMapped: false}));
+      w.rotation.y = rotY; w.position.set(0, .2, z); envScene.add(w);
+    }
+    const top = new T.Mesh(new T.PlaneGeometry(3.2, 2.2), new T.MeshBasicMaterial({color: new T.Color(1, .96, .9).multiplyScalar(CLOCHE.topLight), side: T.DoubleSide, toneMapped: false}));
+    top.rotation.x = Math.PI / 2; top.position.set(-.4, 3.6, -.3); envScene.add(top);
+    const pmrem = new T.PMREMGenerator(renderer);
+    const roomEnv = pmrem.fromScene(envScene, .015).texture; pmrem.dispose();
+    const lidRoot = byName('Cloche • lift whole lid'), done = new Set();
+    lidRoot.traverse(o => {
+      if (!o.isMesh || done.has(o.material)) return; done.add(o.material);
+      const m = o.material;
+      m.envMap = roomEnv; m.envMapIntensity = CLOCHE.envIntensity;
+      m.roughnessMap = null; m.roughness = Math.min(m.roughness, CLOCHE.roughness);
+      m.needsUpdate = true;
+    });
+  }
+
+  // GLB 조명: 그림자 카메라를 장면 전체(약 2.4m)에 맞춘다. 광원이 원점에 있으니 near를 음수로.
+  room.traverse(o => {
+    if (o.isDirectionalLight) {
+      o.castShadow = true; o.shadow.mapSize.setScalar(2048); o.shadow.bias = -.0004; o.shadow.normalBias = .0015; o.shadow.radius = 3;
+      Object.assign(o.shadow.camera, {left: -1.3, right: 1.3, top: 1.3, bottom: -1.3, near: -4, far: 4}); o.shadow.camera.updateProjectionMatrix();
+    }
+  });
+
+  // ── 아이레벨 배경 판 ───────────────────────────────────────
+  wallTex.colorSpace = T.SRGBColorSpace; wallTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const bw = BACKDROP.width, bh = bw / BACKDROP.aspect;
+  const wall = new T.Mesh(new T.PlaneGeometry(bw, bh), new T.MeshBasicMaterial({map: wallTex, toneMapped: false}));
+  wall.position.set(0, BACKDROP.bottom + bh / 2, BACKDROP.z);
+  scene.add(wall);
+  // 그림 좌우·위로 벽지를 연장: 줄무늬 위상을 그림과 맞춰 한 주기를 반복하고, 세로는 그림 위끝 색을 그대로 늘린다(세로 줄무늬라 자연스럽다)
+  const wallBottom = wall.position.y - bh / 2;
+  const wallBack = new T.Mesh(new T.PlaneGeometry(8, 4), new T.ShaderMaterial({
+    toneMapped: false,
+    uniforms: {map: {value: wallTex}, left: {value: -bw / 2}, width: {value: bw}, bottom: {value: wallBottom}, height: {value: bh},
+      px: {value: BACKDROP.px}, from: {value: BACKDROP.tileFrom}, period: {value: BACKDROP.tilePeriod}},
+    vertexShader: 'varying vec3 wp; void main(){ vec4 w = modelMatrix * vec4(position, 1.); wp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform sampler2D map; uniform float left, width, bottom, height, px, from, period; varying vec3 wp;
+      void main(){
+        float x = (wp.x - left) / width * px;                 // 그림 픽셀 좌표(바깥이면 음수 또는 px 초과)
+        // 그림 가로 범위 안(그림 아래쪽)은 같은 세로줄을 늘리고, 바깥은 벽지 한 주기를 반복
+        float u = (x >= 0. && x <= px) ? x / px : (from + mod(x - from, period)) / px;
+        float v = clamp((wp.y - bottom) / height, .012, .995);   // 맨 아래 몇 줄(문 틈 그림자)은 피해서 늘린다
+        gl_FragColor = vec4(texture2D(map, vec2(u, v)).rgb, 1.);
+        #include <colorspace_fragment>
+      }`
+  }));
+  wallBack.position.set(0, 1.5, BACKDROP.z - .005); scene.add(wallBack);
+  // 왼쪽 창가 수납장·창틀: 탑뷰에선 화면 왼쪽 끝에 걸리지만 아이레벨에선 배경을 가린다 → 화면 밖으로 나가는 순간 숨긴다
+  const leftWall = [];
+  room.traverse(o => { if (o.isMesh && !/tile|grout/i.test(o.name)) { const b = new T.Box3().setFromObject(o); if (b.max.x < -.45) leftWall.push({o, b}); } });
+  // 화면에서 거의 빠지는 구간(카메라가 기울며 왼쪽으로 밀려나는 때)에 서서히 투명해진다.
+  // 투명해져도 그림자는 계속 드리우므로 바닥의 창틀 그림자는 끝까지 자연스럽게 남는다.
+  const LEFT_FADE = [1.55, 2.3];
+  leftWall.forEach(w => { const m = w.o.material.clone(); m.transparent = true; w.o.material = m; });
+  let leftWallAlpha = -1;
+  const fadeLeftWall = t => {
+    const a = 1 - smooth(range(t, ...LEFT_FADE));
+    if (a === leftWallAlpha) return; leftWallAlpha = a;
+    leftWall.forEach(({o}) => { o.material.opacity = a; o.material.depthWrite = a > .99; o.material.colorWrite = a > 0; });
+  };
+
+  // ── 접시·뚜껑·요리 ─────────────────────────────────────────
+  const lid = byName('Cloche • lift whole lid');
+  const platter = byName('Serving platter • porcelain underside');
+  const platterBox = new T.Box3().setFromObject(platter), platterC = platterBox.getCenter(new T.Vector3());
+  const platterSpan = Math.max(platterBox.max.x - platterBox.min.x, platterBox.max.z - platterBox.min.z);
+  // 생성 모델마다 접시 방향이 달라서, 긴 접시(고등어·제육)는 긴 쪽이 화면 가로로 오게 눕힌다(사진처럼 등껍질이 보이고 곁들임이 뒤로 살짝 보이게 비스듬히)
+  if (dishKey !== 'stew') { const s = new T.Box3().setFromObject(food).getSize(new T.Vector3());
+    if (s.z > s.x * 1.15) { food.rotation.y = -Math.PI / 2 - .45; food.updateMatrixWorld(true); } }
+  const fb = new T.Box3().setFromObject(food), fc = fb.getCenter(new T.Vector3()), fs = fb.getSize(new T.Vector3());
+  food.position.set(-fc.x, -fb.min.y, -fc.z);
+  food.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (!/porcelain/i.test(o.material.name)) o.material.envMapIntensity = FINAL.foodFill; } });
+  const dish = new T.Group(); dish.add(food);
+  const dishScale = platterSpan * 1.02 / Math.max(fs.x, fs.z) * (DISH_TUNE[dishKey]?.scale ?? 1);
+  dish.scale.setScalar(dishScale);
+  dish.position.set(platterC.x, platterBox.min.y, platterC.z);
+  dish.visible = false; scene.add(dish);
+  // 탄 요리: 뚜껑이 열리면 시커먼 연기(빛 뿜기는 거의 끈다 — 축하가 아니라 '망했다'의 순간)
+  let smoke = null;
+  if (cookKey === 'burnt') {
+    const db = new T.Box3().setFromObject(dish), ds = db.getSize(new T.Vector3()), dc = db.getCenter(new T.Vector3());
+    smoke = makeBurntSmoke({scene, renderer, origin: new T.Vector3(dc.x, db.max.y - ds.y * .04, dc.z), radius: Math.max(ds.x, ds.z) * .5 * .7});
+    Object.assign(BURST, {strength: BURST.strength * .18, flash: 0, sparks: 0});
+  }
+  // 음식 키 라이트: 왼쪽 옆에서 낮게 비춘다 → 건더기마다 왼쪽은 밝고 오른쪽엔 그림자가 진다
+  // (실제 조명을 쓰면 식탁보까지 밝아져 음식 주변이 날아간다 → 음식 재질 셰이더에만 방향광 한 줄을 더한다)
+  const foodKeyWorld = new T.Vector3(-.42, .26, -.08).normalize();
+  const foodKey = {dir: {value: new T.Vector3()}, col: {value: new T.Color()}};
+  const foodKeyBase = new T.Color(0xfff0dc);
+  food.traverse(o => {
+    if (!o.isMesh || /porcelain/i.test(o.material.name)) return;
+    const m = o.material;
+    if (DISH_TUNE[dishKey]?.roughness !== undefined) m.roughness = DISH_TUNE[dishKey].roughness;   // 거칠기 맵에 곱해짐 → 낮을수록 윤기
+    m.onBeforeCompile = sh => {
+      sh.uniforms.foodKeyDir = foodKey.dir; sh.uniforms.foodKeyCol = foodKey.col;
+      sh.fragmentShader = 'uniform vec3 foodKeyDir, foodKeyCol;\n' + sh.fragmentShader
+        // 생성 모델 텍스처는 사진보다 어둡고 탁하게 구워져 나온다 → 음식 색만 살짝 밝고 선명하게, 약한 자체광으로 사진 같은 색을 유지
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          { vec3 c = pow(max(diffuseColor.rgb, 0.), vec3(${FOOD_LOOK.gamma.toFixed(3)})) * ${FOOD_LOOK.gain.toFixed(3)};
+            float l = dot(c, vec3(.2126, .7152, .0722)); diffuseColor.rgb = max(mix(vec3(l), c, ${FOOD_LOOK.saturation.toFixed(3)}), 0.); }`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * ${FOOD_LOOK.glow.toFixed(3)};`)
+        .replace('#include <lights_fragment_end>',
+        '#include <lights_fragment_end>\nreflectedLight.directDiffuse += BRDF_Lambert(diffuseColor.rgb) * foodKeyCol * max(dot(normal, foodKeyDir), 0.);');
+    };
+    m.customProgramCacheKey = () => 'food-key';
+    m.needsUpdate = true;
+  });
+
+  // ── 빛 뿜기: 방사형 광선 + 중심 광채 + 반짝이 + 순간 조명 ──────────
+  const glowTex = (() => {   // 부드러운 원형 광채
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    r.addColorStop(0, 'rgba(255,255,245,1)'); r.addColorStop(.18, 'rgba(255,240,200,.85)'); r.addColorStop(.45, 'rgba(255,205,140,.3)'); r.addColorStop(1, 'rgba(255,190,120,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 256, 256); const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; return tex;
+  })();
+  const rayTex = (() => {    // 굵기가 제각각인 광선 다발
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    g.translate(256, 256); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26 * Math.PI * 2 + Math.sin(i * 7.1) * .08, w = .025 + .045 * (.5 + .5 * Math.sin(i * 3.7)), len = 170 + 80 * (.5 + .5 * Math.sin(i * 5.3));
+      const gr = g.createLinearGradient(0, 0, Math.cos(a) * len, Math.sin(a) * len);
+      gr.addColorStop(0, 'rgba(255,246,215,0)'); gr.addColorStop(.32, 'rgba(255,246,215,.9)'); gr.addColorStop(.6, 'rgba(255,215,150,.35)'); gr.addColorStop(1, 'rgba(255,200,130,0)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, len, a - w, a + w); g.closePath(); g.fill();
+    }
+    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; return tex;
+  })();
+  const fxMat = map => new T.SpriteMaterial({map, blending: T.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, toneMapped: false, opacity: 0});
+  const burstC = new T.Vector3(platterC.x, platterBox.min.y + .05, platterC.z);
+  const rays = new T.Sprite(fxMat(rayTex)), glow = new T.Sprite(fxMat(glowTex));
+  rays.position.copy(burstC); glow.position.copy(burstC); rays.renderOrder = glow.renderOrder = 10;
+  const sparkSeeds = Array.from({length: BURST.sparks}, (_, i) => {
+    const a = i * 2.399963, up = .35 + .65 * ((Math.sin(i * 91.7) + 1) / 2);   // 위쪽 반구로 고르게
+    return {dir: new T.Vector3(Math.cos(a) * Math.sqrt(1 - up * up), up, Math.sin(a) * Math.sqrt(1 - up * up)), speed: .35 + .45 * ((Math.sin(i * 43.3) + 1) / 2), delay: .04 * ((Math.sin(i * 17.9) + 1) / 2)};
+  });
+  const sparkGeo = new T.BufferGeometry(); sparkGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(BURST.sparks * 3), 3));
+  const sparks = new T.Points(sparkGeo, new T.PointsMaterial({map: glowTex, size: .022, sizeAttenuation: true, blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, color: 0xfff1cc, opacity: 0}));
+  sparks.frustumCulled = false; sparks.renderOrder = 11;
+  const flash = new T.PointLight(0xffd9a0, 0, .45, 2); flash.position.copy(burstC).y += .06;
+  const fx = new T.Group(); fx.add(rays, glow, sparks, flash); fx.visible = false; scene.add(fx);
+  function burst(t) {
+    const age = t - TL.pop, k = age / BURST.life;
+    fx.visible = age >= 0 && k < 1;
+    if (!fx.visible) { flash.intensity = 0; return; }
+    const inn = Math.min(1, age / .06), out = (1 - k) * (1 - k);         // 순식간에 켜지고 천천히 사라짐
+    const grow = 1 - Math.pow(1 - k, 3);                                  // 처음에 확 퍼지고 점점 느리게
+    rays.scale.setScalar(platterSpan * (.5 + BURST.size * grow));
+    rays.material.rotation = .15 + age * .5;
+    rays.material.opacity = BURST.strength * inn * out;
+    glow.scale.setScalar(platterSpan * (.6 + 1.0 * grow));
+    glow.material.opacity = .3 * BURST.strength * inn * Math.pow(1 - k, 2.2);
+    const pos = sparkGeo.attributes.position;
+    sparkSeeds.forEach(({dir, speed, delay}, i) => {
+      const a = Math.max(0, age - delay), dist = speed * (1 - Math.exp(-a * 4)) * .5;
+      pos.setXYZ(i, burstC.x + dir.x * dist, burstC.y + dir.y * dist - .35 * a * a, burstC.z + dir.z * dist);
+    });
+    pos.needsUpdate = true;
+    sparks.material.opacity = inn * out;
+    flash.intensity = BURST.flash * inn * Math.pow(1 - k, 2);
+  }
+  const lidRest = lid.position.clone(), lidRestRot = lid.rotation.clone();
+  const lidWorld = lid.getWorldPosition(new T.Vector3());
+  const toLocal = v => lid.parent.worldToLocal(v.clone());
+  const lidUp = toLocal(lidWorld.clone().add(new T.Vector3(.04, .42, -.12)));   // 위·뒤로 튀어 화면 밖으로
+
+  // ── 카메라: 원근 카메라 하나로 '정사영 탑뷰 → 아이레벨'을 잇는다 ───────────
+  // 시작은 화각 1.5°에 아주 멀리서(사실상 정사영), 끝은 화각 34°. 화면 속 피사체 크기는 frameHalf로 유지(돌리 줌).
+  const glbCam = gltf.cameras[0];
+  const baseX = glbCam.right, baseY = glbCam.top;
+  const camera = new T.PerspectiveCamera(1.5, 1, .1, 100);
+  const topTarget = new T.Vector3(glbCam.getWorldPosition(new T.Vector3()).x, platterBox.min.y, 0);
+  const eyeTarget = new T.Vector3(...EYE.target);
+  let aspect = 16 / 9;
+  const topHalf = () => aspect >= baseX / baseY ? baseY : baseX / aspect;   // 탑뷰 원본 프레이밍(화면 비율 보정)
+  const frustum = new T.Frustum(), pm = new T.Matrix4();
+
+  function pose(t) {
+    const p = easeInOut(range(t, TL.holdTop, TL.moveEnd));
+    const elev = T.MathUtils.degToRad(lerp(90, EYE.elevation, p));
+    // 화각: tan 공간에서 로그 보간 → 망원에서 광각으로 고르게 넓어진다
+    const fov = 2 * Math.atan(Math.exp(lerp(Math.log(Math.tan(T.MathUtils.degToRad(.75))), Math.log(Math.tan(T.MathUtils.degToRad(EYE.fov / 2))), p)));
+    const push = lerp(1, EYE.pushIn, smooth(range(t, TL.moveEnd, TL.end)));
+    const half = lerp(topHalf(), EYE.frameHalf, smooth(p)) * push;
+    const target = topTarget.clone().lerp(eyeTarget, smooth(p));
+    const d = half / Math.tan(fov / 2);
+    camera.fov = T.MathUtils.radToDeg(fov);
+    camera.position.set(target.x, target.y + d * Math.sin(elev), target.z + d * Math.cos(elev));
+    camera.up.set(0, Math.cos(elev), -Math.sin(elev));   // 탑뷰의 '화면 위 = -z'에서 아이레벨의 '+y'로 자연스럽게
+    camera.near = Math.max(.01, d - 2.5); camera.far = d + 4;
+    // 화면 흔들림: 카메라와 바라보는 점을 함께 화면 가로·세로로 밀어 '화면'이 흔들리게(크기는 frameHalf 비율 → 탑뷰든 아이레벨이든 같은 체감)
+    // ① 두구두구: 내려가는 동안 짧은 타격이 연달아 오고, 뚜껑이 열리기 직전으로 갈수록 세진다
+    let sx = 0, sy = 0;
+    if (t > TL.holdTop && t < TL.pop) {
+      const ph = (t - TL.holdTop) * DRUM.rate, n = Math.floor(ph);
+      const hit = Math.exp(-(ph - n) * DRUM.decay);
+      const build = range(t, TL.holdTop, TL.pop), env = smooth(range(t, TL.holdTop, TL.holdTop + .25)) * (.35 + .65 * build * build);
+      sx += hit * env * Math.sin(n * 12.9898 + 1.3) * DRUM.amp;
+      sy += hit * env * (n % 2 ? 1 : -1) * DRUM.amp * .8;
+    }
+    // ② 뚜껑 팝 순간 '쿵'
+    const shake = range(t, TL.pop, TL.pop + .3);
+    if (shake > 0 && shake < 1) { const a = (1 - shake) * (1 - shake) * .02; sx += Math.sin(t * 90) * a; sy += Math.cos(t * 70) * a; }
+    if (sx || sy) {
+      const off = new T.Vector3(sx * half, 0, 0).addScaledVector(camera.up, sy * half);
+      camera.position.add(off); target.add(off);
+    }
+    camera.lookAt(target);
+    camera.updateProjectionMatrix();
+    // 구운 색 → 실시간: 카메라가 막 기울기 시작할 때(탑뷰에서 크게 벗어나기 전)에 넘긴다
+    bakeMix.value = USE_BAKE ? 1 - smooth(range(p, .03, .3)) : 0;
+    if (query.has('bake')) bakeMix.value = +query.get('bake');   // 디버그: 구운 색 비율 고정
+    return p;
+  }
+
+  function stage(t) {
+    // 뚜껑: 4초에 '확' — 처음 몇 프레임에 대부분 움직이는 easeOutExpo로 위·뒤로 튀며 뒤집힌다
+    const k = easeOutExpo(range(t, TL.pop, TL.pop + TL.popDur));
+    lid.position.lerpVectors(lidRest, lidUp, k);
+    lid.rotation.set(lidRestRot.x - 1.1 * k, lidRestRot.y, lidRestRot.z + .35 * k);
+    lid.visible = k < 1;
+    // 요리: 뚜껑이 들리는 즉시 보이고, 살짝 튀었다 자리 잡는다
+    const opened = t >= TL.pop;
+    dish.visible = opened; platter.visible = !opened;
+    foodKey.col.value.copy(foodKeyBase).multiplyScalar(FINAL.keyLight * smooth(range(t, TL.pop, TL.pop + .5)));
+    camera.updateMatrixWorld(); foodKey.dir.value.copy(foodKeyWorld).transformDirection(camera.matrixWorldInverse);
+    burst(t);
+    const r = range(t, TL.pop, TL.pop + .45);
+    dish.scale.setScalar(dishScale * (opened ? 1 + .07 * Math.sin(r * Math.PI) * (1 - r) : 1));
+  }
+
+  function resize() {
+    const {width, height} = renderer.domElement.getBoundingClientRect();
+    renderer.setSize(width, height, false); aspect = width / height; camera.aspect = aspect;
+  }
+  resize(); addEventListener('resize', resize);
+
+  let t = freezeAt ?? 0, playing = freezeAt === null;
+  playBtn.addEventListener('click', () => { t = 0; playing = true; });
+  let last = performance.now();
+  renderer.setAnimationLoop(now => {
+    const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+    if (playing) { t += dt; if (t >= TL.end) { t = TL.end; playing = false; } }
+    pose(t); stage(t); fadeLeftWall(t);
+    if (smoke) { smoke.update(t - TL.pop, dt); smoke.prepass(camera); }
+    renderer.render(scene, camera);
+    if (!status.hidden) { status.hidden = true; document.documentElement.dataset.rendered = 'move'; }
+  });
+  // 디버그: 특정 시각으로 이동
+  Object.assign(window, {POV: {CLOCHE, FINAL, BURST, DRUM, SMOKE, get smoke() { return smoke; }, renderer, scene, bakeMix, pose, stage, camera, gltf, lid, dish, wall, seek: s => { t = s; playing = false; }, play: () => playBtn.click()}});
+}
+run().catch(e => { console.error(e); status.textContent = '장면을 열지 못했습니다. ' + e.message; });
