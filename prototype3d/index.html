@@ -16,7 +16,7 @@
   #combo.bump b{display:inline-block;animation:bump .18s ease-out}
   @keyframes bump{0%{transform:scale(1.35)}100%{transform:scale(1)}}
   #judge,#zone{left:0;right:0;text-align:center;opacity:0}
-  #judge{top:36%;font-size:40px}
+  #judge{top:43%;font-size:40px}
   #judge .js{display:block;font-size:16px;opacity:.9}
   #judge .jt{display:inline-block;font-weight:900;letter-spacing:.04em;text-shadow:0 0 16px currentColor,0 3px 0 rgba(30,10,40,.45);-webkit-text-stroke:1.5px rgba(40,14,50,.55);paint-order:stroke fill}
   #judge.miss .jt{animation:jshake .3s ease-out}
@@ -24,6 +24,25 @@
   #zone{top:22%;font-size:30px}
   #judge.pop,#zone.pop{animation:pop .6s ease-out}
   @keyframes pop{0%{transform:scale(.6);opacity:1}25%{transform:scale(1.15);opacity:1}70%{opacity:1}100%{transform:scale(1) translateY(-20px);opacity:0}}
+  #comboBig{top:7%;left:0;right:0;text-align:center;font-family:'Luckiest Guy',Jua,sans-serif;font-weight:400;line-height:.92;color:#ffe45e;-webkit-text-stroke:calc(5px*var(--s)) #b0125c;paint-order:stroke fill;text-shadow:0 calc(5px*var(--s)) 0 #6d0b3c,0 0 calc(26px*var(--s)) rgba(255,70,160,.85);opacity:0;transition:opacity .15s}
+  #comboBig.on{opacity:1}
+  #comboBig b{display:block;font-weight:400;font-size:calc(68px*var(--s))}
+  #comboBig small{display:block;font-size:calc(30px*var(--s));color:#ff7fc0;letter-spacing:.06em;-webkit-text-stroke:calc(3px*var(--s)) #55103a}
+  #comboBig small.cd{font-size:calc(26px*var(--s));color:#fff;animation:fvp .35s ease-in-out infinite alternate}
+  #comboBig[data-t="2"] b{font-size:calc(80px*var(--s))} #comboBig[data-t="3"] b{font-size:calc(92px*var(--s));color:#ffb347} #comboBig[data-t="4"] b{font-size:calc(100px*var(--s));color:#ff8fc8} #comboBig[data-t="5"] b{font-size:calc(112px*var(--s));color:#fff2a0}
+  #comboBig.bump b{animation:cbump .16s ease-out}
+  @keyframes cbump{0%{transform:scale(1.42)}100%{transform:scale(1)}}
+  #tier{top:27%;left:0;right:0;text-align:center;font-family:'Luckiest Guy',Jua,sans-serif;font-weight:400;letter-spacing:.03em;opacity:0;color:var(--c,#fff);font-size:calc(70px*var(--s));-webkit-text-stroke:calc(6px*var(--s)) #2a1038;paint-order:stroke fill;text-shadow:0 calc(6px*var(--s)) 0 rgba(30,10,50,.75),0 0 calc(32px*var(--s)) var(--c,#fff)}
+  #tier .ts{display:block;font-family:Jua,sans-serif;font-size:calc(28px*var(--s));letter-spacing:0;-webkit-text-stroke:calc(4px*var(--s)) #2a1038;color:#fff;text-shadow:none}
+  #tier.big{font-size:calc(108px*var(--s))}
+  #tier.go{animation:tierpop 1.5s ease-out}
+  @keyframes tierpop{0%{transform:scale(.3) rotate(-7deg);opacity:0}12%{transform:scale(1.3) rotate(2deg);opacity:1}24%{transform:scale(1) rotate(0)}78%{opacity:1}100%{transform:scale(1.04) translateY(-34px);opacity:0}}
+  #sect{top:calc(158px*var(--s));left:calc(54px*var(--s));opacity:0;text-align:left;font-family:'Luckiest Guy',Jua,sans-serif;font-weight:400;color:#fff;font-size:calc(40px*var(--s));letter-spacing:.03em;-webkit-text-stroke:calc(5px*var(--s)) #2a1038;paint-order:stroke fill;text-shadow:0 calc(4px*var(--s)) 0 rgba(30,10,50,.7)}
+  #sect .ss{display:block;font-family:Jua,sans-serif;font-size:calc(22px*var(--s));letter-spacing:0;-webkit-text-stroke:calc(3.5px*var(--s)) #2a1038}
+  #sect.go{animation:sectin 3s ease-out}
+  @keyframes sectin{0%{transform:translateX(-30px);opacity:0}8%{transform:none;opacity:1}80%{opacity:1}100%{transform:translateX(-12px);opacity:0}}
+  #uiBL.ready #fv{animation:fvp .35s ease-in-out infinite alternate}
+  #uiBL.ready .fl{filter:drop-shadow(0 0 14px #ff5fa2) brightness(1.15)}
   #hint{bottom:96px;left:0;right:0;text-align:center;font-size:13px;opacity:.85}
   #hint .kc{display:inline-block;background:rgba(255,255,255,.88);color:#2a1a3a;border-radius:6px;padding:1px 7px;margin:0 6px 0 12px;text-shadow:none}
   /* ── Figma 플레이화면 HUD (1920×1080 기준 좌표, 모서리 기준으로 --s 배율) ── */
@@ -96,13 +115,16 @@
 </head>
 <body>
 <div id="uiTC" class="ui"><img class="track" src="assets/ui/progress_track.svg" alt=""><img id="progIcon" src="assets/ui/croc_icon.png" alt=""></div>
-<div id="uiTL" class="ui"><img class="plate" src="assets/ui/score_plate.svg" alt=""><img class="spark" src="assets/ui/score_spark.svg" alt=""><span id="sc" class="t">0</span><span class="x2t t">x2</span></div>
+<div id="uiTL" class="ui"><img class="plate" src="assets/ui/score_plate.svg" alt=""><img class="spark" src="assets/ui/score_spark.svg" alt=""><span id="sc" class="t">0</span><span class="x2t t">x1.5</span></div>
 <div id="feverEdge"></div>
 <div id="uiBL" class="ui"><img class="fs" src="assets/ui/fever_shadow.svg" alt=""><img class="fl" src="assets/ui/fever_label.svg" alt=""><span id="fv" class="t">fever</span><img class="fb" src="assets/ui/fever_bar.svg" alt=""><span id="segs"></span></div>
 <div id="uiBR" class="ui"><img class="kb" src="assets/ui/keys_bar.svg" alt=""><span id="kts"></span><div id="pop"><span class="t sh"></span><span class="t"></span></div></div>
 <button id="restart" title="다시 시작 (R)">↻</button>
 <div id="acc" class="hud"></div>
 <div id="combo" class="hud"></div>
+<div id="comboBig" class="hud"></div>
+<div id="sect" class="hud"><span class="sn"></span><small class="ss"></small></div>
+<div id="tier" class="hud"><span class="tt"></span><small class="ts"></small></div>
 <div id="judge" class="hud"><span class="jt"></span><span class="js"></span></div>
 <div id="zone" class="hud"><span class="jt"></span></div>
 <div id="info" class="hud"></div>
@@ -134,12 +156,52 @@ import { highQuality, StageFocus, updateStageLook, updateHeatSources, bendX, ben
 import { loadZone, World } from './assets/world.js';
 
 /* ───────── 원본(키친 리듬 크록)과 같은 상수 · 구간 시간표 ───────── */
-const SPEED = 12, PERF = 0.06, GOOD = 0.13, LATE = 0.16;
+const SPEED = 12, _q = new URLSearchParams(location.search);
+// 판정 폭: PERFECT ±70ms, GOOD ±140ms, 그 밖은 MISS(초기 프로토타입 값). ?perf=70&good=140 으로 바꿔 볼 수 있다.
+const PERF = (+_q.get('perf') || 70) / 1000, GOOD = (+_q.get('good') || 140) / 1000, LATE = GOOD;
 // 밀대(J)는 '밀대가 판정선에 닿는 순간 공중에 떠 있어야' 넘은 것이다. 점프는 0.5초(정점 0.25초)라 n.t 보다 JCENT 먼저 눌러야 정점에서 넘는다.
 // (예전엔 n.t 근처에서 눌러야 해서, 눈으로 제대로 넘어도 MISS, 땅에 있을 때 밀대가 몸을 통과해도 PERFECT 였다)
-const JCENT = 0.25, JWIN = 0.15, JPERF = 0.06;
+const JCENT = 0.25, JWIN = GOOD + .01, JPERF = PERF;
 const LANE_X = { L: -1.1, R: 1.1, J: 0 }, LCOL = { L: 0xff7a59, R: 0x20b99a };
 let BEAT = 0.411, T0 = 0.218, RAW = [], SONG_LEN = 86.4;
+/* ───────── 리듬 패턴 · 스테이지 구성 ─────────
+   한 마디 = 8슬롯(1 & 2 & 3 & 4 &). R=오른손(J) / L=왼손(F) / B=양손 동시(L+R 같은 시각). 밀대(점프)는 기존 차트 위치를 그대로 쓴다. */
+const PATS = {
+  basic: { 0: 'R', 2: 'L', 4: 'R', 6: 'L' },                                   // 기본 정박
+  cross: { 0: 'R', 1: 'L', 2: 'R', 4: 'L', 5: 'R', 6: 'L' },                   // 교차 리듬: 세 번 빠르게, 잠깐 쉼
+  off:   { 1: 'R', 3: 'L', 4: 'R', 7: 'L' },                                   // 엇박: 정박 사이
+  rapid: { 0: 'R', 1: 'R', 2: 'L', 3: 'L', 4: 'R', 5: 'L', 6: 'R', 7: 'L' },   // 연속 칼질
+  both:  { 0: 'R', 2: 'L', 4: 'B', 6: 'B' },                                   // 양손 액션: 큰 악센트에 동시
+  fever: { 0: 'R', 1: 'L', 2: 'R', 3: 'L', 4: 'B', 6: 'R', 7: 'L' },           // 피버
+};
+const SECTIONS = [                                                              // bar = 시작 마디(0부터). 90초 구성안을 이 곡 길이(86초)에 맞춰 환산
+  { bar: 0,  name: 'INTRO',       sub: '재료를 꺼내요',        pats: ['intro'] },
+  { bar: 4,  name: 'CHOP!',       sub: '기본 정박으로 칼질',   pats: ['basic'] },
+  { bar: 13, name: 'CHOP RUSH!',  sub: '교차 연타!',           pats: ['cross'] },
+  { bar: 18, name: 'SIZZLE!',     sub: '엇박이 섞여요',        pats: ['basic', 'off'] },
+  { bar: 27, name: 'MIX!',        sub: '숨 고르기 · 브리지',   pats: ['basic', 'cross'] },
+  { bar: 36, name: 'FEVER RUSH!', sub: '양손 액션과 연타',     pats: ['fever', 'both', 'fever', 'rapid'] },
+  { bar: 45, name: 'FINAL BEAT!', sub: '마지막 악센트',        pats: ['both', 'cross', 'both', 'rapid'] },
+  { bar: 50, name: 'COMPLETE!',   sub: '요리 완성!',           pats: ['end'] },
+];
+function buildPatternChart(base) {
+  const out = [], J = base.filter(n => n[1] === 'J'), nearJ = e => J.some(j => e >= j[0] - 2 && e <= j[0] + 1);   // 점프 앞뒤는 비워 둔다
+  for (let b = 0; b <= 51; b++) {
+    let si = SECTIONS.length - 1; while (SECTIONS[si].bar > b) si--;
+    const S = SECTIONS[si], key = S.pats[(b - S.bar) % S.pats.length];
+    const pat = key === 'intro' ? (b - S.bar === 2 ? { 0: 'R', 2: 'L', 4: 'R' } : {}) : key === 'end' ? (b === 50 ? { 0: 'B' } : {}) : PATS[key];   // 인트로: 노크 3회
+    for (const k in pat) { const e = b * 8 + +k; if (nearJ(e)) continue; if (pat[k] === 'B') out.push([e, 'L'], [e, 'R']); else out.push([e, pat[k]]); }
+  }
+  for (const j of J) out.push(j);
+  const ord = { L: 0, R: 1, J: 2 }; return out.sort((a, b) => a[0] - b[0] || ord[a[1]] - ord[b[1]]);
+}
+let sectCur = -1;
+function updateSections(t) {
+  const e = (t - T0) / (BEAT / 2); let k = -1; for (let i = 0; i < SECTIONS.length; i++) if (SECTIONS[i].bar * 8 <= e) k = i;
+  if (k === sectCur) return; sectCur = k; if (k < 0) return;
+  const el = $('sect'); el.querySelector('.sn').textContent = SECTIONS[k].name; el.querySelector('.ss').textContent = SECTIONS[k].sub;
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+}
 const ZONES = [[0, 'board'], [13.2, 'stove'], [20, 'board'], [33, 'oven'], [40, 'board'], [56, 'stove'], [63, 'board'], [76, 'oven']];
 const MUSIC = 'assets/bgm_easy.mp3', PI = Math.PI, params = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -582,8 +644,12 @@ function pop(el, txt, color, sub) {
 const showJudge = (t, c, s) => pop($('judge'), t, c, s);
 let shown = 0, lastCombo = 0;
 function updateCombo() {
-  const el = $('combo'); el.innerHTML = combo >= 2 ? `<b>${combo}</b><small>COMBO</small>` : '';
-  if (combo > lastCombo && combo >= 2) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  const el = $('comboBig'), tr = tierNow(), c = comboC();
+  if (combo >= 3) {
+    el.innerHTML = `<b>${combo}</b><small>COMBO</small>` + (feverT <= 0 && c >= 40 ? `<small class="cd">FEVER IN ${Math.max(0, FEVER_AT - c)}</small>` : '');
+    el.dataset.t = Math.max(1, tr); el.classList.add('on');
+    if (combo > lastCombo) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  } else el.classList.remove('on');
   lastCombo = combo;
 }
 function hudAcc() { const d = stats.PERFECT + stats.GOOD + stats.MISS; $('acc').textContent = d ? '정확도 ' + ((stats.PERFECT + stats.GOOD * 0.6) / d * 100).toFixed(1) + '%' : ''; }
@@ -597,39 +663,78 @@ function uiTiles() {
     h += `<img class="kt" style="left:${x}px" src="${UIA}${g === 'C' || !g ? 'key_tile_c' : 'key_tile'}.svg" alt="">` + (g ? `<span class="kl t" style="left:${x + 16}px">${g}</span>` : ''); }
   $('kts').innerHTML = h;
 }
-/* 피버: PERFECT +1 / GOOD +0.5 가 FEVER_MAX 까지 쌓이면 FEVER_LEN 초 동안 점수 x2 + 연출. MISS 는 게이지를 FEVER_MISS 만큼 깎는다(피버 중엔 영향 없음). */
-const FEVER_MAX = 28, FEVER_LEN = 8, FEVER_MISS = 12, FEVER_MULT = 2;
-let feverCharge = 0, feverT = 0, segShown = -1, feverTick = 0;
+/* 콤보 단계(10 NICE START / 20 GOOD CHEF / 30 ON FIRE / 40 FEVER READY) + 50콤보 CHEF FEVER(FEVER_LEN 초, 점수 x1.5, 연출·박수/퍼커션 레이어).
+   콤보는 MISS 로 끊기고, 피버가 끝나면 그 시점부터 다시 센다(feverBase). 피버 중 MISS 는 피버를 끊지 않는다. */
+const FEVER_AT = 50, FEVER_LEN = 12, FEVER_MULT = 1.5;
+const TIERS = [[10, 'NICE START!', '#5ec8ff', '악어가 활짝 웃어요'], [20, 'GOOD CHEF!', '#7ee08a', '주방이 박자에 맞춰 반응해요'], [30, 'ON FIRE!', '#ffa43c', '레일에 불이 붙었어요'], [40, 'FEVER READY!', '#ff5fa2', '10콤보 더 가면 CHEF FEVER!']];
+let feverT = 0, feverBase = 0, segShown = -1, feverTick = 0, smileT = 0, squash = 0, lastBeat = -1, lastHB = -1;
+const comboC = () => combo - feverBase;
+const tierNow = () => feverT > 0 ? 5 : comboC() >= 40 ? 4 : comboC() >= 30 ? 3 : comboC() >= 20 ? 2 : comboC() >= 10 ? 1 : 0;
 function uiFever() {
-  const n = feverT > 0 ? Math.max(1, Math.ceil(7 * feverT / FEVER_LEN)) : Math.min(7, Math.floor(feverCharge / (FEVER_MAX / 7)));
+  const n = feverT > 0 ? Math.max(1, Math.ceil(7 * feverT / FEVER_LEN)) : Math.min(7, Math.floor(7 * Math.min(1, comboC() / 40)));
+  $('uiBL').classList.toggle('ready', feverT <= 0 && comboC() >= 40);
   if (n === segShown) return; segShown = n; let h = '';
   for (let i = 0; i < 7; i++) h += `<img class="seg" style="left:${204 + 38 * i}px" src="${UIA}${i < n ? FEVER_SEG[i] : 'seg_off'}.svg" alt="">`;
   $('segs').innerHTML = h;
 }
 function feverSet(on) { $('uiBL').classList.toggle('fever', on); $('uiTL').classList.toggle('x2', on); $('feverEdge').classList.toggle('on', on); }
-function feverStart() {
-  feverT = FEVER_LEN; feverCharge = 0; feverSet(true); uiFever();
-  showJudge('FEVER!', '#ff8a3c'); fovKick = 1.4; flash = .2; glowKick = 1.6; shake = .35;
-  burst(new THREE.Vector3(0, .8, .3), 0xff8a3c, 36, 9); burst(new THREE.Vector3(0, .8, .3), 0xffe27a, 24, 7);
-  fx(new THREE.Vector3(0, .6, .3), 'circle_05', 0xff8a3c, 3.2, .6, { grow: 3 });
+function rumble(ms, k) { try { for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) gp && gp.vibrationActuator && gp.vibrationActuator.playEffect && gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k * .6 }); } catch (e) {} }
+function tierBanner(txt, col, sub, big) {
+  const el = $('tier'); el.style.setProperty('--c', col); el.classList.toggle('big', !!big);
+  el.querySelector('.tt').textContent = txt; el.querySelector('.ts').textContent = sub || '';
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
-function feverEnd() { feverT = 0; feverCharge = 0; feverSet(false); segShown = -1; uiFever(); }
-function feverUpdate(dt) {                      // 매 프레임(플레이 중)
+function tierFx(n) {
+  const at = new THREE.Vector3(0, .9, .3);
+  if (n === 1) { smileT = 1.4; burst(at, 0x8fe3ff, 14, 6); fx(at, 'star_01', 0xbff0ff, 2.2, .4, { grow: .6 }); }
+  else if (n === 2) { burst(at, 0x7ee08a, 20, 7); fovKick = .7; glowKick = 1; }
+  else if (n === 3) { burst(at, 0xffa43c, 26, 8); flash = .12; shake = .15; glowKick = 1.2; fx(at, 'circle_05', 0xffa43c, 3, .5, { grow: 3 }); }
+  else if (n === 4) { burst(at, 0xff5fa2, 30, 8); flash = .12; segShown = -1; uiFever(); fx(at, 'circle_05', 0xff5fa2, 3, .5, { grow: 3 }); }
+}
+function comboTier() {                              // 콤보가 올라간 직후 호출
+  if (feverT > 0) return;
+  const c = comboC();
+  if (c >= FEVER_AT) { feverStart(); return; }
+  const k = TIERS.findIndex(x => x[0] === c); if (k < 0) return;
+  tierBanner(TIERS[k][1], TIERS[k][2], TIERS[k][3]); tierFx(k + 1); rumble(90, .4);
+}
+function comboBreak() { feverBase = 0; smileT = 0; }
+function feverStart() {
+  feverT = FEVER_LEN; feverSet(true); segShown = -1; uiFever(); updateCombo();
+  tierBanner('CHEF FEVER!', '#ffd23f', '점수 x1.5 · 주방이 달아올랐어요!', true);
+  fovKick = 1.6; flash = .08; glowKick = .8; shake = .4; rumble(220, 1);
+  const at = new THREE.Vector3(0, .8, .3);
+  burst(at, 0xffd23f, 40, 9); burst(at, 0xff5fa2, 30, 8); burst(at, 0xffe9a0, 12, 6);
+  fx(at, 'circle_05', 0xffb23f, 3.6, .7, { grow: 3.4 }); fx(at, 'star_01', 0xffd86a, 3.2, .4, { grow: .8 });
+  if (ac) { const t0 = ac.currentTime; tone(t0, 523.25, 'triangle', .12, .5); tone(t0 + .08, 659.25, 'triangle', .12, .5); tone(t0 + .16, 783.99, 'triangle', .14, .7); noise(t0, 'bandpass', 2200, .3, .25); }
+}
+function feverEnd() { feverT = 0; feverBase = combo; feverSet(false); segShown = -1; uiFever(); updateCombo(); }
+function feverUpdate(dt, t) {                       // 매 프레임(플레이 중)
+  smileT = Math.max(0, smileT - dt); squash *= Math.exp(-dt * 12);
+  const tr = tierNow(), b = Math.floor((t - T0) / BEAT);
+  if (b !== lastBeat) { lastBeat = b; if (tr >= 2) { glowKick = Math.max(glowKick, tr === 5 ? .9 : .4); fovKick = Math.max(fovKick, tr === 5 ? .5 : .2); } }
   if (feverT <= 0) return;
   feverT -= dt; if (feverT <= 0) { feverEnd(); return; }
-  glowKick = Math.max(glowKick, .45);           // 블룸을 계속 살짝 올려 빛나게
+  glowKick = Math.max(glowKick, .45);
   feverTick -= dt; if (feverTick <= 0) { feverTick = .22; fx(new THREE.Vector3(rnd(-1.4, 1.4), rnd(.2, 1.6), rnd(-.5, .6)), 'star_04', Math.random() < .5 ? 0xffb347 : 0xff5fa2, rnd(.25, .5), rnd(.5, .8), { v: new THREE.Vector3(0, rnd(1.2, 2.4), 0) }); }
+  if (ac) {                                         // 피버 중 음악 레이어: 8분음표 셰이커 + 2·4박 박수 + 마디 머리 탬버린
+    const hb = Math.floor((t + (ac.outputLatency || ac.baseLatency || 0) - T0) / BEAT * 2);
+    if (hb !== lastHB) {
+      lastHB = hb; const n0 = ac.currentTime;
+      noise(n0, 'highpass', 7500, .05, .035);
+      if (((hb % 4) + 4) % 4 === 2) { noise(n0, 'bandpass', 1900, .32, .12); noise(n0 + .025, 'bandpass', 2300, .22, .1); }
+      if (((hb % 8) + 8) % 8 === 0) { noise(n0, 'highpass', 5200, .12, .22); tone(n0, 1568, 'triangle', .03, .15); }
+    }
+  }
   uiFever();
 }
-function feverGain(j) { if (feverT > 0) return; feverCharge = Math.min(FEVER_MAX, feverCharge + (j === 'PERFECT' ? 1 : .5)); if (feverCharge >= FEVER_MAX) feverStart(); }
-function feverMiss() { if (feverT > 0) return; feverCharge = Math.max(0, feverCharge - FEVER_MISS); }
 function uiHit(gain, j) {
   uiGrades.push('A'); uiTiles(); uiFever();
   const p = $('pop'); p.querySelectorAll('.t').forEach(e => e.textContent = '+ ' + gain);
   p.classList.remove('go'); void p.offsetWidth; p.classList.add('go');
 }
 function uiMiss() { uiGrades.push('C'); uiTiles(); uiFever(); }
-function uiReset() { feverT = 0; feverCharge = 0; segShown = -1; feverSet(false); uiGrades.length = 0; uiTiles(); uiFever(); $('pop').classList.remove('go'); $('uiTC').style.setProperty('--p', 0); }
+function uiReset() { feverT = 0; feverBase = 0; smileT = 0; squash = 0; segShown = -1; feverSet(false); $('tier').classList.remove('go'); uiGrades.length = 0; uiTiles(); uiFever(); $('pop').classList.remove('go'); $('uiTC').style.setProperty('--p', 0); }
 uiReset();
 
 function press(k) {
@@ -645,7 +750,7 @@ function press(k) {
 }
 function hit(n, j, off, t) {
   n.state = 1; stats[j]++; combo++; maxCombo = Math.max(maxCombo, combo);
-  const gain = ((j === 'PERFECT' ? 300 : 120) + Math.min(combo, 100) * 5) * (feverT > 0 ? FEVER_MULT : 1); score += gain; feverGain(j); uiHit(gain, j);
+  const gain = Math.round(((j === 'PERFECT' ? 300 : 120) + Math.min(combo, 100) * 5) * (feverT > 0 ? FEVER_MULT : 1)); score += gain; comboTier(); uiHit(gain, j); squash = Math.max(squash, j === 'PERFECT' ? 1 : .55); rumble(j === 'PERFECT' ? 40 : 25, j === 'PERFECT' ? .5 : .25);
   showJudge(j, j === 'PERFECT' ? '#ffd23f' : '#7ee08a', j === 'GOOD' ? (off < 0 ? '빠름' : '느림') : '');
   sfxHit(j); hudAcc();
   glowKick = Math.max(glowKick, j === 'PERFECT' ? 1 : 0.5);
@@ -656,12 +761,13 @@ function hit(n, j, off, t) {
   half.position.x = .25; inner.position.x = -.25; m.add(half); m.userData.half = half;
   n.fly = true; n.v = new THREE.Vector3(s * rnd(4, 6), 9, -2); n.spin = 10 * s; n.life = .9;
   const p = m.position.clone(); p.y = .7; burst(p, m.userData.col, 20, 8); burst(p, 0xffffff, 8, 5); slashFx(p, s, m.userData.col); hitFx(p, j === 'PERFECT');
+  fx(new THREE.Vector3(LANE_X[n.type], .1, 0), 'circle_05', m.userData.col, 1.5, .35, { grow: 2.6 });
   rings[n.type].userData.flash = 1; shake = j === 'PERFECT' ? .22 : .12; if (j === 'PERFECT') flash = .08;
 }
 function miss(n) {
   n.state = 2; if (n.mesh) fx(n.mesh.position.clone().setY(.6), 'smoke_03', 0x5a4660, 1.7, .55, { normal: true, v: new THREE.Vector3(0, 1.3, 0), grow: 1.4 });
   missFx(n.mesh ? n.mesh.position.clone().setY(.6) : new THREE.Vector3(LANE_X[n.type], .6, 0));
-  stats.MISS++; combo = 0; feverMiss(); uiMiss(); showJudge('MISS', '#ff6b6b'); hurt = .35; sfxMiss(); hudAcc();
+  stats.MISS++; combo = 0; comboBreak(); uiMiss(); rumble(80, .6); showJudge('MISS', '#ff6b6b'); hurt = .35; sfxMiss(); hudAcc();
   if (n.type === 'J') { stumble = .45; shake = .3; }
 }
 function checkMiss(t) {
@@ -678,7 +784,7 @@ async function startGame(withIntro) {
   if (ac.state !== 'running') { try { await ac.resume(); } catch (e) {} }
   stopSong();
   for (const n of active) scene.remove(n.mesh);
-  active = []; chart = buildChart(); spawnIdx = 0; judgeIdx = 0; score = 0; combo = 0; maxCombo = 0; stats = { PERFECT: 0, GOOD: 0, MISS: 0 }; cues = 0; curZone = ''; shown = 0; lastCombo = 0; updateCombo(); hudAcc(); $('sc').textContent = '0';
+  active = []; chart = buildChart(); spawnIdx = 0; judgeIdx = 0; score = 0; combo = 0; maxCombo = 0; stats = { PERFECT: 0, GOOD: 0, MISS: 0 }; cues = 0; sectCur = -1; curZone = ''; shown = 0; lastCombo = 0; updateCombo(); hudAcc(); $('sc').textContent = '0';
   starting = false; uiReset(); $('menu').classList.add('hidden'); $('result').classList.add('hidden');
   if (withIntro === true && (sprite || is3D())) { startIntro(); return; }
   beginSong();
@@ -768,7 +874,8 @@ function updateEnv(t, dt) {
     if (!first && playing && t > 1) pop($('zone'), ENV[z].label, ENV[z].col);
   }
   // 분위기는 곧 도착할 구간 쪽으로 미리 기울인다(앞쪽 길이 바뀌는 순간 안개가 같이 바뀌도록)
-  const key = playing ? zoneAt(t + .9) : 'board', E = ENV[key], k = 1 - Math.exp(-dt * 2.2);
+  const key = playing ? zoneAt(t + .9) : 'board', E0 = ENV[key], k = 1 - Math.exp(-dt * 2.2);
+  const E = feverT > 0 ? { ...E0, bg: 0x8a5a86, hemi: [0xffe2a6, 0xa5605a, E0.hemi[2] * 1.12], sun: [0xffd27a, E0.sun[1] * 1.15], fill: [0xff8a3c, E0.fill[1] * 1.1], tint: [1.12, 1, .86], sat: E0.sat + .12, bloom: E0.bloom + .22 } : E0;   // 피버: 주방 조명이 따뜻한 금빛으로
   updateStageLook(key, k, sun, fillL);
   scene.background.lerp(cTmp.setHex(E.bg), k); scene.fog.color.copy(scene.background);
   fogN += (E.fog[0] - fogN) * k; fogF += (E.fog[1] - fogF) * k; scene.fog.near = fogN; scene.fog.far = fogF;
@@ -824,21 +931,22 @@ function updateCroc(t, clock, jp, air) {
   if (B.Hips) B.Hips.position.y = B.Hips.userData.p0.y + bob * .05;
   if (!intro && hero) { hero.rotation.z = air ? 0 : Math.sin(rp) * .05; hero.rotation.x += air ? -.1 : -.12 - bob * .04; }   // 앞으로 쏠린 자세 + 좌우 흔들림
   for (let i = 1; i <= 5; i++) setRot('Tail' + i, air ? -.12 : (-.04 + bob * .05), 0, Math.sin(rp - i * .6) * .16);
-  setRot('Head', 0, 0, Math.sin(ph) * .04); setRot('Jaw', air ? .35 : .05 + bob * .12);
+  setRot('Head', 0, 0, Math.sin(ph) * .04); setRot('Jaw', air ? .35 : .05 + bob * .12 + (smileT > 0 ? .28 : 0));
   const sp = clock - swing.t, side = swing.dir, P = POSE[side]; let a = Z4, tw = 0, e;
   if (sp < .06) { e = ease(sp / .06); a = lerp4(Z4, P.up, e); tw = -.1 * e; }
   else if (sp < .14) { e = ease((sp - .06) / .08); a = lerp4(P.up, P.hit, e); tw = -.1 + .5 * e; }
   else if (sp < .2) { a = P.hit; tw = .4; }
   else if (sp < .45) { e = ease((sp - .2) / .25); a = lerp4(P.hit, Z4, e); tw = .4 * (1 - e); }
-  const idle = Math.sin(ph) * .08, other = side === 'L' ? 'R' : 'L';
+  const tr5 = tierNow(), dance = feverT > 0 ? 1 : tr5 >= 3 ? .5 : 0, idle = Math.sin(ph) * .08, other = side === 'L' ? 'R' : 'L';
   setRot('UpperArm' + side, a[0], a[1], a[2]); setRot('ForeArm' + side, 0, 0, a[3]);
-  setRot('UpperArm' + other, (other === 'L' ? 1 : -1) * idle); setRot('ForeArm' + other);
-  const sg = side === 'L' ? 1 : -1; setRot('Spine', 0, sg * tw * .5, 0); if (!intro) hero.rotation.y = sg * tw * .45;
+  setRot('UpperArm' + other, (other === 'L' ? 1 : -1) * (idle + dance * Math.sin(ph) * .9)); setRot('ForeArm' + other);
+  const sg = side === 'L' ? 1 : -1; setRot('Spine', 0, sg * tw * .5, 0); if (!intro) { hero.rotation.y = sg * tw * .45 + Math.sin(ph) * .4 * dance; if (!air) hero.position.y += bob * .12 * dance; }
 }
 function updateHero(t, clock, dt) {
   hurt = Math.max(0, hurt - dt); stumble = Math.max(0, stumble - dt);
   const jp = (clock - jumpAt) / .5, air = jp < 1;
   if (!intro) { hero.position.y = air ? 4 * 1.8 * jp * (1 - jp) : 0; hero.rotation.x = -Math.sin(stumble / .45 * PI) * .45; }
+  if (!intro) hero.scale.set(1 - squash * .07, 1 + squash * .11, 1 - squash * .07);
   shadowBlob.position.set(hero.position.x, .03, hero.position.z); shadowBlob.scale.setScalar(Math.max(.2, (1 - hero.position.y * .25) * hero.scale.x));
   if (is3D()) { updateCroc(t, clock, jp, air); updateArcs(clock); return; }
   if (!sprite) return;
@@ -864,6 +972,21 @@ function updateStreaks(dt, on) {
   streaks.g.visible = on; if (!on) return;
   for (const m of streaks.list) { const u = m.userData; u.z += SPEED * u.k * dt; if (u.z > 4) { u.z = -26 - rnd(0, 4); u.x = (u.x > 0 ? 1 : -1) * rnd(1.9, 5.2); u.y = rnd(.35, 2.4); } m.position.set(u.x + bendX(u.z), u.y + bendY(u.z), u.z); m.scale.y = u.k; }
 }
+/* 레일 테두리 빛: 30콤보(주황) · 40콤보(분홍) · 피버(금+분홍)에서 길 양옆을 따라 흐르는 빛줄기 */
+const edgeLights = (() => {
+  const g = new THREE.Group(); g.frustumCulled = false; scene.add(g);
+  const geo = new THREE.PlaneGeometry(.1, 1.5), mk = () => new THREE.MeshBasicMaterial({ color: 0xffa43c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const A = mk(), B = mk(), list = [];
+  for (let side = -1; side <= 1; side += 2) for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(geo, i % 2 ? B : A); m.rotation.x = -PI / 2; m.userData = { x: side * 1.7, z: 3 - i * 2 }; g.add(m); list.push(m); }
+  return { g, list, A, B };
+})();
+function updateEdgeLights(dt, t) {
+  const tr = playing && !intro ? tierNow() : 0, E = edgeLights; E.g.visible = tr >= 3; if (tr < 3) return;
+  const pulse = Math.pow(1 - mod((t - T0) / BEAT, 1), 2);
+  E.A.color.setHex(tr === 3 ? 0xff9b3c : tr === 4 ? 0xff5fa2 : 0xffd23f); E.B.color.setHex(tr === 3 ? 0xffc46a : tr === 4 ? 0xff8fc8 : 0xff5fa2);
+  E.A.opacity = E.B.opacity = .42 + .5 * pulse;
+  for (const m of E.list) { const u = m.userData; u.z += SPEED * dt; if (u.z > 3) u.z -= 32; m.position.set(u.x + bendX(u.z), .07 + bendY(u.z), u.z); m.visible = u.z > spawnZ; }
+}
 function updateNotes(t, dt) {
   while (spawnIdx < chart.length && chart[spawnIdx].t - t < 3.6) { const n = chart[spawnIdx++]; if (n.state) continue; n.mesh = makeNote(n.type); scene.add(n.mesh); active.push(n); }
   for (let i = active.length - 1; i >= 0; i--) {
@@ -871,12 +994,12 @@ function updateNotes(t, dt) {
     if (n.fly) {
       n.v.y -= 22 * dt; m.position.addScaledVector(n.v, dt); const h = m.userData.half, inner = m.userData.inner;
       h.position.x += dt * 3; inner.position.x -= dt * 3; h.rotation.z -= n.spin * dt; inner.rotation.z += n.spin * dt; h.rotation.x += dt * 8; inner.rotation.x += dt * 6;
-      n.life -= dt; m.scale.setScalar(Math.max(.01, Math.min(1, n.life * 2))); if (n.life <= 0) { scene.remove(m); active.splice(i, 1); } continue;
+      n.life -= dt; m.scale.setScalar(Math.max(.01, Math.min(1.3, n.life * 1.6))); if (n.life <= 0) { scene.remove(m); active.splice(i, 1); } continue;
     }
     const z = -(n.t - t) * SPEED; m.position.set(LANE_X[n.type] + bendX(z), bendY(z), z);
     m.visible = z > spawnZ; if (m.visible) m.scale.setScalar(Math.min(1, Math.max(.02, (z - spawnZ) * .6)));   // 냉장고/후드 앞에서 튀어나오듯 등장
     if (n.type === 'J') m.userData.roll.rotation.x = -z / .38;
-    else { const ph = (t - T0) / BEAT, inner = m.userData.inner; inner.position.y = Math.abs(Math.sin(ph * PI)) * .3; const sq = .08 * Math.cos(ph * PI * 2); inner.scale.set(.56 * (1 + sq), .56 * (1 - sq), .56); if (n.state === 2) inner.rotation.z += dt * 6; }
+    else { const ph = (t - T0) / BEAT, inner = m.userData.inner; inner.position.y = Math.abs(Math.sin(ph * PI)) * (feverT > 0 ? .85 : .3); const sq = .08 * Math.cos(ph * PI * 2); inner.scale.set(.56 * (1 + sq), .56 * (1 - sq), .56); if (n.state === 2) inner.rotation.z += dt * 6; }
     if (z > 10) { scene.remove(m); active.splice(i, 1); }
   }
 }
@@ -897,7 +1020,7 @@ Promise.all([
     });
     const walk = v => { if (!v) return; if (v.isObject3D) fix(v); else if (typeof v === 'object') for (const k in v) walk(v[k]); }; walk(models);
   }
-  startScene.setCroc(crocGltf.scene); setupCroc(crocGltf); ingModels = models; BEAT = c.P; T0 = c.t0; RAW = c.chart; songBytes = bytes;
+  startScene.setCroc(crocGltf.scene); setupCroc(crocGltf); ingModels = models; BEAT = c.P; T0 = c.t0; RAW = buildPatternChart(c.chart); songBytes = bytes;
   zoneSet = { board: zb, stove: zs, oven: zo }; spawnZ = zb.spawnZ;
   world = new World(zoneSet, t => zoneAt(t), SPEED); scene.add(world.group);
   {                                                                 // 구간 전환 때 셰이더 컴파일로 끊기지 않게 미리 컴파일
@@ -917,7 +1040,7 @@ Promise.all([
 const dbg = window.__dbg = { auto: false, hold: null, start(sec = 0) {
   selectedRecipe = null; ingDeck = []; startScene.leave(); $('menu').classList.add('hidden'); $('result').classList.add('hidden'); intro = null; hero.visible = true; hero.scale.setScalar(1); hero.position.set(0, 0, 0);
   for (const n of active) scene.remove(n.mesh);
-  active = []; chart = buildChart(); chart.forEach(n => { if (n.t < sec - 0.2) n.state = 3; });
+  active = []; chart = buildChart(); sectCur = -1; chart.forEach(n => { if (n.t < sec - 0.2) n.state = 3; });
   spawnIdx = judgeIdx = chart.findIndex(n => !n.state); if (spawnIdx < 0) spawnIdx = judgeIdx = chart.length;
   score = combo = maxCombo = 0; stats = { PERFECT: 0, GOOD: 0, MISS: 0 }; cues = 2; curZone = ''; updateCombo(); hudAcc(); uiReset();
   perfStart = performance.now() - sec * 1000; playing = true;
@@ -934,10 +1057,11 @@ function frame() {
   if (!playing && !intro && startScene.render(dt)) return;
   let t;
   if (playing) {
-    t = gameTime(); checkMiss(t); feverUpdate(dt);
+    t = gameTime(); checkMiss(t); feverUpdate(dt, t);
     // A debug seek clears active meshes. Prime their visuals before the first automatic input.
     if (dbg.auto && active.length === 0) updateNotes(t, 0);
     if (dbg.auto) for (let i = judgeIdx; i < chart.length; i++) { const n = chart[i]; if (n.t - t > .5) break; const c = n.type === 'J' ? JCENT : 0; if (n.state === 0 && n.t - c - t < .004 && n.t - c - t > -.05) press(n.type); }
+    updateSections(t);
     if (cues === 0 && t >= 0) { cues = 1; showJudge('READY', '#5ec8ff'); }
     if (cues === 1 && t >= 2.2) { cues = 2; showJudge('GO!', '#ffd23f'); }
     $('uiTC').style.setProperty('--p', Math.min(1, Math.max(0, t / SONG_LEN)));
@@ -945,7 +1069,7 @@ function frame() {
     if (combo !== lastCombo) updateCombo();
     if (t > SONG_LEN) finish();
   } else t = clock * .55;
-  updateEnv(t, dt); updateWorld(t, dt, playing ? SPEED : SPEED * .55); updateHero(t, clock, dt); updateNotes(playing ? t : -99, dt); updateStreaks(dt, playing && !intro); updateParts(dt); updateSmoke(dt); updateFx(dt);
+  updateEnv(t, dt); updateWorld(t, dt, playing ? SPEED : SPEED * .55); updateHero(t, clock, dt); updateNotes(playing ? t : -99, dt); updateStreaks(dt, playing && !intro); updateEdgeLights(dt, t); updateParts(dt); updateSmoke(dt); updateFx(dt);
   shake = Math.max(0, shake - dt * 1.6); flash = Math.max(0, flash - dt);
   $('wflash').style.opacity = flash.toFixed(3); $('flash').style.opacity = (hurt * .8).toFixed(3);
   if (intro && dbg.hold != null) intro.t0 = clock - dbg.hold;      // 점검용: 인트로를 특정 시각에 고정
