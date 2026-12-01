@@ -1020,7 +1020,7 @@ Promise.all([
     });
     const walk = v => { if (!v) return; if (v.isObject3D) fix(v); else if (typeof v === 'object') for (const k in v) walk(v[k]); }; walk(models);
   }
-  startScene.setCroc(crocGltf.scene); setupCroc(crocGltf); ingModels = models; BEAT = c.P; T0 = c.t0; RAW = c.music ? c.chart : buildPatternChart(c.chart);   // chart.json 의 music:true = 곡 분석으로 만든 최종 차트 songBytes = bytes;
+  startScene.setCroc(crocGltf.scene); setupCroc(crocGltf); ingModels = models; BEAT = c.P; T0 = c.t0; RAW = c.music ? c.chart : buildPatternChart(c.chart); songBytes = bytes;   /* chart.json 의 music:true = 곡 분석으로 만든 최종 차트 */
   zoneSet = { board: zb, stove: zs, oven: zo }; spawnZ = zb.spawnZ;
   world = new World(zoneSet, t => zoneAt(t), SPEED); scene.add(world.group);
   {                                                                 // 구간 전환 때 셰이더 컴파일로 끊기지 않게 미리 컴파일
