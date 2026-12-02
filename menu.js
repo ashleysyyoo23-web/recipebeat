@@ -626,6 +626,7 @@ async function main() {
     if (!selected || leaving) return;
     leaving = true; held.clear(); fade.classList.add('on');
     const url = new URL(GAME_URL, location.href); url.searchParams.set('dish', selected.key);   // stew | pork | fish → game.html이 메뉴(곡·채보)를 고정
+    for (const k of ['mode', 'c1', 'c2']) if (query.get(k)) url.searchParams.set(k, query.get(k));   // 인원·셰프 고르기 결과를 게임으로 넘긴다
     setTimeout(() => location.assign(url.href), 480);
   }
 

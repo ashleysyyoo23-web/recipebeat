@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8"><script>/* 새로고침하면 항상 첫 화면(메뉴 고르기)부터 */if(performance.getEntriesByType("navigation")[0]?.type==="reload")location.replace("index.html")</script>
+<meta charset="utf-8"><script>/* 새로고침하면 항상 첫 화면(인원 고르기)부터 */if(performance.getEntriesByType("navigation")[0]?.type==="reload")location.replace("index.html")</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>키친 리듬 크록</title>
 <style>
+@font-face{font-family:'Black Han Sans';src:url('vendor/BlackHanSans-Regular.ttf') format('truetype');font-display:swap}
 @font-face{font-family:Jua;src:url('vendor/Jua-Regular.ttf') format('truetype');font-display:swap}
 /* VOICE: 닌텐도식 말랑한 파티 게임 UI, 손에 잡힐 듯한 두께감
    IDEA: 주방에 붙은 스티커·물감 튄 자국·젤리 버튼이 3D 화면 위에 얹힌 느낌
@@ -81,6 +82,13 @@ body.duo #zone.pop,body.duo #zone2.pop{animation:zin2 1.5s cubic-bezier(.2,1.4,.
 /* 메뉴 · 결과 카드 */
 .panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(20,24,48,.38);overflow:auto}
 .panel.hidden{display:none}
+/* 인원·셰프·메뉴를 앞 화면에서 고르고 들어오면(?mode=) 시작 카드 없이 바로 시작 */
+body.flowAuto #menu{display:none}
+.flowPill{position:fixed;left:50%;bottom:9vh;z-index:6;transform:translateX(-50%);padding:12px 30px;border-radius:999px;background:rgba(28,33,82,.92);border:4px solid #030405;box-shadow:0 6px 0 #030405;color:#fff;font:400 clamp(18px,2vw,30px)/1.2 'Black Han Sans','Jua',sans-serif;white-space:nowrap;pointer-events:none}
+.flowPill[hidden]{display:none}
+.flowPill kbd{font:inherit;padding:0 12px;margin:0 4px;border-radius:999px;background:#fde815;color:#1c2152}
+#flowTap{animation:flowPulse 1.1s ease-in-out infinite}
+@keyframes flowPulse{50%{transform:translateX(-50%) scale(1.06)}}
 .card{position:relative;width:min(460px,100%);background:radial-gradient(circle,rgba(255,150,110,.22) 3px,transparent 4px) 0 0/22px 22px,var(--cream);border:5px solid var(--ink);border-radius:34px;box-shadow:0 0 0 7px #fff,0 13px 0 7px var(--ink);padding:24px 22px 22px;text-align:center;animation:cardIn .45s cubic-bezier(.2,1.4,.4,1)}
 @keyframes cardIn{from{transform:scale(.7) translateY(30px);opacity:0}}
 .logo{display:flex;flex-direction:column;align-items:center;line-height:.92;margin:0 0 8px;transform:rotate(-3deg);font-weight:400}
@@ -322,6 +330,7 @@ body.duo #fgTC2{left:69%}
   <button class="r" data-k="R">탕! ▶</button>
 </div>
 
+<p class="flowPill" id="flowWait" hidden>요리 준비 중…</p><p class="flowPill" id="flowTap" hidden><kbd>Enter</kbd> 또는 화면을 눌러 요리 시작!</p>
 <div id="menu" class="panel">
   <div class="card">
     <h1 class="logo"><span class="l1">키친 리듬</span><span class="l2">크록!</span></h1>
@@ -344,7 +353,7 @@ body.duo #fgTC2{left:69%}
       <output id="offv">0ms</output>
     </label>
     <button id="start" class="btn" disabled>재료 준비 중…</button>
-    <p><a id="backMenu" class="backMenu" href="index.html" hidden>← 메뉴 다시 고르기</a></p>
+    <p><a id="backMenu" class="backMenu" href="menu.html" hidden>← 메뉴 다시 고르기</a></p>
     <p class="note" id="msg">&nbsp;</p>
   </div>
 </div>
@@ -2054,6 +2063,22 @@ for(const b of document.querySelectorAll('#pads button'))b.addEventListener('poi
 
 /* ---------- 불러오기 ---------- */
 try{const m=localStorage.getItem('kc-mode'),c2=localStorage.getItem('kc-char2');if(CHARS[c2])charId2=c2;if(m==='2p')MODE='2p'}catch(e){}
+/* 앞 화면에서 고른 인원·셰프: ?mode=1p|2p&c1=&c2= */
+const FLOW_Q=new URLSearchParams(location.search),FLOW_AUTO=FLOW_Q.has('mode');
+if(FLOW_AUTO){MODE=FLOW_Q.get('mode')==='2p'?'2p':'1p';const c1=FLOW_Q.get('c1'),c2=FLOW_Q.get('c2');if(CHARS[c1])charId=c1;if(CHARS[c2])charId2=c2;
+  document.body.classList.add('flowAuto');$('flowWait').hidden=false;applyMode()}
+async function flowGo(){
+  if(MODE==='2p'){try{await loadChar2(charId2)}catch(e){}syncP2Rig()}
+  if(!ac)initAudio();
+  // 소리를 바로 켤 수 있으면 곧장 시작, 브라우저가 막으면 키 한 번(또는 터치)으로 시작
+  const ok=ac.state==='running'||await Promise.race([ac.resume().then(()=>ac.state==='running',()=>false),new Promise(r=>setTimeout(()=>r(false),500))]);
+  $('flowWait').hidden=true;
+  if(ok){startGame(true);return}
+  $('flowTap').hidden=false;
+  const go=e=>{if(e.type==='keydown'&&e.repeat)return;e.preventDefault();removeEventListener('keydown',go,true);removeEventListener('pointerdown',go,true);
+    $('flowTap').hidden=true;ac.resume();startGame(true)};
+  addEventListener('keydown',go,true);addEventListener('pointerdown',go,true);
+}
 renderPick();$('fgHead').src=CHARS[charId].head;
 function loadDish(id){
   const d=DISHES[id];if(dishData[id])return dishData[id].p;
@@ -2080,7 +2105,7 @@ async function selectDish(id){
   if(dishId!==id)return;applyDish(id);st.disabled=!window.__ready;st.textContent=window.__ready?'시작하기':'재료 준비 중…';
 }
 try{const d=localStorage.getItem('kc-dish');if(DISHES[d])dishId=d}catch(e){}
-/* 메뉴 화면(index.html)에서 고른 요리: ?dish=stew|pork|fish → 곡·채보를 고정하고 카드의 메뉴 줄을 숨깁니다 */
+/* 메뉴 화면(menu.html)에서 고른 요리: ?dish=stew|pork|fish → 곡·채보를 고정하고 카드의 메뉴 줄을 숨깁니다 */
 const FLOW_DISH={stew:'jjigae',pork:'jeyuk',fish:'godeungeo'},FLOW_KEY={jjigae:'stew',jeyuk:'pork',godeungeo:'fish'};
 const flowDish=FLOW_DISH[new URLSearchParams(location.search).get('dish')]||null;
 if(flowDish){dishId=flowDish;$('dish').hidden=true;$('dishLbl').hidden=true;$('flowDish').hidden=false;$('flowDishName').textContent=DISHES[flowDish].name;$('backMenu').hidden=false}
@@ -2089,7 +2114,7 @@ Promise.all([
   loadIngredients(),
   loadDish(dishId),
   loadChar(charId)
-]).then(([models])=>{ingredientModels=models;applyDish(dishId);for(const id in DISHES)if(id!==dishId)loadDish(id).catch(()=>{});useChar(charId);for(const id in CHARS)if(id!==charId)loadChar(id).catch(()=>{});applyMode();if(MODE==='2p')setMode('2p');$('start').disabled=false;$('start').textContent='시작하기';window.__ready=1})
+]).then(([models])=>{ingredientModels=models;applyDish(dishId);for(const id in DISHES)if(id!==dishId)loadDish(id).catch(()=>{});useChar(charId);for(const id in CHARS)if(id!==charId)loadChar(id).catch(()=>{});applyMode();if(MODE==='2p')setMode('2p');$('start').disabled=false;$('start').textContent='시작하기';window.__ready=1;if(FLOW_AUTO)flowGo()})
  .catch(err=>{$('start').textContent='불러오기 실패';$('msg').textContent='재료를 불러오지 못했어요. 새로고침해 주세요.';console.error(err)});
 
 /* ---------- 업데이트 ---------- */
