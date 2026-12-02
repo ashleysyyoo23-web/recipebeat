@@ -10,6 +10,7 @@
 //   Pad 7 뒤 왼쪽 → 된장찌개 · Pad 9 뒤 오른쪽 → 제육볶음 · Pad 1 앞 왼쪽 → 고등어구이
 // URL: ?ui=0 (도움말 숨김)  ?pitch=38 (아이레벨에서 올라간 각도)  ?dist=10.7  ?q=low (AO·블룸 끔)  ?debug=nocroc,nodish,nomerge
 import * as THREE from 'three';
+import './hdr-clamp.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

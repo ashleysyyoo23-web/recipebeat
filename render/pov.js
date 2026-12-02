@@ -11,6 +11,7 @@
 //
 // URL: ?dish=stew|pork|fish  ?t=2.5(그 시각에 멈춤)  ?ui=0(메뉴 숨김)  ?cloth=0(식탁보 보정 끔)
 import * as T from 'three';
+import '../hdr-clamp.js';
 import {makeLoader} from './world.js';
 import {makeWorldEnv} from './environment.js';
 import {dishes} from './dish-preview.js';
