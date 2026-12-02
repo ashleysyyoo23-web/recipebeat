@@ -178,9 +178,9 @@ async function run() {
   scene.environmentIntensity = .4;
 
   const loader = makeLoader();
-  const loadFood = g => (g ? loader.loadAsync('./models/' + g + '.glb') : Promise.reject()).catch(() => loader.loadAsync('./models/' + dishes[dishKey][1] + '.glb'));
+  const loadFood = g => (g ? loader.loadAsync('./models/' + g + '.json') : Promise.reject()).catch(() => loader.loadAsync('./models/' + dishes[dishKey][1] + '.glb'));
   const [gltf, {scene: food}, wallTex, food2] = await Promise.all([
-    loader.loadAsync('./models/Result_Table.glb'),
+    loader.loadAsync('./models/Result_Table.json'),
     loadFood(genModel),
     new T.TextureLoader().loadAsync('./backdrops/eye_level_wall.webp'),
     DUO ? loadFood(genModel2).then(g => g.scene) : null
