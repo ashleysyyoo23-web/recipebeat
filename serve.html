@@ -11,32 +11,38 @@ body.duo .ptag{display:block;position:fixed;top:16px;padding:4px 16px 6px;border
 /* 결과: Figma 'recipebeat › 플레이화면(결과)' — 1920×1080 판을 화면(2인은 반쪽)에 맞춰 줄인다 */
 @font-face{font-family:'Black Han Sans';src:url('vendor/BlackHanSans-Regular.ttf') format('truetype');font-display:block}
 @font-face{font-family:'Luckiest Guy';src:url('vendor/luckiest-guy-latin-400-normal.woff2') format('woff2');font-display:block}
-#result{position:fixed;inset:0;cursor:pointer}
+#result{position:fixed;inset:0;cursor:pointer;z-index:6}
 #result .side{position:absolute;top:0;bottom:0;left:0;right:0;overflow:hidden}
 body.duo #result .side{right:50%}body.duo #result .side+.side{left:50%;right:0}
 .r1080{position:absolute;left:50%;top:0;width:1920px;height:1080px;margin-left:-960px;transform-origin:50% 0;transform:scale(var(--k,1))}
 .r1080>*{position:absolute}
 .r1080 .bhs{font-family:'Black Han Sans',sans-serif;font-weight:400;line-height:normal;white-space:nowrap;margin:0}
 .r1080 .lg{font-family:'Luckiest Guy',sans-serif;font-weight:400;line-height:normal;white-space:nowrap;margin:0}
-.r1080 .score{left:64px;top:50px;height:78px;min-width:206px;animation:rFade .35s both}
+.r1080 .score{left:64px;top:50px;height:78px;min-width:206px;animation:rSlideIn .45s .9s cubic-bezier(.2,1.4,.4,1) both}
 .r1080 .score .bg{position:absolute;left:0;top:0;width:calc(100% + 6px);height:86px;display:block}
 .r1080 .score .note{position:absolute;left:7.99px;top:0;width:55.01px;height:50.5px}
 .r1080 .score p{position:relative;padding:24px 58px 0 48px;font-size:38.016px;letter-spacing:.6912px;color:#1c2152}
 .r1080 .score b{font-weight:400;margin-left:14px}
-.r1080 .banner{left:503px;top:261px;width:1194.5px;height:199px;animation:rWipe .5s 1.35s cubic-bezier(.3,1,.4,1) both}
+.r1080 .banner{left:503px;top:321px;width:1194.5px;height:199px;animation:rWipe .42s .32s cubic-bezier(.2,.9,.3,1) both}
+.r1080 .banner::after{content:'';position:absolute;left:0;top:0;width:100%;height:199px;pointer-events:none;clip-path:polygon(58px 0,1194.5px 0,1136px 199px,0 199px);background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%) no-repeat;background-size:40% 100%;background-position:-60% 0;animation:rShine .7s 1.25s ease-in-out both}
+.r1080 .banner p span{display:inline-block;white-space:pre;animation:rChar .38s cubic-bezier(.2,1.6,.4,1) both}
 .r1080 .banner .bg{position:absolute;left:0;top:0;width:101.28%;height:110.26%;display:block}
 .r1080 .banner .note{position:absolute;left:20.38px;top:0;width:140.35px;height:128.85px}
 .r1080 .banner p{position:absolute;left:176px;top:64px;font-size:71px;color:#1c2152}
-.r1080 .badge{left:223px;top:154px;width:433.203px;height:416.053px;animation:rBadge 1.9s both}
+.r1080 .badge{left:223px;top:214px;width:433.203px;height:416.053px;z-index:1;animation:rBadge .55s cubic-bezier(.2,1.3,.4,1) both}
+.r1080 .badge::after{content:'';position:absolute;inset:-30%;background:radial-gradient(closest-side,rgba(255,250,220,.95),rgba(255,220,120,.5) 45%,transparent 70%);mix-blend-mode:screen;pointer-events:none;animation:rBadgeFlash .6s ease-out both}
 .r1080 .badge img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .r1080 .badge b{position:absolute;left:77px;top:92px;width:276px;text-align:center;font:400 236px/1 'Luckiest Guy',sans-serif;color:#fed103;transform:skewX(-12deg);
   -webkit-text-stroke:10px #030405;paint-order:stroke fill;text-shadow:12px 10px 0 #030405}
-#result .again{position:absolute;font-family:'Black Han Sans',sans-serif;white-space:nowrap;left:0;right:0;bottom:3vh;margin:0;text-align:center;font-size:clamp(18px,2.6vh,30px);color:#fff;-webkit-text-stroke:6px #1c2152;paint-order:stroke fill;animation:rFade .4s 2.2s both}
+#result .again{position:absolute;font-family:'Black Han Sans',sans-serif;white-space:nowrap;left:0;right:0;bottom:3vh;margin:0;text-align:center;font-size:clamp(18px,2.6vh,30px);color:#fff;-webkit-text-stroke:6px #1c2152;paint-order:stroke fill;animation:rFade .4s 1.8s both}
 #result .again kbd{font:400 .85em 'Luckiest Guy',sans-serif;-webkit-text-stroke:0;background:#1c2152;color:#fff;border-radius:99px;padding:.2em .6em 0;margin-right:.4em;vertical-align:.1em}
 @keyframes rFade{from{opacity:0}}
 @keyframes rWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 -2% -12% 0)}}
-@keyframes rBadge{0%{transform:translateX(520px) scale(.2) rotate(-12deg);opacity:0}16%{transform:translateX(520px) scale(1.14);opacity:1}24%{transform:translateX(520px) scale(1)}
-  60%{transform:translateX(520px) scale(1)}84%{transform:translateX(-10px) scale(1)}100%{transform:none}}
+@keyframes rBadge{0%{transform:scale(2.6) rotate(-14deg);opacity:0;filter:brightness(3)}45%{transform:scale(.9) rotate(2deg);opacity:1;filter:brightness(1.6)}72%{transform:scale(1.06) rotate(-1deg)}100%{transform:none;filter:none}}
+@keyframes rBadgeFlash{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.5)}}
+@keyframes rChar{0%{opacity:0;transform:translateY(50%) scale(.4)}100%{opacity:1;transform:none}}
+@keyframes rShine{to{background-position:160% 0}}
+@keyframes rSlideIn{0%{opacity:0;transform:translateX(-60px)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.r1080 *,#result .again{animation-duration:.01s!important;animation-delay:0s!important}}
 body.result .ptag{display:none}
 [hidden]{display:none!important}</style>

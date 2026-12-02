@@ -16,6 +16,7 @@ import {makeLoader} from './world.js';
 import {makeWorldEnv} from './environment.js';
 import {dishes} from './dish-preview.js';
 import {makeBurntSmoke, SMOKE} from './burnt-smoke.js';
+import {makeCelebration} from './celebrate.js';
 
 const query = new URLSearchParams(location.search);
 const dishKey = Object.hasOwn(dishes, query.get('dish')) ? query.get('dish') : 'pork';
@@ -64,9 +65,9 @@ const DRUM = {
 const BURST = {
   life: .85,                    // 빛이 퍼졌다 사라지는 시간(초)
   size: 2.6,                    // 최대 크기(접시 지름 배수)
-  strength: .55,                // 밝기
-  sparks: 46,                   // 튀어나오는 반짝이 수
-  flash: .4,                     // 접시에서 터지는 순간 조명 세기
+  strength: .65,                // 밝기
+  sparks: 80,                   // 튀어나오는 반짝이 수
+  flash: .5,                     // 접시에서 터지는 순간 조명 세기
 };
 // ── 덮개(클로슈) 실시간 재질: 탑뷰 구운 모습(위에서 떨어지는 하이라이트 + 어두운 테두리)에 맞춘 매끈한 금속 ──
 const CLOCHE = {
@@ -145,7 +146,7 @@ function showResult() {
       : `<img src="ui/figma/rank_badge_frame.svg" alt=""><b>${rank.replace(/[^A-Z]/g, '')}</b>`;
     return `<div class="side"><div class="r1080">
       <div class="score"><img class="bg" src="ui/figma/score_tag.svg" alt=""><p class="lg">${who || 'Score'}<b>${sc.toLocaleString()}</b></p><img class="note" src="ui/figma/score_note.svg" alt=""></div>
-      <div class="banner"><img class="bg" src="ui/figma/result_banner.svg" alt=""><img class="note" src="ui/figma/result_banner_note.svg" alt=""><p class="bhs">${COOK_LINE[cook](name)}</p></div>
+      <div class="banner"><img class="bg" src="ui/figma/result_banner.svg" alt=""><img class="note" src="ui/figma/result_banner_note.svg" alt=""><p class="bhs">${[...COOK_LINE[cook](name)].map((ch, i) => `<span style="animation-delay:${(.5 + i * .035).toFixed(3)}s">${ch}</span>`).join('')}</p></div>
       <div class="badge" role="img" aria-label="등급 ${rank}">${badge}</div></div></div>`;
   };
   box.innerHTML = DUO ? side(cookKey, '', '1P') + side(cook2Key, '2', '2P') : side(cookKey, '', '')
@@ -498,6 +499,14 @@ async function run() {
   }
   resize(); addEventListener('resize', resize);
 
+  const celebration = makeCelebration(), CHEER = {good: 1, raw: .4, burnt: 0}, dishPt = new T.Vector3();
+  let celebrated = false;
+  function dishScreens() {   // 접시(빛 뿜는 점)의 화면 위치 — 2인은 반쪽씩
+    const r = renderer.domElement.getBoundingClientRect(), vw = DUO ? r.width / 2 : r.width;
+    dishPt.copy(burstC); dishPt.y += .04; dishPt.project(camera);
+    const sx = (dishPt.x * .5 + .5) * vw, sy = r.top + (-dishPt.y * .5 + .5) * r.height;
+    return sides.map((sd, i) => ({x: r.left + i * vw + sx, y: sy, area: [r.left + i * vw, r.left + (i + 1) * vw], power: CHEER[sd.cook] ?? 1}));
+  }
   let t = freezeAt ?? 0, playing = freezeAt === null;
   playBtn.addEventListener('click', () => { t = 0; playing = true; });
   let last = performance.now();
@@ -525,7 +534,9 @@ async function run() {
       renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
       sides.forEach((o, j) => { if (o.smoke) o.smoke.batch.visible = smokeOn[j]; });
     }
-    if (FROM_GAME && t >= TL.end - .2) showResult();
+    // 뚜껑이 열리는 그 순간: 화면 빛 터짐 + 컨페티, 게임에서 왔으면 등급 카드도 같이
+    if (t < TL.pop) celebrated = false;
+    else if (!celebrated) { celebrated = true; celebration.fire(dishScreens); if (FROM_GAME) showResult(); }
     if (!status.hidden) { status.hidden = true; document.documentElement.dataset.rendered = 'move'; }
   });
   // 디버그: 특정 시각으로 이동
