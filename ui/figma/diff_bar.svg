@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="400.873" height="60.6694" viewBox="0 0 400.873 60.6694" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 2085665969" filter="url(#filter0_d_0_4)">
+<g id="&#235;&#179;&#132;&#236;&#160;&#144;">
+<path d="M15.799 2.51502H391.654L379.074 52.9704H3.21907L15.799 2.51502Z" fill="white"/>
+<path d="M14.8165 1.25751L15.1301 6.11436e-09H13.8341L13.5205 1.25751H14.8165ZM393.264 1.25751H394.56L394.873 6.11436e-09H393.577L393.264 1.25751ZM380.057 54.2279L379.743 55.4854H381.039L381.353 54.2279H380.057ZM1.60954 54.2279H0.313532L9.76212e-09 55.4854H1.29601L1.60954 54.2279ZM14.8165 1.25751L14.503 2.51502H392.95L393.264 1.25751L393.577 6.11436e-09H15.1301L14.8165 1.25751ZM393.264 1.25751H391.968L378.761 54.2279H380.057H381.353L394.56 1.25751H393.264ZM380.057 54.2279L380.37 52.9704H1.92307L1.60954 54.2279L1.29601 55.4854H379.743L380.057 54.2279ZM1.60954 54.2279H2.90554L16.1125 1.25751H14.8165H13.5205L0.313532 54.2279H1.60954Z" fill="#1C2152" fill-opacity="0.78"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_4" x="0" y="0" width="400.873" height="60.6694" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="6" dy="5.18402"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_4"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_4" result="shape"/>
+</filter>
+</defs>
+</svg>

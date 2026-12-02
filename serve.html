@@ -1,0 +1,44 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><script>/* 새로고침하면 항상 첫 화면(메뉴 고르기)부터 */if(performance.getEntriesByType("navigation")[0]?.type==="reload")location.replace("index.html")</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recipe Beat · 서빙 시점샷</title>
+<style>html,body{height:100%;margin:0;background:#273237;font:15px system-ui;color:white}canvas{width:100%;height:100%;display:block}
+nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px;background:#222a2deb;border:1px solid #ffffff49;border-radius:12px;max-width:calc(100vw - 30px)}
+nav a,nav button{all:unset;cursor:pointer;white-space:nowrap;color:#fff;padding:8px 12px;border-radius:8px;font-size:14px}nav [aria-current]{background:#fff4dc;color:#352b26}nav .row{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}nav .row+.row{border-top:1px solid #ffffff30;padding-top:3px;align-self:stretch}nav hr{border:0;border-left:1px solid #ffffff40;margin:4px 2px}
+output{position:fixed;top:12px;left:12px;background:#252b2d;padding:10px;border-radius:6px}
+@font-face{font-family:Jua;src:url('vendor/Jua-Regular.ttf') format('truetype');font-display:swap}
+/* 2인 분할: 가운데 이음선 + 각 화면 위 1P·2P 배지 */
+.split,.ptag{display:none}body.duo .split{display:block;position:fixed;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#24263dd9;pointer-events:none}
+body.duo .ptag{display:block;position:fixed;top:16px;padding:4px 16px 6px;border-radius:99px;border:3px solid #24263d;font:24px Jua,system-ui,sans-serif;color:#fff;box-shadow:0 4px 0 #24263d;pointer-events:none}
+.ptag.p1{left:18px;background:#ff1166}.ptag.p2{left:calc(50% + 18px);background:#2f8cff}
+/* 결과: Figma 'recipebeat › 플레이화면(결과)' — 1920×1080 판을 화면(2인은 반쪽)에 맞춰 줄인다 */
+@font-face{font-family:'Black Han Sans';src:url('vendor/BlackHanSans-Regular.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Luckiest Guy';src:url('vendor/luckiest-guy-latin-400-normal.woff2') format('woff2');font-display:block}
+#result{position:fixed;inset:0;cursor:pointer}
+#result .side{position:absolute;top:0;bottom:0;left:0;right:0;overflow:hidden}
+body.duo #result .side{right:50%}body.duo #result .side+.side{left:50%;right:0}
+.r1080{position:absolute;left:50%;top:0;width:1920px;height:1080px;margin-left:-960px;transform-origin:50% 0;transform:scale(var(--k,1))}
+.r1080>*{position:absolute}
+.r1080 .bhs{font-family:'Black Han Sans',sans-serif;font-weight:400;line-height:normal;white-space:nowrap;margin:0}
+.r1080 .lg{font-family:'Luckiest Guy',sans-serif;font-weight:400;line-height:normal;white-space:nowrap;margin:0}
+.r1080 .score{left:64px;top:50px;height:78px;min-width:206px;animation:rFade .35s both}
+.r1080 .score .bg{position:absolute;left:0;top:0;width:calc(100% + 6px);height:86px;display:block}
+.r1080 .score .note{position:absolute;left:7.99px;top:0;width:55.01px;height:50.5px}
+.r1080 .score p{position:relative;padding:24px 58px 0 48px;font-size:38.016px;letter-spacing:.6912px;color:#1c2152}
+.r1080 .score b{font-weight:400;margin-left:14px}
+.r1080 .banner{left:503px;top:261px;width:1194.5px;height:199px;animation:rWipe .5s 1.35s cubic-bezier(.3,1,.4,1) both}
+.r1080 .banner .bg{position:absolute;left:0;top:0;width:101.28%;height:110.26%;display:block}
+.r1080 .banner .note{position:absolute;left:20.38px;top:0;width:140.35px;height:128.85px}
+.r1080 .banner p{position:absolute;left:176px;top:64px;font-size:71px;color:#1c2152}
+.r1080 .badge{left:223px;top:154px;width:433.203px;height:416.053px;animation:rBadge 1.9s both}
+.r1080 .badge img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.r1080 .badge b{position:absolute;left:77px;top:92px;width:276px;text-align:center;font:400 236px/1 'Luckiest Guy',sans-serif;color:#fed103;transform:skewX(-12deg);
+  -webkit-text-stroke:10px #030405;paint-order:stroke fill;text-shadow:12px 10px 0 #030405}
+#result .again{position:absolute;font-family:'Black Han Sans',sans-serif;white-space:nowrap;left:0;right:0;bottom:3vh;margin:0;text-align:center;font-size:clamp(18px,2.6vh,30px);color:#fff;-webkit-text-stroke:6px #1c2152;paint-order:stroke fill;animation:rFade .4s 2.2s both}
+#result .again kbd{font:400 .85em 'Luckiest Guy',sans-serif;-webkit-text-stroke:0;background:#1c2152;color:#fff;border-radius:99px;padding:.2em .6em 0;margin-right:.4em;vertical-align:.1em}
+@keyframes rFade{from{opacity:0}}
+@keyframes rWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 -2% -12% 0)}}
+@keyframes rBadge{0%{transform:translateX(520px) scale(.2) rotate(-12deg);opacity:0}16%{transform:translateX(520px) scale(1.14);opacity:1}24%{transform:translateX(520px) scale(1)}
+  60%{transform:translateX(520px) scale(1)}84%{transform:translateX(-10px) scale(1)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.r1080 *,#result .again{animation-duration:.01s!important;animation-delay:0s!important}}
+body.result .ptag{display:none}
+[hidden]{display:none!important}</style>
+<script type="importmap">{"imports":{"three":"./vendor3/three.module.js","three/addons/":"./vendor3/addons/","postprocessing":"./vendor3/postprocessing.js","three.quarks":"./vendor3/three.quarks.js","quarks.core":"./vendor3/quarks.core.js"}}</script>
+<canvas aria-label="서빙 시점샷"></canvas><nav aria-label="시점 설정"></nav><output>공간을 불러오는 중…</output><div class="split"></div><p class="ptag p1">1P</p><p class="ptag p2">2P</p><div id="result" hidden></div><script type="module" src="./render/pov.js"></script></html>

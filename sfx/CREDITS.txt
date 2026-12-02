@@ -1,0 +1,24 @@
+효과음 출처 (모두 CC0, 퍼블릭 도메인 — 자유 사용, 표기 의무 없음)
+
+Kenney (kenney.nl) · OpenGameArt CC0
+- 50 RPG Sound Effects: chop, slice1(knifeSlice), slice2(knifeSlice2), swish(cloth1), step1/step2(footstep00/02)
+- Voiceover Pack (Female): count3/count2/count1(3/2/1), go
+- Interface Sounds: pluck1/pluck2(pluck_001/002), combo(confirmation_002), miss(error_004), land(drop_002)
+
+OpenGameArt CC0
+- Little Grunts: grunt1~grunt6 (한 파일을 기합 소리 6개로 잘라 씀)
+- Ribbit Frog Sounds: ribbit1/ribbit2(ribbit_02/03)
+- Frog Croaks: croak1/croak2(croak_02/04)
+- Cheers: cheer(cheers_1)
+- Pond Pals SFX Pack: jump(sfx_player_jump), flap(sfx_player_flap), peep(sfx_player_pickup_egg), bump(sfx_player_bump)
+
+
+원본은 github.com/zuujis-cc0 의 OpenGameArt CC0 미러에서 받아 mp3(모노 96kbps)로 변환하고 앞쪽 무음을 잘라 냈습니다.
+
+추가(타격음 레이어)
+- Kenney Digital SFX: pep(pepSound1), sparkle(highUp 앞부분)
+- Kenney Casino Audio: swipe(card-slide-1 앞부분), crunch(chips-collide-1), clack(chips-stack-1)
+- Slime Jump Effect: squish(slime_jump)
+
+카운트다운 목소리
+- vo_three / vo_two / vo_one / vo_go 및 vo_combo, vo_fever 등: '손맛을 잇다' 프로젝트에서 쓰던 음성(ElevenLabs 'Cherry Twinkle')을 그대로 가져옴
