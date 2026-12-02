@@ -1,0 +1,92 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Safari 진단</title>
+<style>html,body{margin:0;height:100%;background:#e8e2d4;font:14px system-ui,sans-serif;color:#222}
+#wrap{position:fixed;inset:0 0 120px 0}canvas{display:block;width:100%;height:100%}
+.grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);pointer-events:none}
+.grid div{border:1px solid #0003;padding:4px 6px;font-weight:700}.grid b{background:#fffc;padding:1px 6px;border-radius:4px}
+#info{position:fixed;left:0;right:0;bottom:0;height:120px;overflow:auto;padding:6px 10px;box-sizing:border-box;background:#222;color:#fff;font:12px ui-monospace,monospace;white-space:pre-wrap}</style>
+<script type="importmap">{"imports":{"three":"./vendor3/three.module.js","three/addons/":"./vendor3/addons/"}}</script></head>
+<body><div id="wrap"><canvas id="c"></canvas><div class="grid" id="grid"></div></div><pre id="info">불러오는 중…</pre>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const info = document.getElementById('info'), log = s => { info.textContent += '\n' + s; };
+addEventListener('error', e => log('ERROR ' + e.message));
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
+info.textContent = `UA: ${navigator.userAgent}\nGL: ${gl.getParameter(gl.VERSION)} | ${dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)} | maxTex ${gl.getParameter(gl.MAX_TEXTURE_SIZE)} | float RT ${!!gl.getExtension('EXT_color_buffer_float')} | DPR ${devicePixelRatio}`;
+
+// 메뉴 화면과 같은 반사 환경(천장 소프트박스 스튜디오)
+function studio() {
+  const env = new THREE.Scene();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({side: THREE.BackSide, vertexColors: true}));
+  const g = box.geometry, n = g.attributes.normal, col = [], W = .42;
+  for (let i = 0; i < n.count; i++) { const y = n.getY(i); col.push(...(y > .5 ? [.04, .035, .03] : y < -.5 ? [W * 1.3, W * 1.2, W * 1.05] : [W, W * .9, W * .76])); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); box.scale.set(16, 8, 16); box.position.y = 3; env.add(box);
+  const panel = (w, h, c, k, p, rx = Math.PI / 2, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide})); m.position.set(...p); m.rotation.set(rx, ry, 0); env.add(m); };
+  for (const x of [-1.35, 0, 1.35]) for (const z of [-.95, .95]) panel(.8, .5, 0xfff6e8, 4, [x, 6.9, z]);
+  panel(7, 4, 0xdff2ff, 3, [-7.9, 3, 0], 0, Math.PI / 2); panel(6, 3, 0xffd9a8, 1.8, [7.9, 2.5, 0], 0, -Math.PI / 2);
+  const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(env, .015).texture; pm.dispose(); return t;
+}
+const envTex = studio();
+const load = async name => { const l = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); try { return await l.loadAsync(name + '.json'); } catch { return await l.loadAsync(name + '.glb'); } };
+
+function makeScene(model, env) {
+  const s = new THREE.Scene(); s.background = new THREE.Color(0xe8e2d4); s.environment = env ? envTex : null; s.environmentIntensity = .7;
+  s.add(new THREE.HemisphereLight(0xfdf3e3, 0x9c8a70, .3));
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.4); sun.position.set(4, 8, 5); sun.castShadow = true; sun.shadow.mapSize.setScalar(2048);
+  Object.assign(sun.shadow.camera, {left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 1, far: 24}); sun.shadow.bias = -.0003; sun.shadow.normalBias = .02; s.add(sun);
+  const key = new THREE.DirectionalLight(0xffffff, .7); key.position.set(1.5, 10, 4); s.add(key);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshStandardMaterial({color: 0xd9e27a, roughness: .9})); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
+  s.add(model); return s;
+}
+function fit(obj, h) { const b = new THREE.Box3().setFromObject(obj), sz = b.getSize(new THREE.Vector3()), k = h / Math.max(sz.x, sz.y, sz.z); obj.scale.setScalar(k); const b2 = new THREE.Box3().setFromObject(obj), c = b2.getCenter(new THREE.Vector3()); obj.position.x -= c.x; obj.position.z -= c.z; obj.position.y -= b2.min.y; }
+
+// 악어: 메뉴 화면과 같은 재질에서 하나씩 끈다
+function crocMat(src, o) {
+  const m = o.std ? new THREE.MeshStandardMaterial() : new THREE.MeshPhysicalMaterial();
+  for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap', 'emissiveMap', 'side']) if (src[k] && !(o.nomap && k === 'map') && !(o.nonormal && k === 'normalMap')) m[k] = src[k];
+  if (src.normalScale && m.normalMap) m.normalScale.copy(src.normalScale).multiplyScalar(1.15);
+  m.color.copy(src.color); m.emissive.copy(src.emissive); m.metalness = 0; m.roughness = .5; m.envMapIntensity = 1.35;
+  if (!o.std) { if (!o.nocoat) { m.clearcoat = .55; m.clearcoatRoughness = .18; } if (!o.nosheen) { m.sheen = .35; m.sheenRoughness = .5; m.sheenColor = new THREE.Color(0xcfe8ff); } }
+  return m;
+}
+// 요리: 메뉴 화면의 색 보정 셰이더
+function foodShader(m) {
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    { vec3 c = pow(max(diffuseColor.rgb, 0.), vec3(.9)) * 1.22; float l = dot(c, vec3(.2126, .7152, .0722)); diffuseColor.rgb = max(mix(vec3(l), c, 1.15), 0.); }`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .05;`); };
+  m.customProgramCacheKey = () => 'food'; m.needsUpdate = true;
+}
+const cells = [];
+const [croc, fish] = await Promise.all([load('models/croc_menu'), load('models/gen/Grilled_Mackerel_Good')]);
+log('모델 불러옴');
+const CROC = [['1 악어 그대로', {}, true], ['2 sheen 끔', {nosheen: true}, true], ['3 코팅 끔', {nocoat: true}, true], ['4 Standard 재질', {std: true}, true], ['5 반사환경 끔', {}, false]];
+for (const [label, o, env] of CROC) {
+  const g = croc.scene.clone(true); g.traverse(m => { if (m.isMesh) { m.material = crocMat(m.material, o); m.castShadow = m.receiveShadow = true; } });
+  fit(g, 1.2); cells.push({label, scene: makeScene(g, env)});
+}
+const FISH = [['6 고등어 그대로(보정 셰이더)', 'shader', true], ['7 보정 셰이더 끔', '', true], ['8 텍스처 끔', 'nomap', true], ['9 노멀맵 끔', 'nonormal', true], ['10 반사환경 끔', 'shader', false]];
+for (const [label, o, env] of FISH) {
+  const g = fish.scene.clone(true);
+  g.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const mat = m.material.clone();
+    if (o === 'shader') foodShader(mat); if (o === 'nomap') mat.map = null; if (o === 'nonormal') mat.normalMap = null; mat.needsUpdate = true; m.material = mat; });
+  fit(g, 1.0); cells.push({label, scene: makeScene(g, env)});
+}
+document.getElementById('grid').innerHTML = cells.map(c => `<div><b>${c.label}</b></div>`).join('');
+const cam = new THREE.PerspectiveCamera(30, 1, .05, 50);
+function frame() {
+  const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false);
+  const cw = w / 5, ch = h / 2; cam.aspect = cw / ch; cam.updateProjectionMatrix();
+  renderer.setScissorTest(true);
+  cells.forEach((c, i) => {
+    const x = (i % 5) * cw, y = h - (Math.floor(i / 5) + 1) * ch;
+    renderer.setViewport(x, y, cw, ch); renderer.setScissor(x, y, cw, ch);
+    cam.position.set(0, 2.2, 3.2); cam.lookAt(0, .45, 0); renderer.render(c.scene, cam);
+  });
+}
+frame(); addEventListener('resize', frame); log('그림 완료 — 이 화면 전체를 스크린샷으로 보내 주세요');
+</script></body></html>
