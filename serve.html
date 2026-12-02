@@ -16,6 +16,8 @@ body.duo .ptag{display:block;position:fixed;top:16px;padding:4px 16px 6px;border
 body.duo #result .side{right:50%}body.duo #result .side+.side{left:50%;right:0}
 .r1080{position:absolute;left:50%;top:0;width:1920px;height:1080px;margin-left:-960px;transform-origin:50% 0;transform:scale(var(--k,1))}
 .r1080>*{position:absolute}
+/* S 카드+띠지를 한 덩어리로 화면 가운데에 맞추고 조금 줄인다 (덩어리 가로 337~1713, 가운데 1025) */
+.r1080 .hero{left:0;top:0;width:1920px;height:1080px;transform-origin:1025px 420px;transform:translateX(-65px) scale(.8);pointer-events:none}.r1080 .hero>*{position:absolute}
 .r1080 .bhs{font-family:'Black Han Sans',sans-serif;font-weight:400;line-height:normal;white-space:nowrap;margin:0}
 .r1080 .lg{font-family:'Luckiest Guy',sans-serif;font-weight:400;line-height:normal;white-space:nowrap;margin:0}
 .r1080 .score{left:64px;top:50px;height:78px;min-width:206px;animation:rSlideIn .45s .9s cubic-bezier(.2,1.4,.4,1) both}

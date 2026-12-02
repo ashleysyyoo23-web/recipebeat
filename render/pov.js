@@ -146,8 +146,8 @@ function showResult() {
       : `<img src="ui/figma/rank_badge_frame.svg" alt=""><b>${rank.replace(/[^A-Z]/g, '')}</b>`;
     return `<div class="side"><div class="r1080">
       <div class="score"><img class="bg" src="ui/figma/score_tag.svg" alt=""><p class="lg">${who || 'Score'}<b>${sc.toLocaleString()}</b></p><img class="note" src="ui/figma/score_note.svg" alt=""></div>
-      <div class="banner"><img class="bg" src="ui/figma/result_banner.svg" alt=""><img class="note" src="ui/figma/result_banner_note.svg" alt=""><p class="bhs">${[...COOK_LINE[cook](name)].map((ch, i) => `<span style="animation-delay:${(.5 + i * .035).toFixed(3)}s">${ch}</span>`).join('')}</p></div>
-      <div class="badge" role="img" aria-label="등급 ${rank}">${badge}</div></div></div>`;
+      <div class="hero"><div class="banner"><img class="bg" src="ui/figma/result_banner.svg" alt=""><img class="note" src="ui/figma/result_banner_note.svg" alt=""><p class="bhs">${[...COOK_LINE[cook](name)].map((ch, i) => `<span style="animation-delay:${(.5 + i * .035).toFixed(3)}s">${ch}</span>`).join('')}</p></div>
+      <div class="badge" role="img" aria-label="등급 ${rank}">${badge}</div></div></div></div>`;
   };
   box.innerHTML = DUO ? side(cookKey, '', '1P') + side(cook2Key, '2', '2P') : side(cookKey, '', '')
   box.innerHTML += '<p class="again bhs"><kbd>Enter</kbd>처음으로</p>';
@@ -178,9 +178,9 @@ async function run() {
   scene.environmentIntensity = .4;
 
   const loader = makeLoader();
-  const loadFood = g => (g ? loader.loadAsync('./models/' + g + '.json') : Promise.reject()).catch(() => loader.loadAsync('./models/' + dishes[dishKey][1] + '.glb'));
+  const loadFood = g => (g ? loader.loadAsync('./models/' + g + '.glb') : Promise.reject()).catch(() => loader.loadAsync('./models/' + dishes[dishKey][1] + '.glb'));
   const [gltf, {scene: food}, wallTex, food2] = await Promise.all([
-    loader.loadAsync('./models/Result_Table.json'),
+    loader.loadAsync('./models/Result_Table.glb'),
     loadFood(genModel),
     new T.TextureLoader().loadAsync('./backdrops/eye_level_wall.webp'),
     DUO ? loadFood(genModel2).then(g => g.scene) : null
