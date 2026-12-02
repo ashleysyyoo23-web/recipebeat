@@ -156,7 +156,7 @@ function showResult() {
     for (const el of box.querySelectorAll('.side')) {
       el.style.setProperty('--k', Math.min(el.clientWidth / 1920, el.clientHeight / 1080));
       const p = el.querySelector('.banner p'); p.style.fontSize = '';
-      const w = p.offsetWidth; if (w > 960) p.style.fontSize = 71 * 960 / w + 'px';   // 긴 문장은 배너 안에 들어가게 줄인다
+      const w = p.offsetWidth; if (w > 700) p.style.fontSize = 51.546 * 700 / w + 'px';   // 긴 문장은 배너 안에 들어가게 줄인다
     }
   };
   addEventListener('resize', fit); document.fonts.ready.then(fit); fit();
