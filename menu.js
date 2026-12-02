@@ -92,7 +92,7 @@ async function main() {
   stage.appendChild(canvas);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;   // 톤은 후처리에서
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !DEBUG.has('noshadow'); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const worldLoad = loader.loadAsync('Menu_Select_PBR.json');
@@ -355,7 +355,7 @@ async function main() {
   // ── 냉장고 불: 악어가 냉장고 앞에 서면 '똑, 똑' 두 번에 맞춰 두 단계로 켜지고, 떠나면 천천히 꺼진다 ──
   const FRIDGE = {reachX: .62, nearZ: -.95, light: 3.2, knockGap: .17};
   const fridgeLamp = new THREE.PointLight(0xe4f6ff, 0, 2.2, 1.6);   // 항상 장면에 둬야 켜고 끌 때 셰이더가 다시 안 만들어진다
-  fridgeLamp.position.copy(fridge.inside); scene.add(fridgeLamp);
+  fridgeLamp.position.copy(fridge.inside); if (!DEBUG.has('nopoint')) scene.add(fridgeLamp);
   const fridgeState = {on: false, since: -1, value: 0};
   let audio = null;
   const ensureAudio = () => { audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume().catch(() => {}); };
@@ -467,7 +467,7 @@ async function main() {
     new THREE.MeshBasicMaterial({map: ringTex, transparent: true, opacity: 0, depthWrite: false, color: new THREE.Color(1.7, 1.7, 1.7)}));
   halo.rotation.x = -Math.PI / 2; halo.renderOrder = 5; halo.visible = false; scene.add(halo);
   // 고른 요리 위에서 비추는 흰 빛(항상 장면에 둬서 켜고 끌 때 셰이더가 다시 안 만들어지게)
-  const pickLamp = new THREE.PointLight(0xffffff, 0, PICK.lightReach, 1.2); scene.add(pickLamp);
+  const pickLamp = new THREE.PointLight(0xffffff, 0, PICK.lightReach, 1.2); if (!DEBUG.has('nopoint')) scene.add(pickLamp);
   // 바닥에 번지는 흰 빛(가운데 밝고 가장자리로 부드럽게 사라지는 원)
   const spill = new THREE.Mesh(new THREE.PlaneGeometry(PICK.spill, PICK.spill), new THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false,
     color: new THREE.Color(1.15, 1.15, 1.12), map: (() => {
@@ -742,8 +742,8 @@ async function main() {
     move(dt); react(dt, time); fridgeUpdate(dt, time); themeUpdate(dt);
     if (moved) renderer.shadowMap.needsUpdate = true;
     waterTime.value = time;
-    renderMirror(camera);
-    composer.render(dt);
+    if (!DEBUG.has('nomirror')) renderMirror(camera);
+    if (DEBUG.has('nopost')) { renderer.toneMapping = THREE.NeutralToneMapping; renderer.render(scene, camera); } else composer.render(dt);   // 진단용(?debug=…)
   });
   window.kitchenMenu = {fridgeState, fridgeLamp, knock: () => { ensureAudio(); knock(0); knock(FRIDGE.knockGap); }, THREE, renderer, scene, camera, composer, bloom, sun, player, menus, pads, held, get selected() { return selected; }, enter};
 }

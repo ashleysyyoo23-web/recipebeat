@@ -1,0 +1,12 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Safari 진단 2</title>
+<style>html,body{margin:0;height:100%;background:#333;font:14px system-ui,sans-serif}
+.g{position:fixed;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:4px;padding:4px;box-sizing:border-box}
+.c{position:relative;background:#555;overflow:hidden}.c iframe{width:100%;height:100%;border:0;display:block}
+.c b{position:absolute;left:6px;top:6px;z-index:2;background:#fff;color:#000;padding:2px 8px;border-radius:4px}</style></head>
+<body><div class="g" id="g"></div>
+<script>
+// 메뉴 화면(저화질)을 설정 하나씩 끈 채로 6개 띄운다 — 어느 칸만 정상인지 보면 원인이 나온다
+const V=[['A 그대로',''],['B 화면 후처리 끔','nopost'],['C 그림자 끔','noshadow'],['D 인덕션 거울 끔','nomirror'],['E 점 조명 끔','nopoint'],['F 모델 합치기 끔','nomerge']];
+const g=document.getElementById('g');
+V.forEach(([t,d],i)=>setTimeout(()=>{const c=document.createElement('div');c.className='c';c.innerHTML=`<b>${t}</b><iframe src="index.html?q=low&ui=0&debug=${d}"></iframe>`;g.appendChild(c)},i*1500));
+</script></body></html>
