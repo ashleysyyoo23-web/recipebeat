@@ -51,19 +51,20 @@ body.duo .r1080 .badge b{left:43.3px;top:52px;width:157.4px;font-size:134.6px;-w
 @keyframes rWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 -2% -12% 0)}}
 @keyframes rBadge{0%{transform:scale(2.6) rotate(-14deg);opacity:0;filter:brightness(3)}45%{transform:scale(.9) rotate(2deg);opacity:1;filter:brightness(1.6)}72%{transform:scale(1.06) rotate(-1deg)}100%{transform:none;filter:none}}
 /* 등급 색에 맞춘 카드 반짝임 */
-.g-a .badge::after{background:radial-gradient(closest-side,rgba(255,235,242,.95),rgba(254,28,107,.5) 45%,transparent 70%)}
-.g-b .badge::after{background:radial-gradient(closest-side,rgba(230,255,255,.95),rgba(0,206,253,.5) 45%,transparent 70%)}
-.g-c .badge::after{background:radial-gradient(closest-side,rgba(240,232,255,.95),rgba(148,99,237,.5) 45%,transparent 70%)}
+.g-a .badge::after{background:radial-gradient(closest-side,rgba(255,250,220,.95),rgba(255,220,120,.5) 45%,transparent 70%)}
+.g-b .badge::after{background:radial-gradient(closest-side,rgba(230,255,247,.95),rgba(69,235,196,.5) 45%,transparent 70%)}
+.g-c .badge::after{background:radial-gradient(closest-side,rgba(232,242,255,.95),rgba(89,161,255,.5) 45%,transparent 70%)}
 @keyframes rBadgeFlash{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.5)}}
 @keyframes rChar{0%{opacity:0;transform:translateY(50%) scale(.4)}100%{opacity:1;transform:none}}
 @keyframes rShine{to{background-position:160% 0}}
 @keyframes rSlideIn{0%{opacity:0;transform:translateX(-60px)}100%{opacity:1;transform:none}}
 /* ── 결과 화면 v2: 기록 카드 · 셰프 반응 · 버튼 (실제 리듬·요리 게임 결과 화면 구성 참고) ── */
 :root{--navy:#1c2152;--ink:#030405;--gc:#fde815;--gt:#1c2152}
-.g-a{--gc:#fe1c6b;--gt:#fff}.g-b{--gc:#00e3fc;--gt:#1c2152}.g-c{--gc:#9463ed;--gt:#fff}
+/* 등급 색: 노랑(S·A) · 민트(B) · 파랑(C) */
+.g-a{--gc:#fde815;--gt:#1c2152}.g-b{--gc:#45ebc4;--gt:#1c2152}.g-c{--gc:#59a1ff;--gt:#fff}
 /* 띠지 글자: 진한 띠지(A·C)는 흰 글자 + 남색 그림자로 또렷하게 */
 .r1080 .banner p{color:var(--gt)}
-.g-a .r1080 .banner p,.g-c .r1080 .banner p{text-shadow:0 4px 0 rgba(28,33,82,.55)}
+.g-c .r1080 .banner p{text-shadow:0 4px 0 rgba(28,33,82,.55)}
 /* 배경을 살짝 눌러 UI를 띄운다(가장자리 어둡게) */
 #result .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 65% at 50% 62%,transparent 40%,rgba(14,16,46,.5) 100%),linear-gradient(rgba(14,16,46,.28),transparent 32%);animation:rFade .6s both}
 /* 1인: 등급 묶음을 차분한 벽 쪽으로 올려 요리와 겹치지 않게 */
@@ -130,6 +131,23 @@ body.duo #result .cta{bottom:1.8vh}
 #result .cta button:focus-visible{outline:4px solid #fde815;outline-offset:4px}
 #result .cta kbd{font-size:.8em;padding:.25em .65em .05em;border-radius:999px;background:#fde815;color:var(--navy)}
 #result .cta .retry kbd{background:#fff}
+#result .cta kbd{font-family:'Luckiest Guy',sans-serif;font-weight:400}
+.r1080 .sc span,.r1080 .combo span,.r1080 .combo small{color:#697f9c}
+/* ── 1인 결과: Figma '이걸로' 프레임 (셰프 빼고, 등급을 왼쪽 위로, 요리를 왼쪽으로, 기록 카드 크게) ── */
+body:not(.duo) .r1080 .chef{display:none}
+body:not(.duo) .r1080 .badge{left:151.4px;top:116px;width:292.8px;height:282px}
+body:not(.duo) .r1080 .banner{left:340.6px;top:188.3px;width:807.4px;height:134.5px}
+body:not(.duo) .r1080 .banner::after{height:134.5px;clip-path:polygon(39px 0,807.4px 0,768.1px 134.5px,0 134.5px)}
+body:not(.duo) .r1080 .banner .note{left:13.8px;width:94.9px;height:87.1px}
+body:not(.duo) .r1080 .banner p{left:119px;top:43.3px;font-size:48px}
+body:not(.duo) .r1080 .stats{left:1293.8px;top:378px;scale:1.0658;transform-origin:0 0}
+body:not(.duo) .r1080 .stats .sc span{translate:10px 13.7px}
+body:not(.duo) .r1080 .stats .sc b{translate:7.3px 18.6px}
+body:not(.duo) .r1080 .stats .acc{translate:0 9.4px}
+body:not(.duo) .r1080 .stats .judge{translate:-11.3px 9.4px}
+body:not(.duo) .r1080 .stats .combo span{translate:-28.3px 0}
+body:not(.duo) .r1080 .stats .combo b,body:not(.duo) .r1080 .stats .combo small{translate:-36.1px 0}
+/* 요리를 왼쪽으로 옮기는 구도는 render/pov.js 카메라에서 */
 @keyframes rFromR{from{opacity:0;transform:translateX(80px)}}
 @keyframes rFromB{from{opacity:0;transform:translateY(60px)}}
 @keyframes rPop{from{opacity:0;transform:scale(.3)}}

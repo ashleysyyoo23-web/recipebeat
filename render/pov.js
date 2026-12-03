@@ -175,7 +175,9 @@ function countUp(el, to, delay, dur, fmt) {
   const tick = now => { const k = Math.min(1, Math.max(0, (now - t0) / (dur * 1000))), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }
+let resultAt = 0;   // 결과 화면이 뜬 시각(1인: 이때부터 카메라 구도를 옮긴다)
 function showResult() {
+  resultAt = performance.now();
   if (resultShown) return; resultShown = true;
   const box = document.getElementById('result');
   const name = dishes[dishKey][0];
@@ -547,7 +549,10 @@ async function run() {
       camera.position.add(off); target.add(off);
     }
     camera.lookAt(target);
-    camera.updateProjectionMatrix();
+    // 1인 결과: Figma '이걸로' 구도 — 장면을 왼쪽으로 286.6px(1920 기준) 옮겨 오른쪽에 기록 카드 자리를 낸다
+    const rk = !DUO && resultAt ? smooth(Math.min(1, (performance.now() - resultAt) / 1000)) : 0;
+    if (rk > 0) camera.setViewOffset(1920, 1080, 286.6 * rk, 0, 1920, 1080);
+    else camera.clearViewOffset();
     // 구운 색 → 실시간: 카메라가 막 기울기 시작할 때(탑뷰에서 크게 벗어나기 전)에 넘긴다
     bakeMix.value = USE_BAKE ? 1 - smooth(range(p, .03, .3)) : 0;
     if (query.has('bake')) bakeMix.value = +query.get('bake');   // 디버그: 구운 색 비율 고정
