@@ -8,7 +8,7 @@
 //
 // 좌표(미터, GLB 기준): 방 x ±3.28, z ±2.74. 패드 윗면 y≈0.18, 바닥 윗면 y≈0.03
 //   Pad 7 뒤 왼쪽 → 된장찌개 · Pad 9 뒤 오른쪽 → 제육볶음 · Pad 1 앞 왼쪽 → 고등어구이
-// URL: ?ui=0 (도움말 숨김)  ?pitch=38 (아이레벨에서 올라간 각도)  ?dist=10.7  ?q=low (AO·블룸 끔)  ?debug=nocroc,nodish,nomerge
+// URL: ?ui=0 (도움말 숨김)  ?pitch=30 (아이레벨에서 올라간 각도)  ?dist=9.2  ?tz=-.1  ?q=low (AO·블룸 끔)  ?debug=nocroc,nodish,nomerge
 import * as THREE from 'three';
 import './hdr-clamp.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -17,6 +17,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer, RenderPass, NormalPass, EffectPass, SSAOEffect, BloomEffect, SMAAEffect, SMAAPreset, ToneMappingEffect, ToneMappingMode,
   VignetteEffect, HueSaturationEffect, BrightnessContrastEffect, BlendFunction, KernelSize } from 'postprocessing';
 import { applyMenuShaders } from './menu-shaders.mjs';
+import { buildOutdoor, OUTDOOR_LAYER } from './menu-outdoor.js';
 
 const query = new URLSearchParams(location.search);
 const DEBUG = new Set((query.get('debug') || '').split(','));
@@ -26,16 +27,16 @@ const tag = document.getElementById('tag'), fade = document.getElementById('fade
 
 // ── 고정 탑뷰 ─────────────────────────────────────────────────
 // 아이레벨(수평)에서 38° 올라간 곳에서 방 가운데를 내려다본다(앞쪽 +z에서)
-const VIEW = {target: [0, .6, -.35], pitch: query.has('pitch') ? +query.get('pitch') : 38, dist: +(query.get('dist') || 10.7), fov: 30};
+const VIEW = {target: [0, .6, +(query.get('tz') || -.1)], pitch: query.has('pitch') ? +query.get('pitch') : 30, dist: +(query.get('dist') || 9.2), fov: 30};
 // ── 요리 ↔ 패드 ───────────────────────────────────────────────
 const GEN_DIR = 'models/gen/';
 // theme: 요리별 테마송 파일 경로(이 폴더 기준). 넣으면 그 블록 앞에 섰을 때 흘러나오고, 떠나면 서서히 줄어든다
 const DISHES = {
-  stew: {title: '된장찌개', no: '03', level: 5, recipe: 'dj', file: 'Doenjang_Jjigae', pad: 'Pad 7', span: .48, look: {gain: 1.12, saturation: 1.4}, roughness: .35, theme: ''},
-  pork: {title: '제육볶음', no: '01', level: 3, recipe: 'jy', file: 'Jeyuk_Bokkeum', pad: 'Pad 9', span: .62, look: {}, roughness: .32, theme: ''},
-  fish: {title: '고등어구이', no: '02', level: 1, recipe: 'gd', file: 'Grilled_Mackerel', pad: 'Pad 1', span: .62, look: {gain: 1.22}, roughness: .5, theme: ''},
+  stew: {title: '된장찌개', no: '03', level: 3, preview: 'ui/figma/preview_stew.jpg', recipe: 'dj', file: 'Doenjang_Jjigae', pad: 'Pad 7', span: .48, look: {gain: 1.12, saturation: 1.4}, roughness: .35, theme: ''},
+  pork: {title: '제육볶음', no: '01', level: 2, preview: 'ui/figma/preview_pork.jpg', recipe: 'jy', file: 'Jeyuk_Bokkeum', pad: 'Pad 9', span: .62, look: {}, roughness: .32, theme: ''},
+  fish: {title: '고등어구이', no: '02', level: 1, preview: 'ui/figma/preview_fish.jpg', recipe: 'gd', file: 'Grilled_Mackerel', pad: 'Pad 1', span: .62, look: {gain: 1.22}, roughness: .5, theme: ''},
 };
-// no·level: 오른쪽 메뉴 카드의 MENU 번호와 난이도(불꽃 5개 중). preview: 카드 속 스테이지 그림
+// no·level: 오른쪽 메뉴 카드의 MENU 번호와 난이도(불꽃 3개 중: 1 Easy · 2 normal · 3 Hard). preview: 카드 속 스테이지 그림
 const PREVIEW = 'ui/figma/stage_preview.jpg';
 const THEME = {volume: .7, fadeIn: 1.2, fadeOut: .8};   // 초
 const DISH_YAW = .15;
@@ -43,7 +44,7 @@ const PAD_HALF = .34;
 const FOOD_LOOK_BASE = {gain: 1.15, gamma: .9, saturation: 1.15, glow: .05};
 // ── 악어 ──────────────────────────────────────────────────────
 const CROC_URL = 'models/croc_menu.json';
-const CROC = {height: 1.0, speed: 2.0, radius: .24, spawn: [0, 1.6], reach: .92};
+const CROC = {height: 1.0, speed: 2.6, radius: .24, spawn: [0, 1.6], reach: .92};
 const WALK = {minX: -2.37, maxX: 2.37, minZ: -1.6, maxZ: 2.62};   // 뒤쪽은 냉장고 문(z -1.68) 앞에서 주둥이가 안 박히게
 const FLOOR_Y = .05;   // 타일(볼록한 유약 타일) 윗면
 // ── 골랐을 때 연출 ─────────────────────────────────────────────
@@ -109,7 +110,7 @@ async function main() {
   world.updateMatrixWorld(true);
 
   // ── 재질: 받은 셰이더 값 그대로. 바닥 타일만 폭신한 무광 플라스틱(반사 거의 없음) ──
-  const FLOOR_MATS = /^Pistachio/, FLOOR_COLOR = new THREE.Color(.494, .584, .242);   // (선형) Pistachio 0·1 평균
+  const FLOOR_MATS = /^Pistachio/, FLOOR_COLOR = new THREE.Color('#a9b894');   // 차분한 세이지 그린(예전 형광 피스타치오 대신)
   world.traverse(o => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true;
@@ -119,6 +120,30 @@ async function main() {
       if (m.isMeshPhysicalMaterial) { m.clearcoat = 0; m.sheen = .25; m.sheenRoughness = .9; m.sheenColor?.copy(m.color); }
     }
   });
+
+  // 식탁보 깅엄도 같은 세이지 톤으로 차분하게
+  const CLOTH = {'Cotton | lime': '#a4b48a', 'Cotton | lightcheck': '#e3e6d3', 'Cotton | selvedge': '#93a37f'};
+  world.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (CLOTH[m.name]) m.color.set(CLOTH[m.name]); });
+
+  // ── 창밖: 바닥 확장 타일을 걷어내고(그 자리에 잔디밭) / 뒤 줄무늬 벽은 오른쪽으로 쭉 이어 붙인다 ──
+  const WINDOW_X = -3.3;
+  {
+    const gone = [], p = new THREE.Vector3();
+    world.traverse(o => { if (/^Floor_extension/.test(o.name) && p.setFromMatrixPosition(o.matrixWorld).x < WINDOW_X) gone.push(o); });
+    for (const o of gone) o.removeFromParent();
+    const byName = name => world.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name));
+    const inv = world.matrixWorld.clone().invert(), T = new THREE.Matrix4();
+    const copyAt = (src, dx) => {
+      const c = src.clone(); c.matrixAutoUpdate = false;
+      c.matrix.copy(src.matrixWorld).premultiply(T.makeTranslation(dx, 0, 0)).premultiply(inv);
+      world.add(c); return c;
+    };
+    const wall = byName('Rear wall'), stripe = byName('Wallpaper stripe.018');
+    const WALL_W = 6.56, STRIPE_STEP = .355, WALL_END = 16;
+    for (let k = 1; 3.28 + WALL_W * (k - 1) < WALL_END; k++) copyAt(wall, WALL_W * k - .002 * k);
+    for (let k = 1; 3.13 + STRIPE_STEP * k < WALL_END; k++) copyAt(stripe, STRIPE_STEP * k);
+    world.updateMatrixWorld(true);
+  }
 
   // ── 재질 다듬기: 인덕션·검은 유리는 거울처럼, 금속은 또렷한 반사, 유약·에나멜은 얇은 코팅, 나무는 결 ──
   const physical = new Map();
@@ -417,8 +442,11 @@ async function main() {
   }
   scene.add(shadeLight, shadeLight.target);
   shadeLight.castShadow = true; shadeLight.shadow.mapSize.setScalar(HIGH ? 4096 : 2048);
-  Object.assign(shadeLight.shadow.camera, {left: -5.5, right: 5.5, top: 5, bottom: -5, near: 1, far: 24});
+  Object.assign(shadeLight.shadow.camera, {left: -9, right: 9, top: 8, bottom: -8, near: 1, far: 30});   // 창밖 나무 그림자까지
   shadeLight.shadow.bias = -.0003; shadeLight.shadow.normalBias = .02; shadeLight.shadow.radius = 2.5; shadeLight.shadow.intensity = SHADE.strength;
+
+  // ── 창밖 정원(잔디·나무·덤불·꽃) ──
+  const garden = DEBUG.has('nogarden') ? null : buildOutdoor(THREE, scene, {high: HIGH, wallX: WINDOW_X});
 
   // 위쪽 보조광(정면 하이라이트가 패드·접시에 한 점씩 맺히도록)
   const key = new THREE.DirectionalLight(0xffffff, .7); key.position.set(1.5, 10, 4); scene.add(key);
@@ -555,6 +583,7 @@ async function main() {
 
   // ── 카메라(고정) ─────────────────────────────────────────────
   const camera = new THREE.PerspectiveCamera(VIEW.fov, 16 / 9, .5, 40);
+  camera.layers.enable(OUTDOOR_LAYER);   // 창밖 잔디·잎은 레이어 1(인덕션 반사 거울엔 안 그린다)
   const pitch = THREE.MathUtils.degToRad(VIEW.pitch), target = new THREE.Vector3(...VIEW.target);
   camera.position.set(target.x, target.y + VIEW.dist * Math.sin(pitch), target.z + VIEW.dist * Math.cos(pitch));
   camera.lookAt(target);
@@ -605,7 +634,7 @@ async function main() {
   const fitUI = () => document.documentElement.style.setProperty('--k', Math.min(innerWidth / 1920, innerHeight / 1080));
   addEventListener('resize', fitUI); fitUI();
   const card = document.getElementById('card'), flames = document.getElementById('flames');
-  const FLAME_ON = ['flame_on', 'flame_on', 'flame_on_3', 'flame_on_4', 'flame_on_3'], FLAME_W = [40, 40, 41, 39, 41];
+  const FLAME_W = [40, 40, 41], LEVEL_WORD = ['Easy', 'normal', 'Hard'];   // Figma: 불꽃 3개(켜짐 flame_on · 꺼짐 flame_off_2) + 오른쪽 분홍 글자
   let shownKey = null;
   function showCard(m) {
     const key = m && !leaving ? m.key : shownKey && leaving ? shownKey : null;
@@ -616,8 +645,9 @@ async function main() {
     document.getElementById('cardNo').textContent = 'MENU ' + spec.no;
     document.getElementById('cardName').textContent = spec.title;
     document.getElementById('cardPreview').src = spec.preview || PREVIEW;
-    flames.innerHTML = FLAME_W.map((w, i) => `<img src="ui/figma/${i < spec.level ? FLAME_ON[i] : 'flame_off_' + (i + 1)}.svg" width="${w}" height="35" alt="">`).join('');
-    flames.setAttribute('aria-label', `난이도 5 중 ${spec.level}`);
+    flames.innerHTML = FLAME_W.map((w, i) => `<img src="ui/figma/${i < spec.level ? 'flame_on' : 'flame_off_2'}.svg" width="${w}" height="35" alt="">`).join('');
+    flames.setAttribute('aria-label', `난이도 3 중 ${spec.level}`);
+    document.getElementById('diffWord').textContent = LEVEL_WORD[spec.level - 1];
     if (shownKey) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
     shownKey = key;
   }
@@ -751,7 +781,7 @@ async function main() {
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; time += dt;
     move(dt); react(dt, time); fridgeUpdate(dt, time); themeUpdate(dt);
     if (moved) renderer.shadowMap.needsUpdate = true;
-    waterTime.value = time;
+    waterTime.value = time; garden?.update(time);
     if (!DEBUG.has('nomirror')) renderMirror(camera);
     if (DEBUG.has('nopost')) { renderer.toneMapping = THREE.NeutralToneMapping; renderer.render(scene, camera); } else composer.render(dt);   // 진단용(?debug=…)
     if (++frames === 3 && window.rbReady) rbReady();   // 주방·셰프·요리 모델을 다 받고 실제로 그린 뒤 틀에 SCENE_READY

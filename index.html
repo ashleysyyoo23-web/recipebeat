@@ -228,7 +228,7 @@ function fillTx(style, o) {
     const q = s => tx.querySelector('.ticket ' + s);
     q('.t2').textContent = `#${String(o.no || 1).padStart(3, '0')} · ${o.mode === '2p' ? '2P BATTLE' : '1P SOLO'}`;
     q('.t3').textContent = o.dish || '오늘의 요리';
-    q('.t4').innerHTML = '난이도 ' + [1, 2, 3, 4, 5].map(i => `<i class="${i <= (o.level || 1) ? '' : 'off'}"></i>`).join('');
+    q('.t4').innerHTML = '난이도 ' + [1, 2, 3].map(i => `<i class="${i <= (o.level || 1) ? '' : 'off'}"></i>`).join('');
     q('.chefs').innerHTML = heads.map((h, i) => (i ? '<b>VS</b>' : '') + `<img src="${h}" alt="">`).join('');
     q('.t5').textContent = '주방 준비 중…';
   }
