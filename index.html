@@ -62,7 +62,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fi
 
 /* 3) 주문서: 주문 전표가 떨어지고, 막이 위아래로 갈라지며 스테이지가 열린다 */
 #tx.ticket>.ticket{display:block}
-.ticket .bk{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(253,232,21,.2),transparent 60%),radial-gradient(circle,rgba(255,255,255,.07) 3px,transparent 4px) 0 0/34px 34px,var(--navy)}
+.ticket .bk{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.07) 3px,transparent 4px) 0 0/34px 34px,var(--navy)}
 #tx.ticket.in .bk{animation:tkB .28s ease-out both}
 #tx.ticket.out .bk{animation:tkO .42s cubic-bezier(.7,0,.3,1) .12s both}
 @keyframes tkB{from{opacity:0}}@keyframes tkO{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(50% 0 50% 0)}}
