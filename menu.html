@@ -12,6 +12,7 @@
 :root{--k:1;--navy:#1c2152;--pink:#ff0f63;--yellow:#fde815}
 .lay{position:fixed;top:0;width:1925px;height:1073px;transform:scale(var(--k));pointer-events:none}
 .lay.tl{left:0;transform-origin:0 0}.lay.tr{right:0;transform-origin:100% 0}
+.lay.full{left:0;width:calc(100vw / var(--k));height:calc(100vh / var(--k));transform-origin:0 0}
 .lay>*{position:absolute}
 .bhs{font-family:'Black Han Sans',sans-serif;font-weight:400;line-height:normal;white-space:nowrap}
 .lg{font-family:'Luckiest Guy',sans-serif;font-weight:400;line-height:normal;white-space:nowrap}
@@ -21,10 +22,11 @@
 .title{left:64px;top:50px;width:370px;height:78px}.title img{position:absolute;display:block}
 .title .bg{left:0;top:0;width:376px;height:86px}.title .note{left:7.99px;top:0;width:55.01px;height:50.5px}
 .title p{position:absolute;margin:0;left:48px;top:24px;font-size:38.016px;letter-spacing:.6912px;color:var(--navy)}
-/* 오른쪽 메뉴 카드 */
-.card{left:1225px;top:166px;width:624px;height:566px;opacity:0;transform:translateX(60px);transition:opacity .22s,transform .32s cubic-bezier(.2,1.3,.4,1)}
+/* 메뉴 카드: 고른 요리의 반대편 빈 곳(요리가 오른쪽 위면 왼쪽 아래)에 뜬다. 기본은 Figma 자리(오른쪽 위) */
+.card{right:76px;top:166px;width:624px;height:566px;opacity:0;--from:60px;transform:translateX(var(--from));transition:opacity .22s,transform .32s cubic-bezier(.2,1.3,.4,1)}
+.card.posL{right:auto;left:76px;--from:-60px}.card.posB{top:auto;bottom:70px}
 .card.on{opacity:1;transform:none}.card.swap{animation:cardSwap .3s cubic-bezier(.2,1.4,.4,1)}
-@keyframes cardSwap{from{transform:translateX(18px) scale(.98)}}
+@keyframes cardSwap{from{transform:translateX(calc(var(--from) * .3)) scale(.98)}}
 .card>*{position:absolute}
 .card .preview{left:74px;top:31.86px;width:550px;height:251.5px}
 .card .preview>i{width:487.298px;height:259.201px;box-sizing:border-box;border:6.912px solid #fff;box-shadow:6px 8px 0 #000;overflow:hidden;background:#24304d}
@@ -62,7 +64,7 @@
 <div class="lay tl" aria-hidden="true">
   <div class="title"><img class="bg" src="ui/figma/title_tag.svg" alt=""><p class="lg">MENU SELECT</p><img class="note" src="ui/figma/title_note.svg" alt=""></div>
 </div>
-<div class="lay tr">
+<div class="lay full">
   <section class="card" id="card" aria-live="polite" aria-label="고른 메뉴">
     <div class="diffTag sk"><i></i></div><p class="diffTxt bhs">난이도</p>
     <div class="diffBar"><img src="ui/figma/diff_bar.svg" alt=""></div>

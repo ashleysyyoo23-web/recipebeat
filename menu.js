@@ -32,10 +32,11 @@ const VIEW = {target: [0, .6, +(query.get('tz') || -.1)], pitch: query.has('pitc
 const GEN_DIR = 'models/gen/';
 // theme: 요리별 테마송 파일 경로(이 폴더 기준). 넣으면 그 블록 앞에 섰을 때 흘러나오고, 떠나면 서서히 줄어든다
 const DISHES = {
-  stew: {title: '된장찌개', no: '03', level: 3, preview: 'ui/figma/preview_stew.jpg', recipe: 'dj', file: 'Doenjang_Jjigae', pad: 'Pad 7', span: .48, look: {gain: 1.12, saturation: 1.4}, roughness: .35, theme: ''},
+  stew: {title: '된장찌개', no: '03', level: 3, preview: 'ui/figma/preview_stew.jpg', recipe: 'dj', file: 'Doenjang_Jjigae', pad: 'Pad 7', padShift: .3, size: .88, span: .48, look: {gain: 1.12, saturation: 1.4}, roughness: .35, theme: ''},
   pork: {title: '제육볶음', no: '01', level: 2, preview: 'ui/figma/preview_pork.jpg', recipe: 'jy', file: 'Jeyuk_Bokkeum', pad: 'Pad 9', span: .62, look: {}, roughness: .32, theme: ''},
   fish: {title: '고등어구이', no: '02', level: 1, preview: 'ui/figma/preview_fish.jpg', recipe: 'gd', file: 'Grilled_Mackerel', pad: 'Pad 1', span: .62, look: {gain: 1.22}, roughness: .5, theme: ''},
 };
+// padShift: 받침(패드)째 앞쪽(화면 아래)으로 옮기는 거리 · size: 화면 크기 맞춘 뒤 곱하는 배율
 // no·level: 오른쪽 메뉴 카드의 MENU 번호와 난이도(불꽃 3개 중: 1 Easy · 2 normal · 3 Hard). preview: 카드 속 스테이지 그림
 const PREVIEW = 'ui/figma/stage_preview.jpg';
 const THEME = {volume: .7, fadeIn: 1.2, fadeOut: .8};   // 초
@@ -271,6 +272,10 @@ async function main() {
     const box = new THREE.Box3().setFromObject(face), c = box.getCenter(new THREE.Vector3()); c.y = box.max.y;
     const own = mesh => { if (!mesh) return null; mesh.material = mesh.material.clone(); return {mat: mesh.material, base: mesh.material.emissiveIntensity, color: mesh.material.emissive.clone()}; };
     pads[`Pad ${n}`] = {center: c, face: own(face), rim: own(rim), keep: [face, rim]};
+  }
+  for (const spec of Object.values(DISHES)) if (spec.padShift) {   // 받침째 앞으로
+    const p = pads[spec.pad]; p.center.z += spec.padShift;
+    for (const mesh of p.keep) if (mesh) { mesh.position.z += spec.padShift; mesh.updateMatrixWorld(true); }
   }
 
   // ── 정적 메시 합치기(재질 + 속성 구성별) ─────────────────────────
@@ -587,6 +592,19 @@ async function main() {
   const pitch = THREE.MathUtils.degToRad(VIEW.pitch), target = new THREE.Vector3(...VIEW.target);
   camera.position.set(target.x, target.y + VIEW.dist * Math.sin(pitch), target.z + VIEW.dist * Math.cos(pitch));
   camera.lookAt(target);
+  // 요리 셋이 화면에서 같은 크기로 보이게: 앞쪽(가까운) 요리는 줄이고 뒤쪽은 키운다(화면 너비 기준)
+  {
+    const DISH_PX = .078;   // 화면 너비 대비 요리 너비(1920px에서 약 150px)
+    const b = new THREE.Box3(), v = new THREE.Vector3();
+    camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    for (const m of menus) {
+      m.dish.updateMatrixWorld(true); b.setFromObject(m.dish);
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(camera); lo = Math.min(lo, v.x); hi = Math.max(hi, v.x); }
+      m.dish.scale.multiplyScalar(DISH_PX * (m.spec.size || 1) * 2 / (hi - lo));
+      m.screen = m.pad.center.clone().project(camera);   // 카드 자리 정할 때 쓴다
+    }
+  }
 
   // ── 후처리 ───────────────────────────────────────────────────
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
@@ -641,7 +659,10 @@ async function main() {
     if (key === shownKey) return;
     card.classList.toggle('on', !!key);
     if (!key) { shownKey = null; return; }
-    const spec = DISHES[key];
+    const spec = DISHES[key], at = menus.find(m => m.key === key)?.screen;
+    if (at && !shownKey) {   // 요리가 화면 오른쪽이면 카드는 왼쪽, 위쪽이면 아래쪽
+      card.classList.toggle('posL', at.x > 0); card.classList.toggle('posB', at.y > -.35);   // 뒷줄 요리(화면 가운데쯤)도 '위쪽'으로 친다
+    }
     document.getElementById('cardNo').textContent = 'MENU ' + spec.no;
     document.getElementById('cardName').textContent = spec.title;
     document.getElementById('cardPreview').src = spec.preview || PREVIEW;
