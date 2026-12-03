@@ -54,7 +54,7 @@
     u.searchParams.set('mode', MODE); u.searchParams.set('c1', picks[0]);
     if (MODE === '2p') u.searchParams.set('c2', picks[1]);
     // 바깥 틀(index.html) 안이면: 칼질 전환(고른 셰프 얼굴) → 처음 한 번만 인트로 영상 → 메뉴. 틀이 없으면 바로 메뉴로
-    if (window.rbInFrame) { rbGo(u.href, 'slash', {intro: true, mode: MODE, c1: picks[0], c2: picks[1] || null, heads: picks.slice(0, MODE === '2p' ? 2 : 1)}); return; }
+    if (window.rbInFrame) { rbGo(u.href, 'slash', {mode: MODE, c1: picks[0], c2: picks[1] || null, heads: picks.slice(0, MODE === '2p' ? 2 : 1)}); return; }
     fade.classList.add('on'); setTimeout(() => location.assign(u.href), 420);
   }
   addEventListener('pageshow', e => { if (e.persisted) { fade.classList.remove('on'); busy = false; } });
