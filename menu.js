@@ -32,10 +32,11 @@ const VIEW = {target: [0, .6, +(query.get('tz') || -.1)], pitch: query.has('pitc
 const GEN_DIR = 'models/gen/';
 // theme: 요리별 테마송 파일 경로(이 폴더 기준). 넣으면 그 블록 앞에 섰을 때 흘러나오고, 떠나면 서서히 줄어든다
 const DISHES = {
-  stew: {title: '된장찌개', no: '03', level: 3, preview: 'ui/figma/preview_stew.jpg', recipe: 'dj', file: 'Doenjang_Jjigae', pad: 'Pad 7', padShift: .3, size: .88, span: .48, look: {gain: 1.12, saturation: 1.4}, roughness: .35, theme: ''},
-  pork: {title: '제육볶음', no: '01', level: 2, preview: 'ui/figma/preview_pork.jpg', recipe: 'jy', file: 'Jeyuk_Bokkeum', pad: 'Pad 9', span: .62, look: {}, roughness: .32, theme: ''},
-  fish: {title: '고등어구이', no: '02', level: 1, preview: 'ui/figma/preview_fish.jpg', recipe: 'gd', file: 'Grilled_Mackerel', pad: 'Pad 1', span: .62, look: {gain: 1.22}, roughness: .5, theme: ''},
+  stew: {title: '된장찌개', no: '03', level: 3, preview: 'ui/figma/preview_stew.jpg', recipe: 'dj', file: 'Doenjang_Jjigae', pad: 'Pad 7', card: [873, 263], padShift: .3, size: .88, span: .48, look: {gain: 1.12, saturation: 1.4}, roughness: .35, theme: ''},
+  pork: {title: '제육볶음', no: '01', level: 2, preview: 'ui/figma/preview_pork.jpg', recipe: 'jy', file: 'Jeyuk_Bokkeum', pad: 'Pad 9', card: [480, 323], span: .62, look: {}, roughness: .32, theme: ''},
+  fish: {title: '고등어구이', no: '02', level: 1, preview: 'ui/figma/preview_fish.jpg', recipe: 'gd', file: 'Grilled_Mackerel', pad: 'Pad 1', card: [784, 402], span: .62, look: {gain: 1.22}, roughness: .5, theme: ''},
 };
+// card: 이 요리를 골랐을 때 메뉴 카드 왼쪽 위 자리(Figma '좌하단/좌상단/우상단 선택 시', 1920×1080 기준)
 // padShift: 받침(패드)째 앞쪽(화면 아래)으로 옮기는 거리 · size: 화면 크기 맞춘 뒤 곱하는 배율
 // no·level: 오른쪽 메뉴 카드의 MENU 번호와 난이도(불꽃 3개 중: 1 Easy · 2 normal · 3 Hard). preview: 카드 속 스테이지 그림
 const PREVIEW = 'ui/figma/stage_preview.jpg';
@@ -651,18 +652,25 @@ async function main() {
   // ── Figma 메뉴 UI: 1920×1080 기준으로 그린 판들을 화면 크기에 맞춰 줄인다 ──
   const fitUI = () => document.documentElement.style.setProperty('--k', Math.min(innerWidth / 1920, innerHeight / 1080));
   addEventListener('resize', fitUI); fitUI();
-  const card = document.getElementById('card'), flames = document.getElementById('flames');
+  const card = document.getElementById('card'), veil = document.getElementById('cardVeil'), flames = document.getElementById('flames');
   const FLAME_W = [40, 40, 41], LEVEL_WORD = ['Easy', 'normal', 'Hard'];   // Figma: 불꽃 3개(켜짐 flame_on · 꺼짐 flame_off_2) + 오른쪽 분홍 글자
   let shownKey = null;
+  // 카드 자리: Figma에 고정한 좌표(DISHES.*.card). 화면이 16:9보다 넓거나 높으면 가운데 기준으로 옮긴다
+  function placeCard(spec, left) {
+    const k = Math.min(innerWidth / 1920, innerHeight / 1080), W = innerWidth / k, H = innerHeight / k;
+    const [x, y] = spec.card || [1225, 166];
+    card.classList.toggle('posL', left);
+    Object.assign(card.style, {left: x + (W - 1920) / 2 + 'px', top: y + (H - 1080) / 2 + 'px', right: 'auto', bottom: 'auto'});
+    Object.assign(veil.style, {left: x + (W - 1920) / 2 - VEIL_PAD + 'px', top: y + (H - 1080) / 2 - VEIL_PAD + 'px'});   // 카드 뒤 은은한 흐림막도 같이
+  }
+  const VEIL_PAD = 100;   // 카드 둘레로 번지는 폭(옆에 선 악어까지 흐려지지 않게 좁게)
   function showCard(m) {
     const key = m && !leaving ? m.key : shownKey && leaving ? shownKey : null;
     if (key === shownKey) return;
-    card.classList.toggle('on', !!key);
+    card.classList.toggle('on', !!key); veil.classList.toggle('on', !!key);
     if (!key) { shownKey = null; return; }
     const spec = DISHES[key], at = menus.find(m => m.key === key)?.screen;
-    if (at && !shownKey) {   // 요리가 화면 오른쪽이면 카드는 왼쪽, 위쪽이면 아래쪽
-      card.classList.toggle('posL', at.x > 0); card.classList.toggle('posB', at.y > -.35);   // 뒷줄 요리(화면 가운데쯤)도 '위쪽'으로 친다
-    }
+    if (!shownKey) placeCard(spec, !!at && at.x > 0);   // 오른쪽 요리면 카드가 왼쪽에서 미끄러져 들어온다
     document.getElementById('cardNo').textContent = 'MENU ' + spec.no;
     document.getElementById('cardName').textContent = spec.title;
     document.getElementById('cardPreview').src = spec.preview || PREVIEW;
