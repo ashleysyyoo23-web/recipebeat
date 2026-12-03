@@ -50,6 +50,12 @@
 .card .start .lbl{left:51px;top:26.96px;margin:0;font-size:41.472px;color:var(--navy)}
 .card .start .key{left:236px;top:26px;height:43.383px;min-width:43.383px;box-sizing:border-box;padding:0 12px;border-radius:21.691px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;letter-spacing:.9px}
 .card .start .key span{transform:translateY(2px)}
+/* 가장자리 비네팅: 3D 주방 위·UI 아래에 한 장. 곱하기로 따뜻한 갈색 쪽으로 눌러서 벽 끝·바닥 끝·창밖 정원만 살짝 가라앉힌다 */
+#edgeVig{position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;
+  background:
+    radial-gradient(ellipse 72% 68% at 50% 50%,rgba(150,112,96,0) 58%,rgba(150,112,96,.30) 100%),
+    linear-gradient(90deg,rgba(140,104,92,.30),rgba(140,104,92,0) 13%,rgba(140,104,92,0) 87%,rgba(140,104,92,.24)),
+    linear-gradient(180deg,rgba(140,104,92,.20),rgba(140,104,92,0) 12%,rgba(140,104,92,0) 85%,rgba(140,104,92,.26))}
 /* 카드 뒤 흐림막: 카드 둘레의 주방만 살짝 흐리고 어둡게 해서 카드를 띄운다. 가장자리는 둥글게 사라져 경계가 안 보인다 */
 #cardVeil{position:absolute;width:824px;height:766px;opacity:0;transition:opacity .35s ease;pointer-events:none;
   background:radial-gradient(closest-side,rgba(24,22,48,.30),rgba(24,22,48,.18) 55%,rgba(24,22,48,0));
@@ -67,6 +73,7 @@
 <script type="importmap">{"imports":{"three":"./vendor3/three.module.js","three/addons/":"./vendor3/addons/","postprocessing":"./vendor3/postprocessing.js"}}</script>
 </head>
 <body><main id="stage"></main>
+<div id="edgeVig" aria-hidden="true"></div>
 <div class="lay tl" aria-hidden="true">
   <div class="title"><img class="bg" src="ui/figma/title_tag.svg" alt=""><p class="lg">MENU SELECT</p><img class="note" src="ui/figma/title_note.svg" alt=""></div>
 </div>
