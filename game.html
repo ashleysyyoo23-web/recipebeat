@@ -412,11 +412,12 @@ let playing=false;
 function zoneAt(time){if(!playing)return 'board';let z='board';for(const [s,n] of ZONES)if(time>=s)z=n;return z}
 
 /* ---------- 오디오 ---------- */
-let ac,master,noiseBuf,songBuf=null,songBytes=null,src=null;
+let ac,master,noiseBuf,songBuf=null,songBytes=null,src=null,perfShift=0;
 function initAudio(){
   // 첫 화면 틀(index.html) 안에서 열리면, 첫 화면에서 이미 켜 둔 소리 장치를 이어 쓴다 → 키를 안 눌러도 곡이 바로 시작
   let shared=null;try{if(parent!==window&&parent.__rbUnlock)shared=parent.__rbUnlock()}catch(e){}
-  if(shared)ac=shared;else try{ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(e){ac=new (window.AudioContext||window.webkitAudioContext)()}
+  // 이어 쓰는 소리 장치의 시각(getOutputTimestamp)은 틀 페이지 시계 기준 → 이 페이지 시계로 옮길 차이
+  if(shared){ac=shared;try{perfShift=parent.performance.timeOrigin-performance.timeOrigin}catch(e){}}else try{ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(e){ac=new (window.AudioContext||window.webkitAudioContext)()}
   master=ac.createGain();master.gain.value=0.9;master.connect(ac.destination);
   if(shared)addEventListener('pagehide',()=>{try{if(src)src.stop()}catch(e){}try{master.disconnect()}catch(e){}});   // 다음 화면으로 넘어가면 이 화면 소리는 끈다
   noiseBuf=ac.createBuffer(1,ac.sampleRate/2,ac.sampleRate);
@@ -1789,7 +1790,7 @@ let songCtxStart=0;
 function resyncClock(){
   if(!src||!ac||!ac.getOutputTimestamp||window.__noResync)return;
   const ts=ac.getOutputTimestamp();if(!ts||!ts.performanceTime||!ts.contextTime)return;
-  const est=ts.performanceTime-(ts.contextTime-songCtxStart)*1000,d=est-perfStart;
+  const est=ts.performanceTime+perfShift-(ts.contextTime-songCtxStart)*1000,d=est-perfStart;
   if(Math.abs(d)>45)perfStart=est;else perfStart+=d*.06;
 }
 const buildChart=()=>RAW.map(([e,type])=>({t:T0+e*BEAT/2,type,state:0,mesh:null}));
