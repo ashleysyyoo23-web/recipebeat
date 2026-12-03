@@ -136,23 +136,85 @@ const COOK_LINE = {
   burnt: n => `${n}${josa(n)} 까맣게 탔어요!`,
 };
 let resultShown = false;
+// 셰프: 게임 이름(croc·frog·chick) → 셰프 선택 화면의 그림·이름
+const CHEF = {
+  croc: {sp: 'dino', name: '붐붐'}, frog: {sp: 'frog', name: '멜롬이'}, chick: {sp: 'chick', name: '탭탭'},
+};
+// 등급별 셰프 한마디 (S·A 성공 / B 덜 익음 / C 탐)
+const CHEF_LINE = {
+  S: ['완벽해!', '오늘 요리는 내 인생 최고야!'],
+  A: ['훌륭해!', '손님들이 줄을 서겠는걸?'],
+  B: ['아깝다…', '조금만 더 익혔으면 완벽했을 텐데!'],
+  C: ['앗, 뜨거!', '다음엔 박자를 꼭 맞춰 보자!'],
+};
+let spriteMeta = null;
+const spriteJson = () => spriteMeta || (spriteMeta = fetch('select/sprites/sprites.json').then(r => r.json()).catch(() => null));
+// 셰프 기뻐하는 동작(선택 화면의 pick 시트)을 한 번 재생하고 마지막 장면에서 멈춘다
+async function playPick(el, sp) {
+  const meta = await spriteJson(); const m = meta && meta[sp] && meta[sp].pick; if (!m || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const per = m.cols * m.rowsUsed[0];
+  const pages = await Promise.all(m.pages.map(src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'select/sprites/' + src; })));
+  if (pages.some(p => !p)) return;
+  const box = el.getBoundingClientRect(), H = el.offsetHeight, k = H / m.pxHeight;   // 발 기준 같은 키로 맞춘다
+  const fr = document.createElement('div'); fr.className = 'pick';
+  Object.assign(fr.style, {width: m.cellW * k + 'px', height: m.cellH * k + 'px', left: (el.offsetWidth / 2 - m.footX * k) + 'px', top: (H - m.footY * k) + 'px'});
+  el.append(fr); el.classList.add('picking');
+  const t0 = performance.now();
+  const step = now => {
+    const f = Math.min(m.frames - 1, Math.floor((now - t0) / 1000 * m.fps)), pg = Math.floor(f / per), i = f % per;
+    fr.style.backgroundImage = `url(${pages[pg].src})`;
+    fr.style.backgroundSize = `${m.cols * m.cellW * k}px auto`;
+    fr.style.backgroundPosition = `${-(i % m.cols) * m.cellW * k}px ${-Math.floor(i / m.cols) * m.cellH * k}px`;
+    if (f < m.frames - 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// 숫자가 0부터 차오르게
+function countUp(el, to, delay, dur, fmt) {
+  const t0 = performance.now() + delay * 1000;
+  const tick = now => { const k = Math.min(1, Math.max(0, (now - t0) / (dur * 1000))), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
 function showResult() {
   if (resultShown) return; resultShown = true;
   const box = document.getElementById('result');
   const name = dishes[dishKey][0];
+  const tn = +query.get('tn') || 0;
+  const num = (k, n) => query.has(k + n) ? +query.get(k + n) : null;
+  const scores = [+query.get('score') || 0, +query.get('score2') || 0];
+  const win = !DUO ? 0 : scores[0] === scores[1] ? -1 : scores[0] > scores[1] ? 1 : 2;
   const side = (cook, n, who) => {
     const sc = +query.get('score' + n) || 0, rank = (query.get('rank' + n) || 'C').toUpperCase();
     // 등급별 카드·띠지 색 (Figma: S 노랑 · A 분홍 · B 하늘 · C 보라)
     const g = {S: 's', A: 'a', B: 'b', C: 'c'}[rank], suf = g && g !== 's' ? '_' + g : '';
     const badge = g ? `<img src="ui/figma/rank_badge_${g}.svg" alt="">`
       : `<img src="ui/figma/rank_badge_frame.svg" alt=""><b>${rank.replace(/[^A-Z]/g, '')}</b>`;
-    return `<div class="side g-${g || 'x'}"><div class="r1080">
-      <div class="score"><img class="bg" src="ui/figma/score_tag.svg" alt=""><p class="lg">${who || 'Score'}<b>${sc.toLocaleString()}</b></p><img class="note" src="ui/figma/score_note.svg" alt=""></div>
+    const chef = CHEF[query.get('ch' + n) || (n ? query.get('c2') : query.get('c1'))] || null;
+    const acc = num('acc', n), pf = num('pf', n), gd = num('gd', n), ms = num('ms', n), mc = num('mc', n);
+    const line = CHEF_LINE[rank] || CHEF_LINE.C;
+    const judge = pf == null ? '' : `<ul class="judge">
+        <li class="pf"><i>PERFECT</i><b data-n="${pf}">0</b></li><li class="gd"><i>GOOD</i><b data-n="${gd}">0</b></li><li class="ms"><i>MISS</i><b data-n="${ms}">0</b></li></ul>`;
+    const accRow = acc == null ? '' : `<div class="acc"><span class="bhs">정확도</span><div class="bar"><i style="--acc:${Math.min(100, acc)}%"></i></div><b class="lg" data-acc="${acc}">0%</b></div>`;
+    const comboRow = mc == null ? '' : `<p class="combo"><span class="lg">MAX COMBO</span><b class="lg" data-n="${mc}">0</b>${tn ? `<small class="lg">/ ${tn}</small>` : ''}</p>`;
+    const stats = DUO
+      ? `<div class="strip"><i class="pl"></i>
+          ${chef ? `<img class="face" src="select/sprites/${chef.sp}_idle.webp" alt="">` : ''}
+          <div class="sc"><span class="lg">SCORE</span><b class="lg" data-score="${sc}">0</b></div>
+          ${acc == null ? '' : `<div class="ac"><span class="bhs">정확도</span><b class="lg" data-acc="${acc}">0%</b></div>`}
+          ${judge}${mc == null ? '' : `<div class="cb"><span class="lg">COMBO</span><b class="lg" data-n="${mc}">0</b></div>`}</div>`
+      : `<div class="stats"><i class="pl"></i><p class="tab lg">RESULT</p>
+          <div class="sc"><span class="lg">SCORE</span><b class="lg" data-score="${sc}">0</b></div>${accRow}${judge}${comboRow}</div>
+        ${chef ? `<div class="chef"><div class="body"><img src="select/sprites/${chef.sp}_idle.webp" alt="${chef.name}"></div>
+          <div class="bubble"><i class="pl"></i><p class="bhs"><b>${line[0]}</b><br>${line[1]}</p></div><p class="name bhs">${chef.name}</p></div>` : ''}`;
+    const tag = DUO ? `<div class="score"><img class="bg" src="ui/figma/score_tag.svg" alt=""><p class="lg">${who}<b class="bhs">${chef ? chef.name : ''}</b></p><img class="note" src="ui/figma/score_note.svg" alt=""></div>` : '';
+    const winTag = !DUO ? '' : win === -1 ? '<p class="win draw lg">DRAW</p>' : win === (n ? 2 : 1) ? '<p class="win lg">WIN!</p>' : '';
+    return `<div class="side g-${g || 'x'} r-${cook}" data-sp="${chef ? chef.sp : ''}"><div class="vig"></div><div class="r1080">${tag}
       <div class="hero"><div class="banner"><img class="bg" src="ui/figma/result_banner${suf}.svg" alt=""><img class="note" src="ui/figma/result_banner_note${suf}.svg" alt=""><p class="bhs">${[...COOK_LINE[cook](name)].map((ch, i) => `<span style="animation-delay:${(.5 + i * .035).toFixed(3)}s">${ch}</span>`).join('')}</p></div>
-      <div class="badge" role="img" aria-label="등급 ${rank}">${badge}</div></div></div></div>`;
+      <div class="badge" role="img" aria-label="등급 ${rank}">${badge}</div>${winTag}</div>${stats}</div></div>`;
   };
-  box.innerHTML = DUO ? side(cookKey, '', '1P') + side(cook2Key, '2', '2P') : side(cookKey, '', '')
-  box.innerHTML += '<p class="again bhs"><kbd>Enter</kbd>처음으로</p>';
+  box.innerHTML = DUO ? side(cookKey, '', '1P') + side(cook2Key, '2', '2P') : side(cookKey, '', '');
+  const canRetry = query.has('mode');
+  box.insertAdjacentHTML('beforeend', `<div class="cta bhs"><button type="button" class="home"><kbd class="lg">Enter</kbd>처음으로</button>${canRetry ? '<button type="button" class="retry"><kbd class="lg">R</kbd>다시 하기</button>' : ''}</div>`);
   box.hidden = false; document.body.classList.add('result');
   const fit = () => {
     for (const el of box.querySelectorAll('.side')) {
@@ -163,9 +225,21 @@ function showResult() {
     }
   };
   addEventListener('resize', fit); document.fonts.ready.then(fit); fit();
+  // 숫자 차오르기: 점수 → 정확도 → 판정 수 → 콤보
+  box.querySelectorAll('[data-score]').forEach(el => countUp(el, +el.dataset.score, 1.15, 1.1, v => Math.round(v).toLocaleString()));
+  box.querySelectorAll('[data-acc]').forEach(el => countUp(el, +el.dataset.acc, 1.45, .9, v => v.toFixed(1) + '%'));
+  box.querySelectorAll('.judge b').forEach((el, i) => countUp(el, +el.dataset.n, 1.6 + (i % 3) * .12, .6, v => Math.round(v)));
+  box.querySelectorAll('.combo b, .cb b').forEach(el => countUp(el, +el.dataset.n, 1.95, .6, v => Math.round(v)));
+  // 성공(S·A)이면 셰프가 폴짝 뛰며 기뻐한다
+  box.querySelectorAll('.side.r-good').forEach(el => { const b = el.querySelector('.chef .body'); if (b && el.dataset.sp) setTimeout(() => playPick(b, el.dataset.sp), 900); });
   const back = () => location.assign(new URL('start.html', location.href).href);
-  addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); back(); } });
-  box.addEventListener('click', back);
+  const retry = () => { const u = new URL('game.html', location.href); u.searchParams.set('dish', dishKey); for (const k of ['mode', 'c1', 'c2']) if (query.get(k)) u.searchParams.set(k, query.get(k)); location.assign(u.href); };
+  addEventListener('keydown', e => {
+    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); back(); }
+    else if (canRetry && e.code === 'KeyR' && !e.repeat) { e.preventDefault(); retry(); }
+  });
+  box.querySelector('.cta .home').addEventListener('click', e => { e.stopPropagation(); back(); });
+  box.querySelector('.cta .retry')?.addEventListener('click', e => { e.stopPropagation(); retry(); });
 }
 
 async function run() {

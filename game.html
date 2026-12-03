@@ -2028,7 +2028,7 @@ function finish(){
   $('rp').textContent=stats.PERFECT;$('rg').textContent=stats.GOOD;$('rm').textContent=stats.MISS;
   $('rc').textContent=`최대 콤보 ${maxCombo} / ${total}`;
   if(!flowDish){$('result').classList.remove('hidden');const st=$('stamp');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');$('again').focus();}
-  toServe([{acc,score,rank:$('rk').textContent}]);
+  toServe([{acc,score,rank:$('rk').textContent,st:stats,mc:maxCombo,ch:charId}]);
 }
 /* 결과 카드를 잠깐 보여 준 뒤 서빙 화면(serve.html)으로: 등급 S·A → 알맞게, B → 덜 익음, C → 탐 */
 const cookOf=acc=>acc>=85?'good':acc>=70?'raw':'burnt',rankOf=acc=>acc>=95?'S':acc>=85?'A':acc>=70?'B':'C';
@@ -2036,7 +2036,13 @@ let serveTimer=0,serveUrl='';
 function toServe(players){
   if(!flowDish)return;
   const u=new URL('serve.html',location.href);u.searchParams.set('dish',FLOW_KEY[dishId]);u.searchParams.set('from','game');
-  players.forEach((p,i)=>{const n=i?'2':'';u.searchParams.set('cook'+n,cookOf(p.acc));u.searchParams.set('score'+n,p.score);u.searchParams.set('rank'+n,rankOf(p.acc))});
+  players.forEach((p,i)=>{const n=i?'2':'';u.searchParams.set('cook'+n,cookOf(p.acc));u.searchParams.set('score'+n,p.score);u.searchParams.set('rank'+n,rankOf(p.acc));
+    // 결과 화면에 보여 줄 기록: 정확도·판정 수·최대 콤보·셰프
+    u.searchParams.set('acc'+n,p.acc.toFixed(1));if(p.st){u.searchParams.set('pf'+n,p.st.PERFECT);u.searchParams.set('gd'+n,p.st.GOOD);u.searchParams.set('ms'+n,p.st.MISS)}
+    if(p.mc!=null)u.searchParams.set('mc'+n,p.mc);if(p.ch)u.searchParams.set('ch'+n,p.ch)});
+  u.searchParams.set('tn',chart.length);
+  // 같은 요리 다시 하기용
+  if(FLOW_AUTO){u.searchParams.set('mode',MODE);u.searchParams.set('c1',charId);if(MODE==='2p')u.searchParams.set('c2',charId2)}
   serveUrl=u.href;$('again').textContent='요리 받기 ▶';$('toMenu').textContent='다시 하기';
   clearTimeout(serveTimer);document.body.classList.add('toServe');serveTimer=setTimeout(goServe,1400);
 }
@@ -2049,7 +2055,7 @@ function finishDuo(){
   $('rp').textContent=`${stats.PERFECT} · ${p2.stats.PERFECT}`;$('rg').textContent=`${stats.GOOD} · ${p2.stats.GOOD}`;$('rm').textContent=`${stats.MISS} · ${p2.stats.MISS}`;
   $('rc').textContent=`최대 콤보 1P ${maxCombo} · 2P ${p2.maxCombo} (정확도 ${acc(stats).toFixed(0)}% · ${acc(p2.stats).toFixed(0)}%)`;
   if(!flowDish){$('result').classList.remove('hidden');const st=$('stamp');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');$('again').focus();}
-  toServe([{acc:acc(stats),score},{acc:acc(p2.stats),score:p2.score}]);
+  toServe([{acc:acc(stats),score,st:stats,mc:maxCombo,ch:charId},{acc:acc(p2.stats),score:p2.score,st:p2.stats,mc:p2.maxCombo,ch:charId2}]);
 }
 $('m1').addEventListener('click',()=>setMode('1p'));$('m2').addEventListener('click',()=>setMode('2p'));
 $('start').addEventListener('click',()=>startGame(true));
