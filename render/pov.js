@@ -160,7 +160,7 @@ function showResult() {
     }
   };
   addEventListener('resize', fit); document.fonts.ready.then(fit); fit();
-  const back = () => location.assign(new URL('index.html', location.href).href);
+  const back = () => location.assign(new URL('start.html', location.href).href);
   addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); back(); } });
   box.addEventListener('click', back);
 }

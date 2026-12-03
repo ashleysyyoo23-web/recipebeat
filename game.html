@@ -84,6 +84,7 @@ body.duo #zone.pop,body.duo #zone2.pop{animation:zin2 1.5s cubic-bezier(.2,1.4,.
 .panel.hidden{display:none}
 /* 인원·셰프·메뉴를 앞 화면에서 고르고 들어오면(?mode=) 시작 카드 없이 바로 시작 */
 body.flowAuto #menu{display:none}
+body::after{content:'';position:fixed;inset:0;z-index:20;background:#fff6e5;opacity:0;pointer-events:none;transition:opacity .5s .8s}body.toServe::after{opacity:1}
 .flowPill{position:fixed;left:50%;bottom:9vh;z-index:6;transform:translateX(-50%);padding:12px 30px;border-radius:999px;background:rgba(28,33,82,.92);border:4px solid #030405;box-shadow:0 6px 0 #030405;color:#fff;font:400 clamp(18px,2vw,30px)/1.2 'Black Han Sans','Jua',sans-serif;white-space:nowrap;pointer-events:none}
 .flowPill[hidden]{display:none}
 .flowPill kbd{font:inherit;padding:0 12px;margin:0 4px;border-radius:999px;background:#fde815;color:#1c2152}
@@ -413,8 +414,11 @@ function zoneAt(time){if(!playing)return 'board';let z='board';for(const [s,n] o
 /* ---------- 오디오 ---------- */
 let ac,master,noiseBuf,songBuf=null,songBytes=null,src=null;
 function initAudio(){
-  try{ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(e){ac=new (window.AudioContext||window.webkitAudioContext)()}
+  // 첫 화면 틀(index.html) 안에서 열리면, 첫 화면에서 이미 켜 둔 소리 장치를 이어 쓴다 → 키를 안 눌러도 곡이 바로 시작
+  let shared=null;try{if(parent!==window&&parent.__rbUnlock)shared=parent.__rbUnlock()}catch(e){}
+  if(shared)ac=shared;else try{ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(e){ac=new (window.AudioContext||window.webkitAudioContext)()}
   master=ac.createGain();master.gain.value=0.9;master.connect(ac.destination);
+  if(shared)addEventListener('pagehide',()=>{try{if(src)src.stop()}catch(e){}try{master.disconnect()}catch(e){}});   // 다음 화면으로 넘어가면 이 화면 소리는 끈다
   noiseBuf=ac.createBuffer(1,ac.sampleRate/2,ac.sampleRate);
   const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
 }
@@ -2022,7 +2026,7 @@ function finish(){
   $('rs').textContent=`점수 ${score.toLocaleString()} · 정확도 ${acc.toFixed(1)}%`;
   $('rp').textContent=stats.PERFECT;$('rg').textContent=stats.GOOD;$('rm').textContent=stats.MISS;
   $('rc').textContent=`최대 콤보 ${maxCombo} / ${total}`;
-  $('result').classList.remove('hidden');const st=$('stamp');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');$('again').focus();
+  if(!flowDish){$('result').classList.remove('hidden');const st=$('stamp');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');$('again').focus();}
   toServe([{acc,score,rank:$('rk').textContent}]);
 }
 /* 결과 카드를 잠깐 보여 준 뒤 서빙 화면(serve.html)으로: 등급 S·A → 알맞게, B → 덜 익음, C → 탐 */
@@ -2033,7 +2037,7 @@ function toServe(players){
   const u=new URL('serve.html',location.href);u.searchParams.set('dish',FLOW_KEY[dishId]);u.searchParams.set('from','game');
   players.forEach((p,i)=>{const n=i?'2':'';u.searchParams.set('cook'+n,cookOf(p.acc));u.searchParams.set('score'+n,p.score);u.searchParams.set('rank'+n,rankOf(p.acc))});
   serveUrl=u.href;$('again').textContent='요리 받기 ▶';$('toMenu').textContent='다시 하기';
-  clearTimeout(serveTimer);serveTimer=setTimeout(goServe,4000);
+  clearTimeout(serveTimer);document.body.classList.add('toServe');serveTimer=setTimeout(goServe,1400);
 }
 function goServe(){if(!serveUrl)return;clearTimeout(serveTimer);const u=serveUrl;serveUrl='';location.assign(u)}
 function finishDuo(){
@@ -2043,7 +2047,7 @@ function finishDuo(){
   $('rs').textContent=w===0?`무승부! ${score.toLocaleString()} : ${p2.score.toLocaleString()}`:`${w}P 승리! 1P ${score.toLocaleString()} : 2P ${p2.score.toLocaleString()}`;
   $('rp').textContent=`${stats.PERFECT} · ${p2.stats.PERFECT}`;$('rg').textContent=`${stats.GOOD} · ${p2.stats.GOOD}`;$('rm').textContent=`${stats.MISS} · ${p2.stats.MISS}`;
   $('rc').textContent=`최대 콤보 1P ${maxCombo} · 2P ${p2.maxCombo} (정확도 ${acc(stats).toFixed(0)}% · ${acc(p2.stats).toFixed(0)}%)`;
-  $('result').classList.remove('hidden');const st=$('stamp');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');$('again').focus();
+  if(!flowDish){$('result').classList.remove('hidden');const st=$('stamp');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');$('again').focus();}
   toServe([{acc:acc(stats),score},{acc:acc(p2.stats),score:p2.score}]);
 }
 $('m1').addEventListener('click',()=>setMode('1p'));$('m2').addEventListener('click',()=>setMode('2p'));
