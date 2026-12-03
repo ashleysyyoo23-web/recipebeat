@@ -49,7 +49,8 @@
     const u = new URL('../menu.html', location.href);
     u.searchParams.set('mode', MODE); u.searchParams.set('c1', picks[0]);
     if (MODE === '2p') u.searchParams.set('c2', picks[1]);
-    setTimeout(() => location.assign(u.href), 420);
+    // 바깥 틀(index.html) 안이면 틀이 영상을 틀고 그 뒤에서 메뉴를 연다, 아니면 바로 메뉴로
+    setTimeout(() => { try { if (parent !== window && parent.__rbPlayIntro) { parent.__rbPlayIntro(u.href); return; } } catch (e) {} location.assign(u.href); }, 420);
   }
   addEventListener('pageshow', e => { if (e.persisted) { fade.classList.remove('on'); busy = false; } });
 })();
