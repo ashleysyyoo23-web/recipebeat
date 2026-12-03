@@ -94,7 +94,10 @@ async function main() {
   const canvas = renderer.domElement; canvas.setAttribute('aria-label', '메뉴를 고르는 주방. 악어 셰프를 움직여 요리 앞에 서세요');
   Object.assign(canvas.style, {position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block'});
   stage.appendChild(canvas);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  // 그리는 해상도는 가로 1920px까지만(전시 규격 1920×1080). 레티나·4K 화면에서도 픽셀 수가 3~4배로 불어나지 않게 한다. ?res=full이면 예전처럼
+  const RES_CAP = query.get('res') === 'full' ? Infinity : 1920;
+  const fitPixelRatio = w => renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75, Math.max(.5, RES_CAP / Math.max(1, w))));
+  fitPixelRatio(stage.clientWidth);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;   // 톤은 후처리에서
   renderer.shadowMap.enabled = !DEBUG.has('noshadow'); renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -612,11 +615,13 @@ async function main() {
   const composer = new EffectComposer(renderer, {frameBufferType: THREE.HalfFloatType, multisampling: HIGH ? 4 : 0});
   composer.addPass(new RenderPass(scene, camera));
   if (HIGH) {
-    const normals = new NormalPass(scene, camera); composer.addPass(normals);
+    const normals = new NormalPass(scene, camera, {resolutionScale: .6}); composer.addPass(normals);   // AO가 .6 해상도라 법선도 그만큼만
     // 투명한 연출물(광채·음표·반짝이·물·유리)은 AO 계산용 법선 그림에서 빼야 둘레에 회색 네모가 안 생긴다
     const normalsRender = normals.render.bind(normals);
+    let aoSkip = null;   // 뺄 후보는 처음 한 번만 훑어 둔다(매 프레임 장면 전체를 훑지 않게)
     normals.render = (...args) => {
-      const hidden = []; scene.traverse(o => { if (o.visible && (o.isSprite || o.isPoints || (o.isMesh && o.material?.transparent))) { o.visible = false; hidden.push(o); } });
+      aoSkip ??= (() => { const list = []; scene.traverse(o => { if (o.isSprite || o.isPoints || (o.isMesh && [].concat(o.material).some(m => m?.transparent))) list.push(o); }); return list; })();
+      const hidden = []; for (const o of aoSkip) if (o.visible) { o.visible = false; hidden.push(o); }
       normalsRender(...args); for (const o of hidden) o.visible = true;
     };
     composer.addPass(new EffectPass(camera, new SSAOEffect(camera, normals.texture, {blendFunction: BlendFunction.MULTIPLY, distanceScaling: true, depthAwareUpsampling: true,
@@ -633,7 +638,7 @@ async function main() {
     const w = Math.max(2, stage.clientWidth), h = Math.max(2, stage.clientHeight), aspect = w / h;
     camera.aspect = aspect;   // 세로로 긴 화면에서도 16:9 기준 가로 폭을 지킨다
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(VIEW.fov / 2)) * Math.max(1, 16 / 9 / aspect)));
-    camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setSize(w, h, false);
+    camera.updateProjectionMatrix(); fitPixelRatio(w); renderer.setSize(w, h, false); composer.setSize(w, h, false);
     const px = renderer.getDrawingBufferSize(new THREE.Vector2()); mirrorRT.setSize(Math.round(px.x * .5), Math.round(px.y * .5));
   }
   new ResizeObserver(resize).observe(stage); resize();
@@ -804,14 +809,47 @@ async function main() {
     }
   }
 
+  // 창밖 잔디 중 실제로 보이는 것만 남긴다: 실내(유리·물·악어 빼고)의 깊이를 한 번 그려서 읽고,
+  // 잎 밑동·끝이 둘 다 벽·조리대 뒤에 가려지는 잎은 지운다. 카메라가 고정이라 시작할 때 한 번이면 된다(약 11.6만 → 2만 장)
+  function cullHiddenGrass() {
+    const grass = scene.getObjectByName('Garden grass'); if (!grass) return;
+    const W = 480, H = 270, rt = new THREE.WebGLRenderTarget(W, H, {type: THREE.FloatType}), off = [];
+    scene.traverse(o => { if (o.isMesh && o.visible && (o === player || player.getObjectById(o.id) || [].concat(o.material).some(m => m.transparent || m.transmission > 0))) { o.visible = false; off.push(o); } });
+    const mask = camera.layers.mask, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), depthMat = new THREE.MeshDepthMaterial();
+    scene.overrideMaterial = depthMat; camera.layers.set(0); renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
+    const buf = new Float32Array(W * H * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, H, buf);
+    renderer.setRenderTarget(null); scene.overrideMaterial = null; camera.layers.mask = mask; renderer.setClearColor(cc, ca);
+    for (const o of off) o.visible = true; rt.dispose(); depthMat.dispose();
+    const v = new THREE.Vector3(), seen = (x, y, z) => {
+      v.set(x, y, z).project(camera); if (Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02) return false;
+      const px = Math.min(W - 1, Math.max(0, Math.floor((v.x * .5 + .5) * W))), py = Math.min(H - 1, Math.max(0, Math.floor((v.y * .5 + .5) * H)));
+      const sceneD = buf[(py * W + px) * 4];   // MeshDepthMaterial은 1 - 깊이를 쓴다(가까울수록 큼), 0은 아무것도 없음
+      return sceneD === 0 || 1 - (v.z * .5 + .5) >= sceneD - .002;
+    };
+    const geo = grass.geometry, A = geo.attributes.iOff, S = geo.attributes.iShape, keepOff = [], keepShape = [];
+    for (let i = 0; i < geo.instanceCount; i++) {
+      const x = A.getX(i), z = A.getY(i), h = S.getX(i);
+      if (!seen(x, 0, z) && !seen(x, h, z) && !seen(x, h * .5, z)) continue;
+      keepOff.push(A.getX(i), A.getY(i), A.getZ(i)); keepShape.push(S.getX(i), S.getY(i), S.getZ(i), S.getW(i));
+    }
+    geo.setAttribute('iOff', new THREE.InstancedBufferAttribute(new Float32Array(keepOff), 3));
+    geo.setAttribute('iShape', new THREE.InstancedBufferAttribute(new Float32Array(keepShape), 4));
+    console.info(`[menu] grass ${geo.instanceCount} → ${keepOff.length / 3} (가려진 잎 지움)`);
+    geo.instanceCount = keepOff.length / 3;
+  }
+
   status.hidden = true; if (query.get('ui') !== '0') help.hidden = false;
-  let last = 0, time = 0, frames = 0;
+  let last = 0, time = 0, frames = 0, shadowDirty = false;
+  if (garden && !DEBUG.has('nocull')) cullHiddenGrass();
   renderer.setAnimationLoop(now => {
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; time += dt;
     move(dt); react(dt, time); fridgeUpdate(dt, time); themeUpdate(dt);
-    if (moved) renderer.shadowMap.needsUpdate = true;
+    // 무거운 부가 렌더는 한 프레임 걸러: 악어가 움직일 때 그림자 다시 굽기, 인덕션 반사
+    if (moved) shadowDirty = true;
+    if (shadowDirty && frames % 2 === 0) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
     waterTime.value = time; garden?.update(time);
-    if (!DEBUG.has('nomirror')) renderMirror(camera);
+    if (!DEBUG.has('nomirror') && (frames % 2 === 0 || frames < 4)) renderMirror(camera);
     if (DEBUG.has('nopost')) { renderer.toneMapping = THREE.NeutralToneMapping; renderer.render(scene, camera); } else composer.render(dt);   // 진단용(?debug=…)
     if (++frames === 3 && window.rbReady) rbReady();   // 주방·셰프·요리 모델을 다 받고 실제로 그린 뒤 틀에 SCENE_READY
   });

@@ -511,8 +511,11 @@ function sfxFever(){play('combo',.5,1.25)}
 
 /* ---------- 렌더러 + 후처리 ---------- */
 const canvas=$('c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-const PR=Math.min(devicePixelRatio,1.75);renderer.setPixelRatio(PR);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});   // 장면은 후처리 그림판에 그리고 경계는 GradeShader가 다듬어서 화면 MSAA는 쓰이지 않는다
+/* 그리는 해상도는 가로 1920px까지만(전시 규격 1920×1080). 레티나·4K 화면에서 픽셀이 3~4배로 불어나지 않게. ?res=full이면 예전처럼 */
+const RES_CAP=new URLSearchParams(location.search).get('res')==='full'?Infinity:1920;
+const fitPR=()=>Math.min(devicePixelRatio||1,1.75,Math.max(.5,RES_CAP/Math.max(1,innerWidth)));
+let PR=fitPR();renderer.setPixelRatio(PR);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(ENV.board.bg);scene.fog=new THREE.Fog(ENV.board.bg,30,72);
@@ -544,8 +547,9 @@ try{
   bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.6,.5,1.5);composer.addPass(bloom);
   grade=new THREE.ShaderPass(GradeShader);composer.addPass(grade);
 }catch(e){composer=null;console.warn('postprocessing off',e)}
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);if(composer){composer.setPixelRatio(PR);composer.setSize(w,h)}if(grade)grade.uniforms.pixel.value.set(1/(w*PR),1/(h*PR));camera.aspect=w/h;baseFov=w<h?74:55;camera.fov=baseFov;camera.updateProjectionMatrix()}
+function resize(){const w=innerWidth,h=innerHeight;PR=fitPR();renderer.setPixelRatio(PR);renderer.setSize(w,h,false);if(composer){composer.setPixelRatio(PR);composer.setSize(w,h)}if(grade)grade.uniforms.pixel.value.set(1/(w*PR),1/(h*PR));camera.aspect=w/h;baseFov=w<h?74:55;camera.fov=baseFov;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
+window.__game={renderer,scene,camera,get composer(){return composer}};   // 진단용(콘솔에서 렌더 비용 확인)
 
 const hemi=new THREE.HemisphereLight(0xffffff,0x8e94b6,0.72);scene.add(hemi);
 const feverLamp=new THREE.PointLight(0xffd23d,0,26,1.6);feverLamp.position.set(0,4.2,-3.5);scene.add(feverLamp);
