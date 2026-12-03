@@ -154,7 +154,7 @@ async function playPick(el, sp) {
   el.append(fr); el.classList.add('picking');
   const t0 = performance.now();
   const step = now => {
-    const f = Math.min(m.frames - 1, Math.floor((now - t0) / 1000 * m.fps)), pg = Math.floor(f / per), i = f % per;
+    const f = Math.min(m.frames - 1, Math.max(0, Math.floor((now - t0) / 1000 * m.fps))), pg = Math.floor(f / per), i = f % per;
     fr.style.backgroundImage = `url(${pages[pg].src})`;
     fr.style.backgroundSize = `${m.cols * m.cellW * k}px auto`;
     fr.style.backgroundPosition = `${-(i % m.cols) * m.cellW * k}px ${-Math.floor(i / m.cols) * m.cellH * k}px`;
