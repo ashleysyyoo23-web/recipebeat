@@ -154,9 +154,10 @@ function showResult() {
   box.hidden = false; document.body.classList.add('result');
   const fit = () => {
     for (const el of box.querySelectorAll('.side')) {
-      el.style.setProperty('--k', Math.min(el.clientWidth / 1920, el.clientHeight / 1080));
+      el.style.setProperty('--k', Math.min(el.clientWidth / (DUO ? 960 : 1920), el.clientHeight / 1080));
       const p = el.querySelector('.banner p'); p.style.fontSize = '';
-      const w = p.offsetWidth; if (w > 700) p.style.fontSize = 51.546 * 700 / w + 'px';   // 긴 문장은 배너 안에 들어가게 줄인다
+      const fs = DUO ? 40.57 : 51.546, max = DUO ? 551 : 700;   // 2인은 띠지가 작다
+      const w = p.offsetWidth; if (w > max) p.style.fontSize = fs * max / w + 'px';   // 긴 문장은 배너 안에 들어가게 줄인다
     }
   };
   addEventListener('resize', fit); document.fonts.ready.then(fit); fit();
