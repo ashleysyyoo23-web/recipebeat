@@ -624,10 +624,18 @@ async function main() {
   document.getElementById('startBtn').addEventListener('click', () => { ensureAudio(); enter(); });
   function enter() {
     if (!selected || leaving) return;
-    leaving = true; held.clear(); fade.classList.add('on');
+    if (window.rbBusy && rbBusy()) return;
+    leaving = true; held.clear();
     const url = new URL(GAME_URL, location.href); url.searchParams.set('dish', selected.key);   // stew | pork | fish → game.html이 메뉴(곡·채보)를 고정
     for (const k of ['mode', 'c1', 'c2']) if (query.get(k)) url.searchParams.set(k, query.get(k));   // 인원·셰프 고르기 결과를 게임으로 넘긴다
-    setTimeout(() => location.assign(url.href), 480);
+    // 틀 안이면: 메뉴 카드가 꾹 찍히는 확정 동작 → 주문서 전환으로 게임. 틀이 없으면 크림 페이드
+    if (window.rbInFrame) {
+      const spec = DISHES[selected.key], mode = query.get('mode') || '1p';
+      card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap');
+      setTimeout(() => rbGo(url.href, 'ticket', {dish: spec.title, no: +spec.no, level: spec.level, mode, heads: [query.get('c1') || 'croc', mode === '2p' ? query.get('c2') || 'chick' : null]}), 200);
+      return;
+    }
+    fade.classList.add('on'); setTimeout(() => location.assign(url.href), 480);
   }
 
   // ── 이동·충돌 ────────────────────────────────────────────────
@@ -738,7 +746,7 @@ async function main() {
   }
 
   status.hidden = true; if (query.get('ui') !== '0') help.hidden = false;
-  let last = 0, time = 0;
+  let last = 0, time = 0, frames = 0;
   renderer.setAnimationLoop(now => {
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; time += dt;
     move(dt); react(dt, time); fridgeUpdate(dt, time); themeUpdate(dt);
@@ -746,6 +754,7 @@ async function main() {
     waterTime.value = time;
     if (!DEBUG.has('nomirror')) renderMirror(camera);
     if (DEBUG.has('nopost')) { renderer.toneMapping = THREE.NeutralToneMapping; renderer.render(scene, camera); } else composer.render(dt);   // 진단용(?debug=…)
+    if (++frames === 3 && window.rbReady) rbReady();   // 주방·셰프·요리 모델을 다 받고 실제로 그린 뒤 틀에 SCENE_READY
   });
   window.kitchenMenu = {fridgeState, fridgeLamp, knock: () => { ensureAudio(); knock(0); knock(FRIDGE.knockGap); }, THREE, renderer, scene, camera, composer, bloom, sun, player, menus, pads, held, get selected() { return selected; }, enter};
 }

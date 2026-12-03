@@ -35,6 +35,10 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .opt:focus-visible .plate{outline:6px solid var(--pink);outline-offset:8px}
 .hint{left:50%;top:960px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 30px;background:rgba(28,33,82,.92);border-radius:999px;color:#fff;font-size:28px;animation:rise .5s .3s both}
 .hint kbd{padding:2px 14px;border-radius:999px;background:#fff;color:var(--navy);font:400 24px/1.4 'Luckiest Guy',sans-serif}
+.title .logo{animation:beat .822s .6s cubic-bezier(.2,.9,.3,1) infinite;transform-origin:50% 80%}
+@keyframes beat{0%{transform:scale(1.07,.93)}18%{transform:scale(.97,1.04) translateY(-8px)}50%,100%{transform:none}}
+.opt.chosen .plate{animation:chosen .2s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes chosen{0%{transform:translate(-6px,-10px) skewX(-14deg)}45%{transform:translate(4px,4px) skewX(-14deg) scale(.96);box-shadow:4px 6px 0 var(--ink)}100%{transform:translate(-6px,-10px) skewX(-14deg)}}
 #fade{position:fixed;inset:0;background:#fff6e5;opacity:0;pointer-events:none;transition:opacity .4s}#fade.on{opacity:1}
 @keyframes drop{from{opacity:0;transform:translate(-50%,-60px)}}
 @keyframes rise{from{opacity:0;transform:translateY(60px)}}
@@ -60,12 +64,19 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
   <p class="hint bhs"><kbd>← →</kbd> 고르기 <kbd>ENTER</kbd> 결정</p>
 </main>
 <div id="fade"></div>
+<script src="rb-nav.js"></script>
 <script>
 const opts=[...document.querySelectorAll('.opt')];let cur=0,leaving=false;
 const fit=()=>document.documentElement.style.setProperty('--k',Math.min(innerWidth/1920,innerHeight/1080));addEventListener('resize',fit);fit();
 function pick(i){cur=(i+opts.length)%opts.length;opts.forEach((b,j)=>b.setAttribute('aria-checked',j===cur))}
-function go(){if(leaving)return;leaving=true;const u=new URL('select/index.html',location.href);u.searchParams.set('mode',opts[cur].dataset.mode);
-  document.getElementById('fade').classList.add('on');setTimeout(()=>location.assign(u.href),380)}
+/* 고르면: 판이 꾹 눌리는 확정 동작 → 주방 문 전환으로 셰프 고르기 */
+function go(){if(leaving||rbBusy())return;leaving=true;const mode=opts[cur].dataset.mode,u=new URL('select/index.html',location.href);u.searchParams.set('mode',mode);
+  opts[cur].classList.add('chosen');
+  if(rbInFrame)setTimeout(()=>rbGo(u.href,'door',{mode}),170);
+  else{document.getElementById('fade').classList.add('on');setTimeout(()=>location.assign(u.href),380)}}
+/* 지난번에 고른 인원을 기억해 둔다(처음으로 돌아왔을 때) */
+if(rbState('mode')==='2p')pick(1);
+document.fonts.ready.then(()=>Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))).then(()=>rbReady());
 opts.forEach((b,i)=>{b.addEventListener('mouseenter',()=>pick(i));b.addEventListener('click',()=>{pick(i);go()})});
 addEventListener('keydown',e=>{if(e.repeat)return;
   if(['ArrowLeft','KeyA','ArrowUp','KeyW'].includes(e.code)){pick(cur-1);e.preventDefault()}

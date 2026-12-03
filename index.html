@@ -1,29 +1,158 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RECIPE BEAT</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
-/* 셰프를 고른 뒤 영상: 틀 위에 덮어 틀고, 그동안 뒤에서 메뉴 화면을 불러 둔다 */
-#intro{position:fixed;inset:0;z-index:10;background:#fff6e5;opacity:0;transition:opacity .35s;pointer-events:none}
-#intro.on{opacity:1;pointer-events:auto}#intro.out{opacity:0;transition:opacity .7s ease}
-#intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;transition:opacity .4s}
+<style>
+@font-face{font-family:'Black Han Sans';src:url('vendor/BlackHanSans-Regular.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Luckiest Guy';src:url('vendor/luckiest-guy-latin-400-normal.woff2') format('woff2');font-display:block}
+:root{--navy:#1c2152;--ink:#030405;--pink:#ff0f63;--yellow:#fde815;--mint:#45ebc4;--cream:#fff6e5;--k:1}
+html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+/* 셰프를 고른 뒤 영상: 처음 한 번만 틀 위에 덮어 틀고, 그동안 뒤에서 메뉴 화면을 불러 둔다 */
+#intro{position:fixed;inset:0;z-index:30;background:#000;opacity:0;transition:opacity .3s;pointer-events:none}
+#intro.on{opacity:1;pointer-events:auto}#intro.out{opacity:0;transition:opacity .45s ease}
+#intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;transition:opacity .3s}
 #intro.playing video{opacity:1}
 #intro .skip{position:absolute;right:2.2vw;bottom:2.4vw;margin:0;padding:.45em 1.1em;border-radius:999px;background:rgba(28,33,82,.78);color:#fff;font:400 clamp(13px,1.15vw,20px)/1.3 system-ui,sans-serif;opacity:0;transition:opacity .4s 1s}
 #intro.playing .skip{opacity:1}
 #intro .skip kbd{font:inherit;font-weight:700;padding:0 .5em;margin-right:.35em;border-radius:6px;background:#fde815;color:#1c2152}
-@media (prefers-reduced-motion:reduce){#intro,#intro video,#intro .skip{transition:none}}
+
+/* ── 전환 막(TransitionManager) ── 화면마다 요리 테마의 시그니처 전환을 쓴다 */
+#tx{position:fixed;inset:0;z-index:20;pointer-events:none;display:none;overflow:hidden}
+#tx.show{display:block;pointer-events:auto;cursor:progress}
+#tx>div{position:absolute;inset:0}
+#tx .st{position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform:scale(var(--k));pointer-events:none}
+#tx .st>*{position:absolute}
+.lg{font-family:'Luckiest Guy',sans-serif;font-weight:400;white-space:nowrap;margin:0}
+.bhs{font-family:'Black Han Sans',sans-serif;font-weight:400;white-space:nowrap;margin:0}
+#tx .load{left:50%;bottom:70px;transform:translateX(-50%);display:flex;gap:16px;opacity:0;transition:opacity .25s}
+#tx.wait .load{opacity:1;transition-delay:.35s}
+#tx .load i{width:22px;height:22px;border-radius:50%;background:var(--yellow);border:4px solid var(--ink);animation:ld .82s infinite ease-in-out}
+#tx .load i:nth-child(2){animation-delay:.137s}#tx .load i:nth-child(3){animation-delay:.274s}
+@keyframes ld{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-22px)}}
+#tx>div{display:none}
+
+/* 1) 주방 문: 양쪽 문짝이 닫혔다가 앞으로 밀려 열린다 */
+#tx.door>.door{display:block;perspective:1600px}
+.door .leaf{position:absolute;top:0;bottom:0;width:50.4%;background:linear-gradient(90deg,rgba(0,0,0,.08),transparent 12%,transparent 88%,rgba(0,0,0,.1)),#f7ead3;border:0 solid var(--ink);box-sizing:border-box;backface-visibility:hidden}
+.door .l{left:0;border-right-width:8px;transform-origin:0 50%}.door .r{right:0;border-left-width:8px;transform-origin:100% 50%}
+.door .leaf::before{content:'';position:absolute;top:24%;width:min(17vw,30vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75) 0 12%,transparent 13%),radial-gradient(circle,#7fc8ff 0 55%,#4a86c9 56% 69%,#c7ced9 70% 78%,var(--ink) 79% 84%,transparent 85%)}
+.door .l::before{right:16%}.door .r::before{left:16%}
+.door .leaf::after{content:'';position:absolute;left:0;right:0;bottom:0;height:17%;background:repeating-linear-gradient(-45deg,var(--yellow) 0 34px,var(--ink) 34px 50px);border-top:8px solid var(--ink)}
+.door .push{position:absolute;top:58%;width:2.4%;height:15%;border-radius:12px;background:linear-gradient(90deg,#c9ced6,#f4f6f8,#aeb4bd);border:5px solid var(--ink)}
+.door .l .push{right:7%}.door .r .push{left:7%}
+#tx.door.in .l{animation:dIn .36s cubic-bezier(.3,1.3,.55,1) both}#tx.door.in .r{animation:dIn2 .36s cubic-bezier(.3,1.3,.55,1) both}
+#tx.door.out .l{animation:dOut .5s cubic-bezier(.5,0,.75,.4) both}#tx.door.out .r{animation:dOut2 .5s cubic-bezier(.5,0,.75,.4) both}
+@keyframes dIn{from{transform:translateX(-102%)}}@keyframes dIn2{from{transform:translateX(102%)}}
+@keyframes dOut{to{transform:rotateY(-96deg);filter:brightness(.7)}}@keyframes dOut2{to{transform:rotateY(96deg);filter:brightness(.7)}}
+
+/* 2) 칼질: 노란 칼날이 대각선으로 지나가며 남색 막이 썰려 덮이고, 반대쪽으로 썰려 나간다 */
+#tx.slash>.slash{display:block}
+.slash .pane{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.07) 3px,transparent 4px) 0 0/34px 34px,var(--navy)}
+.slash .blade{position:absolute;top:-20%;bottom:-20%;left:0;width:3.2vw;background:linear-gradient(90deg,transparent,#fff 35%,var(--yellow) 60%,transparent);transform:skewX(-16deg);filter:drop-shadow(0 0 18px #fff6a8);opacity:0}
+#tx.slash.in .pane{animation:sIn .4s cubic-bezier(.6,0,.2,1) both}
+#tx.slash.in .blade{animation:bl .4s cubic-bezier(.6,0,.2,1) both}
+#tx.slash.out .pane{animation:sOut .42s cubic-bezier(.6,0,.3,1) both}
+#tx.slash.out .blade{animation:bl .42s cubic-bezier(.6,0,.3,1) both}
+@keyframes sIn{from{clip-path:polygon(0 0,0 0,-24% 100%,-24% 100%)}to{clip-path:polygon(0 0,124% 0,100% 100%,-24% 100%)}}
+@keyframes sOut{from{clip-path:polygon(0 0,124% 0,100% 100%,-24% 100%)}to{clip-path:polygon(124% 0,124% 0,100% 100%,100% 100%)}}
+@keyframes bl{0%{opacity:1;left:-8%}90%{opacity:1}100%{opacity:0;left:112%}}
+.slash .heads{left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:40px;align-items:center}
+.slash .heads img{width:240px;height:240px;object-fit:contain;filter:drop-shadow(8px 10px 0 rgba(3,4,5,.9));animation:hd .45s .12s cubic-bezier(.2,1.6,.4,1) both}
+.slash .heads img:nth-child(3){animation-delay:.2s}
+.slash .heads span{font-size:120px;color:var(--pink);-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;animation:hd .4s .16s cubic-bezier(.2,1.6,.4,1) both}
+#tx.slash.out .heads{animation:hdo .25s ease-in both}
+@keyframes hd{from{transform:scale(0) rotate(-20deg)}}@keyframes hdo{to{transform:translate(-50%,-50%) scale(1.4);opacity:0}}
+
+/* 3) 주문서: 주문 전표가 떨어지고, 막이 위아래로 갈라지며 스테이지가 열린다 */
+#tx.ticket>.ticket{display:block}
+.ticket .bk{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(253,232,21,.2),transparent 60%),radial-gradient(circle,rgba(255,255,255,.07) 3px,transparent 4px) 0 0/34px 34px,var(--navy)}
+#tx.ticket.in .bk{animation:tkB .28s ease-out both}
+#tx.ticket.out .bk{animation:tkO .42s cubic-bezier(.7,0,.3,1) .12s both}
+@keyframes tkB{from{opacity:0}}@keyframes tkO{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(50% 0 50% 0)}}
+.ticket .slip{left:680px;top:150px;width:560px;height:720px;transform-origin:50% -60px}
+.ticket .paper{position:absolute;inset:0;background:#fffdf5;border:7px solid var(--ink);border-bottom:0;box-shadow:16px 18px 0 rgba(3,4,5,.55);
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/40px 51% repeat-x,linear-gradient(#000 0 0) top/100% 51% no-repeat;
+  mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/40px 51% repeat-x,linear-gradient(#000 0 0) top/100% 51% no-repeat}
+.ticket .pin{position:absolute;left:50%;top:-34px;width:56px;height:56px;margin-left:-28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 18%,var(--pink) 20%);border:6px solid var(--ink);z-index:2}
+.ticket .slip p{position:absolute;left:0;right:0;text-align:center}
+.ticket .t1{top:52px;font-size:58px;color:var(--navy);letter-spacing:6px}
+.ticket .t2{top:128px;font-size:28px;color:#5d628a;letter-spacing:3px}
+.ticket .rule{position:absolute;left:44px;right:44px;height:0;border-top:5px dashed #c9c4b4}
+.ticket .r1{top:186px}.ticket .r2{top:470px}
+.ticket .t3{top:226px;font-size:86px;color:var(--ink)}
+.ticket .t4{top:346px;font-size:36px;color:var(--pink)}
+.ticket .t4 i{display:inline-block;width:30px;height:30px;margin:0 4px;border-radius:50%;background:var(--pink);border:4px solid var(--ink);vertical-align:-3px}
+.ticket .t4 i.off{background:#e8e3d4}
+.ticket .chefs{position:absolute;left:0;right:0;top:500px;display:flex;justify-content:center;gap:28px;align-items:center}
+.ticket .chefs img{width:120px;height:120px;object-fit:contain;filter:drop-shadow(5px 6px 0 rgba(3,4,5,.85))}
+.ticket .chefs b{font:400 44px 'Luckiest Guy',sans-serif;color:var(--pink);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
+.ticket .t5{top:640px;font-size:30px;color:var(--navy)}
+.ticket .stamp{left:330px;top:250px;padding:6px 22px 2px;border:7px solid var(--pink);border-radius:14px;color:var(--pink);font-size:54px;transform:rotate(-14deg);opacity:0}
+#tx.ticket.in .slip{animation:tkIn .55s cubic-bezier(.25,1.4,.45,1) both}
+#tx.ticket.wait .stamp,#tx.ticket.out .stamp{animation:stp .3s cubic-bezier(.2,1.6,.4,1) both}
+#tx.ticket.out .slip{animation:tkUp .34s cubic-bezier(.6,0,.8,.4) both}
+@keyframes tkIn{0%{transform:translateY(-1150px) rotate(-10deg)}70%{transform:translateY(0) rotate(3deg)}100%{transform:rotate(-1.5deg)}}
+@keyframes tkUp{from{transform:rotate(-1.5deg)}to{transform:translateY(-1200px) rotate(6deg)}}
+@keyframes stp{from{opacity:0;transform:rotate(-14deg) scale(2.2)}to{opacity:1;transform:rotate(-14deg)}}
+
+/* 4) ORDER UP!: 노란 셔터가 쾅 닫히고 종이 울린 뒤 위아래로 열린다 */
+#tx.orderup>.orderup{display:block}
+.orderup .sh{position:absolute;left:0;right:0;height:50.5%;background:repeating-linear-gradient(0deg,rgba(3,4,5,.1) 0 6px,transparent 6px 60px),var(--yellow)}
+.orderup .top{top:0;border-bottom:9px solid var(--ink)}.orderup .bot{bottom:0;border-top:9px solid var(--ink)}
+.orderup .word{left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);font-size:190px;color:#fff;-webkit-text-stroke:20px var(--ink);paint-order:stroke fill;text-shadow:14px 14px 0 var(--pink)}
+.orderup .bell{left:50%;top:150px;margin-left:-90px;width:180px;height:120px;border-radius:90px 90px 14px 14px;background:linear-gradient(90deg,#b9c0ca,#fff 40%,#9aa2ad);border:8px solid var(--ink);box-sizing:border-box}
+.orderup .bell::before{content:'';position:absolute;left:50%;top:-38px;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:#dfe3e8;border:7px solid var(--ink)}
+.orderup .bell::after{content:'';position:absolute;left:-40px;right:-40px;bottom:-30px;height:26px;border-radius:12px;background:#c9ced6;border:7px solid var(--ink)}
+#tx.orderup.in .top{animation:ouT .26s cubic-bezier(.5,0,.75,0) both}#tx.orderup.in .bot{animation:ouB .26s cubic-bezier(.5,0,.75,0) both}
+#tx.orderup.in .word{animation:ouW .45s .2s cubic-bezier(.2,1.6,.4,1) both}#tx.orderup.in .bell{animation:ring .5s .22s ease-out both}
+#tx.orderup.out .top{animation:ouT .45s cubic-bezier(.6,0,.3,1) reverse both}#tx.orderup.out .bot{animation:ouB .45s cubic-bezier(.6,0,.3,1) reverse both}
+#tx.orderup.out .word,#tx.orderup.out .bell{animation:hdo2 .2s ease-in both}
+@keyframes ouT{from{transform:translateY(-101%)}}@keyframes ouB{from{transform:translateY(101%)}}
+@keyframes ouW{from{transform:translate(-50%,-50%) rotate(-4deg) scale(2.6);opacity:0}}
+@keyframes ring{0%{transform:scale(.4);opacity:0}30%{transform:rotate(-12deg);opacity:1}55%{transform:rotate(9deg)}80%{transform:rotate(-4deg)}}
+@keyframes hdo2{to{opacity:0;transform:translate(-50%,-50%) scale(.6)}}
+
+/* 5) 접시: 흰 접시가 가운데서 크게 덮였다가 쏙 빠진다(다시 하기) */
+#tx.plate>.plate{display:block}
+.plate .disc{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#fff 0 30%,#f1ece2 30.4% 31.5%,#fff 32% 46%,#e2dccf 46.5% 48%,#fbf8f2 48.5%),#fff}
+#tx.plate.in .disc{animation:pIn .38s cubic-bezier(.3,1.15,.5,1) both}
+#tx.plate.out .disc{animation:pOut .36s cubic-bezier(.6,0,.8,.3) both}
+@keyframes pIn{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
+@keyframes pOut{from{clip-path:circle(75% at 50% 50%)}to{clip-path:circle(0% at 50% 50%)}}
+.plate .word{left:50%;top:50%;transform:translate(-50%,-50%);font-size:130px;color:var(--yellow);-webkit-text-stroke:15px var(--ink);paint-order:stroke fill;text-shadow:10px 10px 0 var(--ink)}
+#tx.plate.in .word{animation:ouW .38s .12s cubic-bezier(.2,1.6,.4,1) both}#tx.plate.out .word{animation:hdo2 .18s ease-in both}
+
+/* 0) 기본(처음 켤 때 등): 크림색 막 + 로고 */
+#tx.fade>.fade{display:block}
+.fade .bg{position:absolute;inset:0;background:var(--cream)}
+.fade .logo{left:50%;top:50%;transform:translate(-50%,-50%);font-size:120px;color:var(--yellow);-webkit-text-stroke:13px var(--ink);paint-order:stroke fill;text-shadow:9px 9px 0 var(--ink)}
+#tx.fade.in>.fade{animation:tkB .3s ease-out both}#tx.fade.out>.fade{animation:tkB .4s ease-in reverse both}
+@media (prefers-reduced-motion:reduce){#tx *,#tx *::before,#intro,#intro video{animation-duration:.01s!important;transition:none!important}}
 </style></head>
 <body>
 <!-- 모든 화면(인원 → 셰프 → 메뉴 → 게임 → 서빙)을 이 틀 안에서 차례로 연다.
-     브라우저는 키·클릭이 있었던 페이지에서만 소리를 켜 주는데, 틀은 바뀌지 않으니
-     첫 화면에서 한 번 켠 소리 장치를 게임까지 이어 써서 게임이 키 입력 없이 바로 시작된다. -->
-<iframe id="f" src="start.html" allow="autoplay; fullscreen" title="RECIPE BEAT"></iframe>
-<div id="intro" aria-hidden="true"><video id="iv" src="video/intro.mp4" playsinline preload="auto"></video><p class="skip"><kbd>Enter</kbd>건너뛰기</p></div>
+     틀은 바뀌지 않으니 첫 화면에서 켠 소리 장치를 게임까지 이어 쓰고, 화면 전환도 이 틀이 맡는다. -->
+<iframe id="f" allow="autoplay; fullscreen" title="RECIPE BEAT"></iframe>
+<div id="tx" class="show fade" aria-hidden="true">
+  <div class="fade"><div class="bg"></div><div class="st"><p class="logo lg">RECIPE BEAT</p></div></div>
+  <div class="door"><div class="leaf l"><i class="push"></i></div><div class="leaf r"><i class="push"></i></div></div>
+  <div class="slash"><div class="pane"><div class="st"><div class="heads"></div></div></div><div class="blade"></div></div>
+  <div class="ticket"><div class="bk"></div><div class="st"><div class="slip"><div class="paper"></div><i class="pin"></i>
+    <p class="t1 lg">ORDER</p><p class="t2 lg">#000 · RECIPE BEAT</p><i class="rule r1"></i><p class="t3 bhs">요리</p><p class="t4 bhs"></p><i class="rule r2"></i>
+    <div class="chefs"></div><p class="t5 bhs">주방 준비 중…</p><p class="stamp lg">GO!</p></div></div></div>
+  <div class="orderup"><div class="sh top"></div><div class="sh bot"></div><div class="st"><i class="bell"></i><p class="word lg">ORDER UP!</p></div></div>
+  <div class="plate"><div class="disc"></div><div class="st"><p class="word lg">ONE MORE!</p></div></div>
+  <div class="st"><div class="load"><i></i><i></i><i></i></div></div>
+</div>
+<div id="intro" aria-hidden="true"><video id="iv" src="video/intro.mp4" playsinline preload="metadata"></video><p class="skip"><kbd>Enter</kbd>건너뛰기</p></div>
 <script>
-const f = document.getElementById('f');
+const f = document.getElementById('f'), tx = document.getElementById('tx');
+const fit = () => document.documentElement.style.setProperty('--k', Math.min(innerWidth / 1920, innerHeight / 1080));
+addEventListener('resize', fit); fit();
 let ac = null;
 // 소리 장치를 만들거나 깨워서 돌려준다(키·클릭 순간에 불리면 브라우저가 허락한다)
 window.__rbUnlock = () => {
   if (!ac) {
     const AC = window.AudioContext || window.webkitAudioContext;
     try { ac = new AC({latencyHint: 'interactive'}); } catch (e) { ac = new AC(); }
+    loadSfx();
   }
   if (ac.state !== 'running') {
     ac.resume().catch(() => {});
@@ -34,43 +163,159 @@ window.__rbUnlock = () => {
 const unlock = () => window.__rbUnlock();
 addEventListener('pointerdown', unlock, true); addEventListener('keydown', unlock, true);
 
-// ── 셰프 선택 → 영상 → 메뉴 ──
+// ── 전환 효과음(틀의 소리 장치 하나로) ──
+const sfx = {};
+function loadSfx() {
+  for (const n of ['swish', 'swipe', 'clack', 'pep', 'sparkle'])
+    fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { sfx[n] = buf; }).catch(() => {});
+}
+function snd(n, vol = .5, rate = 1, at = 0) {
+  if (!ac || ac.state !== 'running' || !sfx[n]) return;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = sfx[n]; s.playbackRate.value = rate; g.gain.value = vol;
+  s.connect(g); g.connect(ac.destination); s.start(ac.currentTime + at);
+}
+function bell() {                                        // 주방 종 '띵!'
+  if (!ac || ac.state !== 'running') return;
+  const t = ac.currentTime + .02;
+  for (const [fr, v] of [[1318.5, .22], [1975.5, .12], [2637, .05]]) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = fr; o.type = 'sine';
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + 1.3);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 1.4);
+  }
+}
+const SOUND = {
+  door: {in: () => snd('swish', .45, .8), out: () => snd('swish', .3, 1.15)},
+  slash: {in: () => snd('swipe', .55, 1), out: () => snd('swish', .3, 1.3)},
+  ticket: {in: () => { snd('swish', .35, .9); snd('clack', .5, 1, .38); }, wait: () => snd('pep', .45, 1.2), out: () => snd('swipe', .35, 1.2)},
+  orderup: {in: () => { snd('clack', .6, .7, .2); bell(); }, out: () => snd('swish', .35, 1)},
+  plate: {in: () => snd('clack', .5, 1.3, .1), out: () => snd('swish', .3, 1.4)},
+  fade: {}
+};
+const DUR = {door: [360, 500], slash: [400, 420], ticket: [560, 540], orderup: [480, 450], plate: [380, 360], fade: [300, 400]};
+
+// ── 선택 상태(인원·셰프·메뉴): 다시 하기·처음으로 돌아가도 유지 ──
+const state = (() => { try { return JSON.parse(sessionStorage.getItem('rb-state')) || {}; } catch (e) { return {}; } })();
+const saveState = () => { try { sessionStorage.setItem('rb-state', JSON.stringify(state)); } catch (e) {} };
+
+/* ── TransitionManager ──
+   1 입력 잠금 → 2 확정 효과음 → 3 막 등장 → 4 다음 화면 불러오기 → 5·6 화면이 리소스를 다 받고 첫 프레임을
+   그린 뒤 SCENE_READY를 보낼 때까지 기다림 → 7 막 걷기 → 8 입력 풀기(화면에 SCENE_SHOWN 전달) */
+const RB = window.RB = {busy: true, state, waiting: false};
+let readyFn = null, phase = 'boot', bootT = performance.now();
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function setStyle(style) { tx.className = 'show ' + style; }
+function waitReady(maxMs) {
+  return new Promise(res => {
+    let done = false; const fin = why => { if (done) return; done = true; readyFn = null; clearTimeout(to); res(why); };
+    readyFn = fin; const to = setTimeout(() => fin('timeout'), maxMs);
+  });
+}
+addEventListener('message', e => {
+  if (e.source !== f.contentWindow || !e.data || e.data.type !== 'SCENE_READY') return;
+  RB.lastReady = e.data.page;
+  if (readyFn) readyFn('ready');
+});
+function fillTx(style, o) {
+  const heads = (o.heads || []).filter(Boolean).map(c => `ui/${c}-head.png`);
+  if (style === 'slash') tx.querySelector('.slash .heads').innerHTML = heads.map((h, i) => (i ? '<span class="lg">VS</span>' : '') + `<img src="${h}" alt="">`).join('');
+  if (style === 'ticket') {
+    const q = s => tx.querySelector('.ticket ' + s);
+    q('.t2').textContent = `#${String(o.no || 1).padStart(3, '0')} · ${o.mode === '2p' ? '2P BATTLE' : '1P SOLO'}`;
+    q('.t3').textContent = o.dish || '오늘의 요리';
+    q('.t4').innerHTML = '난이도 ' + [1, 2, 3, 4, 5].map(i => `<i class="${i <= (o.level || 1) ? '' : 'off'}"></i>`).join('');
+    q('.chefs').innerHTML = heads.map((h, i) => (i ? '<b>VS</b>' : '') + `<img src="${h}" alt="">`).join('');
+    q('.t5').textContent = '주방 준비 중…';
+  }
+}
+async function reveal(style) {
+  tx.classList.remove('wait');
+  if (style === 'ticket') { tx.querySelector('.ticket .t5').textContent = '요리 시작!'; SOUND.ticket.wait(); tx.classList.add('wait'); await wait(380); tx.classList.remove('wait'); }
+  tx.classList.remove('in'); void tx.offsetWidth; tx.classList.add('out');
+  (SOUND[style].out || (() => {}))();
+  await wait(DUR[style][1] + (style === 'ticket' ? 140 : 0));
+  tx.className = ''; RB.busy = false; phase = 'idle';
+  try { f.contentWindow.focus(); f.contentWindow.postMessage({type: 'SCENE_SHOWN'}, '*'); } catch (e) {}
+}
+RB.go = (url, style = 'fade', o = {}) => {
+  if (RB.busy && phase !== 'boot') return true;          // 중복 입력 무시(이미 전환 중)
+  if (!DUR[style]) style = 'fade';
+  RB.busy = true; phase = 'go';
+  for (const k of ['mode', 'c1', 'c2', 'dish']) if (o[k] !== undefined) state[k] = o[k];
+  saveState();
+  run(url, style, o);
+  return true;
+};
+async function run(url, style, o) {
+  fillTx(style, o);
+  setStyle(style); void tx.offsetWidth; tx.classList.add('in');
+  (SOUND[style].in || (() => {}))();
+  await wait(DUR[style][0] + 40);
+  // 처음 한 번만 인트로 영상(셰프 → 메뉴). 다시 할 때는 건너뛴다
+  if (o.intro && !state.introSeen) { state.introSeen = 1; saveState(); return playIntro(url, style); }
+  const ready = waitReady(20000);
+  f.src = url;
+  tx.classList.add('wait');
+  await ready;
+  await reveal(style);
+}
+// 맨 처음: 크림색 막 + 로고 → 첫 화면이 준비되면 걷는다
+(async () => {
+  const ready = waitReady(15000);
+  f.src = 'start.html';
+  tx.classList.add('wait');
+  await ready;
+  await wait(Math.max(0, 450 - (performance.now() - bootT)));
+  await reveal('fade');
+})();
+
+// ── 인트로 영상(첫 플레이만) ──
 const intro = document.getElementById('intro'), iv = document.getElementById('iv');
-let introOn = false, introTimer = 0;
+let introOn = false, introTimer = 0, introEnd = null;
 function endIntro() {
   if (!introOn) return; introOn = false; clearTimeout(introTimer);
   intro.classList.add('out');
-  setTimeout(() => { iv.pause(); intro.classList.remove('on', 'out', 'playing'); }, 750);
-  try { f.contentWindow.focus(); } catch (e) {}
+  setTimeout(() => { iv.pause(); intro.classList.remove('on', 'out', 'playing'); }, 480);
+  if (introEnd) introEnd();
 }
-window.__rbPlayIntro = next => {
+async function playIntro(url, style) {
+  const ready = waitReady(40000);
+  f.src = url;                                         // 영상 뒤에서 메뉴(3D 주방)를 미리 불러 둔다
   introOn = true; intro.classList.remove('out'); intro.classList.add('on');
-  f.src = next;                                         // 영상 뒤에서 메뉴(3D 주방)를 미리 불러 둔다
-  iv.currentTime = 0; iv.muted = false;
-  const go = () => iv.play().catch(() => { iv.muted = true; return iv.play(); }).catch(endIntro);
-  setTimeout(go, 250);
+  iv.preload = 'auto'; iv.currentTime = 0; iv.muted = false;
+  const ended = new Promise(r => { introEnd = r; });
+  iv.play().catch(() => { iv.muted = true; return iv.play(); }).catch(endIntro);
   introTimer = setTimeout(endIntro, 30000);             // 영상이 막혀도 30초 뒤엔 메뉴로
-};
+  await ended;
+  tx.classList.add('wait');                             // 영상이 먼저 끝나면 막 위에서 준비를 기다린다
+  await ready;
+  await reveal(style);
+}
 iv.addEventListener('playing', () => intro.classList.add('playing'));
 iv.addEventListener('ended', endIntro);
 iv.addEventListener('error', endIntro);
 intro.addEventListener('click', endIntro);
-// 영상 중 키: 메뉴로 넘기지 않고 Enter·Space·Esc면 건너뛴다
-const introKey = e => {
-  if (!introOn) return false;
-  e.preventDefault(); e.stopImmediatePropagation();
-  if (e.type === 'keydown' && !e.repeat && ['Enter', 'NumpadEnter', 'Space', 'Escape'].includes(e.code)) endIntro();
-  return true;
+// 옛 화면 코드 호환: 셰프 화면이 직접 부르는 경우
+window.__rbPlayIntro = next => RB.go(next, 'slash', {intro: true});
+
+// ── 입력: 전환·영상 중에는 잠그고, 영상 중 Enter·Space·Esc는 건너뛰기 ──
+const gate = e => {
+  if (introOn) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.type === 'keydown' && !e.repeat && ['Enter', 'NumpadEnter', 'Space', 'Escape'].includes(e.code)) endIntro();
+    return true;
+  }
+  if (RB.busy) { if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); return true; }
+  return false;
 };
 f.addEventListener('load', () => {
   let w; try { w = f.contentWindow; document.title = f.contentDocument.title || 'RECIPE BEAT'; } catch (e) { return; }
   for (const t of ['pointerdown', 'keydown', 'touchend']) w.addEventListener(t, unlock, true);
-  for (const t of ['keydown', 'keyup']) w.addEventListener(t, introKey, true);
+  for (const t of ['keydown', 'keyup', 'pointerdown', 'click']) w.addEventListener(t, gate, true);
   f.focus(); try { w.focus(); } catch (e) {}
 });
 // 포커스가 틀 쪽에 남아 있을 때 누른 키는 안쪽 화면으로 넘겨준다
 for (const t of ['keydown', 'keyup']) addEventListener(t, e => {
-  if (introKey(e)) return;
+  if (gate(e)) return;
   try {
     const w = f.contentWindow;
     w.document.dispatchEvent(new w.KeyboardEvent(t, {key: e.key, code: e.code, repeat: e.repeat, shiftKey: e.shiftKey, bubbles: true, cancelable: true}));

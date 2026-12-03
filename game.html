@@ -143,6 +143,19 @@ body::after{content:'';position:fixed;inset:0;z-index:20;background:#fff6e5;opac
 #restart.fgbtn{position:absolute;white-space:nowrap;width:max-content;left:70px;top:166px;transform:scale(1.5);transform-origin:0 0;pointer-events:auto}
 #fgTC .bar{left:-253px;top:47px;width:506px;height:13px}
 #fgTC .head{top:10px;width:79px;height:79px;object-fit:contain;left:calc(-253px - 39.5px + var(--p,0)*506px);transition:left .1s linear}
+/* 요리 완성도 그릇 */
+.bowl{position:absolute;left:272px;top:14px;width:86px;height:70px;--c:#e0702b;--f:0}
+.bowl::before{content:'';position:absolute;left:0;right:0;bottom:0;height:46px;border-radius:0 0 48px 48px;background:#fff;border:6px solid var(--ink);border-top-width:7px;box-sizing:border-box;box-shadow:0 5px 0 var(--ink);z-index:1}
+.bowl .soup{position:absolute;left:7px;right:7px;bottom:7px;height:calc(31px*var(--f));border-radius:0 0 36px 36px;background:radial-gradient(circle at 30% 40%,rgba(255,255,255,.35) 0 4px,transparent 5px),var(--c);z-index:2;transition:height .18s cubic-bezier(.2,1.6,.4,1)}
+.bowl .stm{position:absolute;left:12px;right:12px;top:-6px;height:30px;display:flex;justify-content:space-around;opacity:0;transition:opacity .4s}
+.bowl.hot .stm{opacity:1}
+.bowl .stm i{width:9px;height:26px;border-radius:9px;background:rgba(255,255,255,.85);animation:stm 1.1s ease-in-out infinite}
+.bowl .stm i:nth-child(2){animation-delay:.35s}.bowl .stm i:nth-child(3){animation-delay:.7s}
+@keyframes stm{0%{transform:translateY(10px) scaleY(.5);opacity:0}50%{opacity:1}100%{transform:translateY(-14px) scaleX(.6);opacity:0}}
+.bowl .drop{position:absolute;left:36px;top:-40px;width:16px;height:16px;border-radius:50%;background:var(--dc);border:3px solid var(--ink);z-index:1;animation:drop .32s cubic-bezier(.5,0,.9,.5) forwards}
+@keyframes drop{to{transform:translateY(56px) scale(.6)}}
+.bowl.bump::before{animation:bowlB .18s ease-out}
+@keyframes bowlB{40%{transform:scale(1.12,.9)}}
 #fgBL .badge,#fgBL2 .badge{left:64px;top:-146px;width:191px;height:104px;transform-origin:110px 50px}
 #fgBL .track,#fgBL2 .track{left:248px;top:-122px;width:305px;height:58px}
 #fgBL .cell,#fgBL2 .cell{top:-111px;width:38px;height:35px}
@@ -317,7 +330,7 @@ body.duo #fgTC2{left:69%}
 <div id="fgTL" class="fg"><img class="box" src="ui/score-box.png" alt=""><img class="gloss" src="ui/score-gloss.png" alt=""><span id="sc" class="lg">0</span><b class="tag">1P</b><i class="crown"></i><span class="pcombo" id="pc"><img class="stk" alt=""><b class="lg">0</b><small>COMBO</small></span><span class="fmeter" id="fm"><i></i></span><button id="restart" class="mini fgbtn" aria-label="처음부터 다시 시작"><span class="kc">R</span>처음부터</button></div>
 <div id="fgTR" class="fg"><img class="box" src="ui/score-box.png" alt=""><span id="sc2" class="lg">0</span><b class="tag">2P</b><i class="crown"></i><span class="pcombo" id="pc2"><img class="stk" alt=""><b class="lg">0</b><small>COMBO</small></span><span class="fmeter" id="fm2"><i></i></span></div>
 <div id="split"></div><div id="vs">VS</div><div id="duel"><i></i></div><div class="leadpop" id="leadpop1">역전!</div><div class="leadpop" id="leadpop2">역전!</div><div id="pbar1" class="pbar"><b>1P</b><span id="pname1">크록</span><small>A 왼쪽 · D 오른쪽 · W 점프</small></div><div id="pbar2" class="pbar"><b>2P</b><span id="pname2">탭탭</span><small>← 왼쪽 · → 오른쪽 · ↑ 점프</small></div>
-<div id="fgTC" class="fg"><img class="bar" src="ui/progress-bar.png" alt=""><img class="head" id="fgHead" src="ui/croc-head.png" alt=""></div><div id="fgTC2" class="fg"><img class="bar" src="ui/progress-bar.png" alt=""><img class="head" id="fgHead2" src="ui/chick-head.png" alt=""></div>
+<div id="fgTC" class="fg"><img class="bar" src="ui/progress-bar.png" alt=""><div class="bowl" id="bowl" aria-hidden="true"><i class="soup"></i><b class="stm"><i></i><i></i><i></i></b></div><img class="head" id="fgHead" src="ui/croc-head.png" alt=""></div><div id="fgTC2" class="fg"><img class="bar" src="ui/progress-bar.png" alt=""><div class="bowl" id="bowl2" aria-hidden="true"><i class="soup"></i><b class="stm"><i></i><i></i><i></i></b></div><img class="head" id="fgHead2" src="ui/chick-head.png" alt=""></div>
 <div id="fgBL" class="fg"><img class="badge" src="ui/fever-badge.png" alt="FEVER"><img class="track" src="ui/fever-track.png" alt=""><img class="cell" style="left:268px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:306px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:344px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:382px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:420px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:458px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:496px" src="ui/cell-empty.png" alt=""></div><div id="fgBL2" class="fg"><img class="badge" src="ui/fever-badge.png" alt="FEVER"><img class="track" src="ui/fever-track.png" alt=""><img class="cell" style="left:268px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:306px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:344px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:382px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:420px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:458px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:496px" src="ui/cell-empty.png" alt=""></div>
 <div id="fgBR" class="fg"><div id="fgPts" class="lg"><span class="sh">+ 300</span><span class="fr">+ 300</span></div><img class="track" src="ui/grade-track.png" alt=""><div id="fgGrades"></div></div>
 <div id="hud"><div id="combo"><span class="n" id="cb">0</span></div></div>
@@ -377,6 +390,7 @@ body.duo #fgTC2{left:69%}
   </div>
 </div>
 
+<script src="rb-nav.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/CopyShader.js"></script>
@@ -397,9 +411,21 @@ let BEAT=0.411,T0=0.218,RAW=[],SONG_LEN=86.4;
 const LEN_K=.7,FADE=2;
 const gameLen=dur=>{const bar=4*BEAT;return Math.min(dur,T0+Math.round((dur*LEN_K-T0)/bar)*bar)};
 /* 재료 속도: 시작 1배 → 끝 1.55배로 점점 빨라집니다. 바닥·재료가 같은 거리 함수(dist)로 움직여 서로 어긋나지 않아요. */
-const SPD_UP=.55;let rampL=0;
-const spdK=t=>rampL&&t>0?1+SPD_UP*Math.min(1,t/rampL):1;
-const dist=t=>{if(!rampL||t<=0)return t*SPEED;const u=Math.min(t,rampL);return SPEED*(t+SPD_UP*(u*u/(2*rampL)+(t-u)))};
+/* 재료 속도: 음악 구간(도마 ↔ 인덕션·오븐, 8마디씩)마다 한 단계씩 빨라지고, 불 구간은 조금 더 빠르게.
+   단계가 바뀔 때는 경계 1마디 전부터 부드럽게 바꾼다. 노트 시각·BPM·판정은 그대로, 위치 = 속도를 시간으로 적분한 값 */
+const SPD_UP=.38,SPD_FIRE=.06,SPD_DT=.02;let rampL=0,spdTab=null;
+function buildSpeed(){
+  const secs=ZONES.filter(z=>z[0]<SONG_LEN),n=secs.length,bar=4*BEAT;
+  const lv=secs.map((z,i)=>i?1+SPD_UP*(i/Math.max(1,n-1))+(z[1]!=='board'?SPD_FIRE:0):1);
+  const N=Math.ceil((SONG_LEN+6)/SPD_DT)+1,k=new Float32Array(N),d=new Float64Array(N);
+  for(let j=0;j<N;j++){const t=j*SPD_DT;let v=lv[0];
+    for(let i=1;i<n;i++){const a=Math.min(1,Math.max(0,(t-(secs[i][0]-bar))/bar));v+=(lv[i]-lv[i-1])*a*a*(3-2*a)}
+    k[j]=v;d[j]=j?d[j-1]+(k[j-1]+v)*.5*SPD_DT*SPEED:0}
+  spdTab={k,d,N,lv};
+}
+const spdK=t=>{if(!rampL||!spdTab||t<=0)return 1;return spdTab.k[Math.min(spdTab.N-1,t/SPD_DT|0)]};
+const dist=t=>{if(!rampL||!spdTab||t<=0)return t*SPEED;const x=t/SPD_DT,j=x|0,N=spdTab.N;
+  if(j>=N-1)return spdTab.d[N-1]+(t-(N-1)*SPD_DT)*SPEED*spdTab.k[N-1];const f=x-j;return spdTab.d[j]+(spdTab.d[j+1]-spdTab.d[j])*f};
 const $=id=>document.getElementById(id);
 
 /* ---------- 구간(존): 곡의 에너지 분석 기반 ---------- */
@@ -522,6 +548,7 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);i
 addEventListener('resize',resize);resize();
 
 const hemi=new THREE.HemisphereLight(0xffffff,0x8e94b6,0.72);scene.add(hemi);
+const feverLamp=new THREE.PointLight(0xffd23d,0,26,1.6);feverLamp.position.set(0,4.2,-3.5);scene.add(feverLamp);
 const sun=new THREE.DirectionalLight(0xfff1dc,0.85);sun.position.set(6,14,8);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-12,right:12,top:14,bottom:-14,near:1,far:50});
 sun.target.position.set(0,0,-4);scene.add(sun,sun.target);
@@ -1673,7 +1700,7 @@ const slashGeo=new THREE.RingGeometry(.9,1.25,32,1,Math.PI*.15,Math.PI*.7);
 const slashes=[];for(let i=0;i<4;i++){const m=new THREE.Mesh(slashGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);slashes.push({m,life:0})}
 let slashIdx=0;
 function slash(x,dir,color){const s=slashes[slashIdx++%slashes.length];s.m.visible=true;s.m.layers.set(ownLayer());s.m.position.set(x,1,.2);s.m.rotation.set(-.35,0,dir*.9+(dir<0?Math.PI:0));s.m.material.color.setHex(color);s.life=.18;s.m.scale.setScalar(.8)}
-let feverBeat=-1;
+let feverBeat=-1,feverK=0;
 function updateFx(dt,t){
  for(const w of waves){if(!w.m.visible)continue;w.life-=dt;const k=1-w.life/w.max;w.m.scale.setScalar(.6+w.grow*(1-Math.pow(1-k,3)));w.m.material.opacity=Math.max(0,w.life/w.max)*.9;if(w.life<=0)w.m.visible=false}
  for(const s of stars){if(!s.sp.visible)continue;s.life-=dt;s.v.y-=9*dt;s.sp.position.addScaledVector(s.v,dt);s.sp.material.rotation+=s.spin*dt;const k=s.life/s.max;s.sp.scale.setScalar(s.sz*(k>.8?(1-k)*5:1)*(.4+.6*k));s.sp.material.opacity=Math.min(1,k*1.6);if(s.life<=0)s.sp.visible=false}
@@ -1912,8 +1939,13 @@ function press(k,ts){
     if(n.bad){if(d<=BADW&&d<bb){bb=d;bad=n}}else if(d<=GOOD&&d<bd){bd=d;best=n}}
   if(best)hit(best,bd<=PERF?'PERFECT':'GOOD',t-best.t,t);else if(bad)hitBad(bad,t);else if(k!=='J'){strike(k,null,'WHIFF');sfxWhiff()}
 }
+const BOWL_C={jjigae:'#c9762e',jeyuk:'#e2452e',godeungeo:'#c9a46a'},DROP_C=['#7ee05a','#ff8a3d','#fde815','#ff5fa8','#fff'];
+function bowlFill(){const el=$('bowl'+ljSuf);if(!el)return;const tot=realCount()||1,f=Math.min(1,(stats.PERFECT+stats.GOOD)/tot);
+  el.style.setProperty('--c',BOWL_C[dishId]||'#e0702b');el.style.setProperty('--f',f.toFixed(3));el.classList.toggle('hot',f>.5)}
+function bowlDrop(P){const el=$('bowl'+ljSuf);if(!el||reduce)return;const d=document.createElement('i');d.className='drop';d.style.setProperty('--dc',DROP_C[(Math.random()*DROP_C.length)|0]);
+  el.appendChild(d);setTimeout(()=>{d.remove();bowlFill();if(P){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}},320)}
 function hit(n,j,off,t){
-  n.state=1;stats[j]++;combo++;maxCombo=Math.max(maxCombo,combo);
+  n.state=1;stats[j]++;combo++;maxCombo=Math.max(maxCombo,combo);if(n.type!=='J')bowlDrop(j==='PERFECT');else bowlFill();
   const P=j==='PERFECT';PS.perfRun=P?PS.perfRun+1:0;
   const gain=((P?300:120)+Math.min(combo,100)*5)*(fever?2:1);score+=gain;fgPoints(gain);addFever(P?1:.7);fgGrade(P?'A':'B');
   const tier=combo>=50?3:combo>=30?2:combo>=10?1:0;
@@ -1947,6 +1979,7 @@ function hitBad(n,t){
 /* 썩은 재료를 그냥 보냈을 때: 콤보는 그대로, 점수 +100 */
 function passBad(n){n.state=3;score+=100;fgPoints(100);laneJudge(n.type,'PASS','#45ebc4',false,'good')}
 function miss(n){
+  if(rings[n.type])rings[n.type].userData.miss=1;
   n.state=2;stats.MISS++;combo=0;PS.perfRun=0;fgGrade('C');addFever(-1);laneJudge(n.type,'MISS','#c9cbe0',true);poof(new THREE.Vector3(LANE_X[n.type],.3,.2),4,.35,.8);hurt=.3;sfxMiss();
   if(n.type==='J'){stumble=.45;PS.pshake=.22}else if(!(PS.react&&PS.react.type==='oops')){react('oops');fxSprite(FXT.drop,_v.set(hero.position.x+.38,2.05,.5),{s0:.26,life:.38,v:new THREE.Vector3(.5,.9,0),grav:6,fade:.5})}
 }
@@ -2035,7 +2068,7 @@ async function startGame(withIntro){
   SONG_LEN=gameLen(songBuf.duration);rampL=0;
   stopSong();
   forPlayers(()=>resetPlayer());cues=0;badHint=false;curZone='board';updateCombo();
-  starting=false;$('start').textContent='시작하기';fgReset();
+  starting=false;$('start').textContent='시작하기';fgReset();for(const b of ['bowl','bowl2']){const e=$(b);if(e){e.style.setProperty('--f',0);e.classList.remove('hot');e.querySelectorAll('.drop').forEach(x=>x.remove())}}
   $('menu').classList.add('hidden');$('result').classList.add('hidden');
   if(withIntro===true&&croc&&!reduce){startIntro();return}
   eachHero((h,x)=>h.position.set(x,0,0));
@@ -2045,7 +2078,7 @@ function beginSong(){
   const at=ac.currentTime+0.25;
   src=ac.createBufferSource();src.buffer=songBuf;
   const sg=ac.createGain();src.connect(sg);sg.connect(master);sg.gain.setValueAtTime(1,at+SONG_LEN-FADE);sg.gain.linearRampToValueAtTime(0,at+SONG_LEN);src.onended=()=>sg.disconnect();
-  src.start(at);songCtxStart=at;rampL=SONG_LEN;
+  src.start(at);songCtxStart=at;buildSpeed();rampL=SONG_LEN;
   const lat=ac.outputLatency||ac.baseLatency||0;
   perfStart=performance.now()+(at-ac.currentTime+lat)*1000;resyncClock();
   playing=true;cues=2;
@@ -2086,7 +2119,7 @@ function introStep(it,sc,clock){
   if(n!==intro.count&&n<=3){intro.count=n;if(n<3){countPop(String(3-n));sfxCount(n)}else{countPop('GO!',true);sfxCount(3);intro=null;beginSong()}}
 }
 function finish(){
-  playing=false;stopSong();rampL=0;
+  playing=false;stopSong();rampL=0;endBurst();
   if(MODE==='2p'){finishDuo();return}
   const total=noteTotal(stats),acc=total?(stats.PERFECT+stats.GOOD*.6)/total*100:0;
   $('rk').textContent=acc>=95?'S':acc>=85?'A':acc>=70?'B':'C';play('vo_rank'+$('rk').textContent,1.3,1,.4);
@@ -2099,6 +2132,11 @@ function finish(){
 /* 결과 카드를 잠깐 보여 준 뒤 서빙 화면(serve.html)으로: 등급 S·A → 알맞게, B → 덜 익음, C → 탐 */
 const cookOf=acc=>acc>=85?'good':acc>=70?'raw':'burnt',rankOf=acc=>acc>=95?'S':acc>=85?'A':acc>=70?'B':'C';
 let serveTimer=0,serveUrl='';
+function endBurst(){ // 곡이 끝나는 순간: 셰프 둘레로 재료 조각·별이 튀고 환호
+  try{play('cheer',.5,1);play('vo_complete',1.1,1,.05)}catch(e){}
+  eachHero((h,x)=>{poof(new THREE.Vector3(x,.6,.3),10,.8,1.2);burst(new THREE.Vector3(x,1.2,.3),0xfde815,22,6);burst(new THREE.Vector3(x,1,.3),0xff5fa8,14,5);wave(x,.2,0xffffff,2.4,.4)});
+  if(!reduce)confetti(0);if(MODE==='2p'&&!reduce)confetti(1);
+}
 function toServe(players){
   if(!flowDish)return;
   const u=new URL('serve.html',location.href);u.searchParams.set('dish',FLOW_KEY[dishId]);u.searchParams.set('from','game');
@@ -2110,9 +2148,9 @@ function toServe(players){
   // 같은 요리 다시 하기용
   if(FLOW_AUTO){u.searchParams.set('mode',MODE);u.searchParams.set('c1',charId);if(MODE==='2p')u.searchParams.set('c2',charId2)}
   serveUrl=u.href;$('again').textContent='요리 받기 ▶';$('toMenu').textContent='다시 하기';
-  clearTimeout(serveTimer);document.body.classList.add('toServe');serveTimer=setTimeout(goServe,1400);
+  clearTimeout(serveTimer);if(!window.rbInFrame)document.body.classList.add('toServe');serveTimer=setTimeout(goServe,window.rbInFrame?1250:1400);
 }
-function goServe(){if(!serveUrl)return;clearTimeout(serveTimer);const u=serveUrl;serveUrl='';location.assign(u)}
+function goServe(){if(!serveUrl)return;clearTimeout(serveTimer);const u=serveUrl;serveUrl='';if(window.rbGo)rbGo(u,'orderup',{});else location.assign(u)}
 function finishDuo(){
   const p2=PL[1],acc=st=>{const tot=noteTotal(st);return tot?(st.PERFECT+st.GOOD*.6)/tot*100:0};
   const w=score===p2.score?0:score>p2.score?1:2;
@@ -2191,9 +2229,12 @@ Promise.all([
   loadIngredients(),
   loadDish(dishId),
   loadChar(charId)
-]).then(([models])=>{ingredientModels=models;applyDish(dishId);for(const id in DISHES)if(id!==dishId)loadDish(id).catch(()=>{});useChar(charId);for(const id in CHARS)if(id!==charId)loadChar(id).catch(()=>{});applyMode();if(MODE==='2p')setMode('2p');$('start').disabled=false;$('start').textContent='시작하기';window.__ready=1;if(FLOW_AUTO)flowGo()})
+]).then(([models])=>{ingredientModels=models;applyDish(dishId);if(!flowDish)for(const id in DISHES)if(id!==dishId)loadDish(id).catch(()=>{});useChar(charId);if(!FLOW_AUTO)for(const id in CHARS)if(id!==charId)loadChar(id).catch(()=>{});applyMode();if(MODE==='2p')setMode('2p');$('start').disabled=false;$('start').textContent='시작하기';window.__ready=1;if(FLOW_AUTO){if(window.rbInFrame){if(MODE==='2p')loadChar2(charId2).catch(()=>{}).then(()=>{syncP2Rig();rbReady(flowGo)});else rbReady(flowGo)}else flowGo()}})
  .catch(err=>{$('start').textContent='불러오기 실패';$('msg').textContent='재료를 불러오지 못했어요. 새로고침해 주세요.';console.error(err)});
 
+/* 검증·디버그용 읽기 창구(게임 동작에는 영향 없음) */
+window.__G={get playing(){return playing},get chart(){return chart},gameTime:()=>gameTime(),spdK:t=>spdK(t),get fever(){return fever},get feverK(){return feverK},feverLamp,
+  get score(){return score},get combo(){return combo},get stats(){return stats},get PL(){return PL},get MODE(){return MODE},get spdTab(){return spdTab},asP2:f=>asP2(f),press:(k,ts)=>press(k,ts),realCount:()=>realCount()};
 /* ---------- 업데이트 ---------- */
 const mod=(a,n)=>((a%n)+n)%n;
 const ease=p=>1-Math.pow(1-p,3);
@@ -2212,6 +2253,13 @@ function updateEnv(t,dt){
   floorMat.color.lerp(cTmp.setHex(E.floor),k);wallMat.color.lerp(cTmp.setHex(E.wall),k);
   hemi.color.lerp(cTmp.setHex(E.hemi[0]),k);hemi.groundColor.lerp(cTmp.setHex(E.hemi[1]),k);hemi.intensity+=(E.hemi[2]-hemi.intensity)*k;
   sun.color.lerp(cTmp.setHex(E.sun[0]),k);sun.intensity+=(E.sun[1]-sun.intensity)*k;
+  { // FEVER 박자 조명: 누구든 FEVER면 켜진다. 박 시작에 밝고 박 끝으로 갈수록 어두워짐(곡 박자 기준)
+    const anyF=playing&&(fever||(MODE==='2p'&&PL[1]&&PL[1].fever)),bt=(t-T0)/BEAT,fr=mod(bt,1),bi=Math.floor(bt);
+    feverK+=((anyF?1:0)-feverK)*(1-Math.exp(-dt*6));
+    const pl=reduce?.5:Math.pow(1-fr,2.2);feverLamp.intensity=feverK*(.6+3.4*pl);feverLamp.color.setHex(bi%2?0xff5fa8:0xffd23d);
+    endHeat.material.opacity=.93*(1-feverK*.35)+feverK*.35*pl;hemi.intensity+=feverK*.12*pl-feverK*.05;
+    if(fridgeAura&&fridgeAura.material)fridgeAura.scale.setScalar(1+feverK*.06*pl);
+  }
   tintNow.lerp(new THREE.Vector3(...E.tint),k);if(grade)grade.uniforms.tint.value.copy(tintNow);
   fovOff+=(E.fov-fovOff)*k;curveAmp+=(E.curve-curveAmp)*k;
   pantryWall.visible=zFar==='board';hood.visible=zFar==='stove';fridge.visible=fridgeAura.visible=zFar==='board';if(fridgeModel)fridgeModel.visible=zFar==='board';endHeat.visible=fan.visible=zFar==='oven';
@@ -2352,7 +2400,8 @@ function updateNotes(t,dt){
   }
   // 판정 링: 박자 맥동 + 내 레인에 재료가 들어오기 직전 살짝 밝아짐
   const frac=mod((t-T0)/BEAT,1);
-  for(const k in rings){const r=rings[k],u=r.userData;u.flash=Math.max(0,u.flash-dt*4);
+  for(const k in rings){const r=rings[k],u=r.userData;u.flash=Math.max(0,u.flash-dt*4);u.miss=Math.max(0,(u.miss||0)-dt*3.5);
+    if(u.base===undefined)u.base=r.material.color.getHex();r.material.color.setHex(u.base);if(u.miss>0)r.material.color.lerp(cTmp.setHex(0xff2a4a),Math.min(1,u.miss*1.4));
     const ready=Math.max(0,1-Math.abs(near[k])/.22);
     r.scale.setScalar(1+.08*Math.pow(1-frac,3)+.07*ready+u.flash*.4);r.material.opacity=Math.min(1,.74+.2*ready+u.flash*.3);
     if(u.fill)u.fill.material.opacity=.08+.16*ready+u.flash*.25}

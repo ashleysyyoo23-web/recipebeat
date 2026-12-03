@@ -28,6 +28,10 @@
     tag.innerHTML = MODE === '2p' ? `<b>${step ? '2P' : '1P'}</b>${step ? '2P 셰프를 골라 주세요' : '1P 셰프를 골라 주세요'}` : '<b>1P</b>셰프를 골라 주세요';
   };
   addEventListener('DOMContentLoaded', () => { document.body.append(tag, fade); label(); });
+  // 셰프 3D가 다 준비되면(화면 코드가 <html data-ready>를 붙임) 틀에 SCENE_READY
+  const root = document.documentElement, sig = () => { if (window.rbReady) rbReady(); };
+  if (root.hasAttribute('data-ready')) sig();
+  else new MutationObserver((m, o) => { if (root.hasAttribute('data-ready')) { o.disconnect(); setTimeout(sig, 120); } }).observe(root, {attributes: true});
 
   addEventListener('chef:change', e => { curKey = e.detail.key || ORDER[e.detail.index] || curKey; });
   addEventListener('chef:selected', e => {
@@ -45,12 +49,13 @@
       busy = false; label();
       return;
     }
-    busy = true; fade.classList.add('on');
+    busy = true;
     const u = new URL('../menu.html', location.href);
     u.searchParams.set('mode', MODE); u.searchParams.set('c1', picks[0]);
     if (MODE === '2p') u.searchParams.set('c2', picks[1]);
-    // 바깥 틀(index.html) 안이면 틀이 영상을 틀고 그 뒤에서 메뉴를 연다, 아니면 바로 메뉴로
-    setTimeout(() => { try { if (parent !== window && parent.__rbPlayIntro) { parent.__rbPlayIntro(u.href); return; } } catch (e) {} location.assign(u.href); }, 420);
+    // 바깥 틀(index.html) 안이면: 칼질 전환(고른 셰프 얼굴) → 처음 한 번만 인트로 영상 → 메뉴. 틀이 없으면 바로 메뉴로
+    if (window.rbInFrame) { rbGo(u.href, 'slash', {intro: true, mode: MODE, c1: picks[0], c2: picks[1] || null, heads: picks.slice(0, MODE === '2p' ? 2 : 1)}); return; }
+    fade.classList.add('on'); setTimeout(() => location.assign(u.href), 420);
   }
   addEventListener('pageshow', e => { if (e.persisted) { fade.classList.remove('on'); busy = false; } });
 })();

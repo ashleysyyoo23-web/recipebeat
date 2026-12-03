@@ -66,6 +66,13 @@ body.duo .r1080 .badge b{left:43.3px;top:52px;width:157.4px;font-size:134.6px;-w
 .r1080 .banner p{color:var(--gt)}
 .g-c .r1080 .banner p{text-shadow:0 4px 0 rgba(28,33,82,.55)}
 /* 배경을 살짝 눌러 UI를 띄운다(가장자리 어둡게) */
+/* 2인 승자 발표: 이긴 쪽에 위에서 내려오는 스포트라이트, 진 쪽은 살짝 어둡게(무승부는 둘 다 그대로) */
+body.duo #result .side.winner::after,body.duo #result .side.loser::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;animation:rFade .5s 1.05s both}
+body.duo #result .side.winner::after{background:conic-gradient(from 160deg at 50% -8%,transparent 0deg,rgba(255,246,190,.34) 14deg,rgba(255,246,190,.34) 26deg,transparent 40deg),radial-gradient(ellipse 46% 20% at 50% 74%,rgba(255,240,170,.38),transparent 70%);mix-blend-mode:screen}
+body.duo #result .side.loser::after{background:rgba(14,16,46,.38)}
+body.duo #result .side>.r1080{z-index:1}
+body.duo #result .side.winner .win{animation:rWin2 .5s 1.1s cubic-bezier(.2,1.6,.4,1) both,winPulse .9s 1.7s ease-in-out infinite alternate}
+@keyframes winPulse{to{transform:rotate(-6deg) scale(1.08)}}
 #result .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 65% at 50% 62%,transparent 40%,rgba(14,16,46,.5) 100%),linear-gradient(rgba(14,16,46,.28),transparent 32%);animation:rFade .6s both}
 /* 1인: 등급 묶음을 차분한 벽 쪽으로 올려 요리와 겹치지 않게 */
 .r1080 .badge{top:120px}.r1080 .banner{top:197.68px}
@@ -172,4 +179,4 @@ body:not(.duo) .r1080 .stats .combo b,body:not(.duo) .r1080 .stats .combo small{
 body.result .ptag{display:none}
 [hidden]{display:none!important}</style>
 <script type="importmap">{"imports":{"three":"./vendor3/three.module.js","three/addons/":"./vendor3/addons/","postprocessing":"./vendor3/postprocessing.js","three.quarks":"./vendor3/three.quarks.js","quarks.core":"./vendor3/quarks.core.js"}}</script>
-<canvas aria-label="서빙 시점샷"></canvas><nav aria-label="시점 설정"></nav><output>공간을 불러오는 중…</output><div class="split"></div><p class="ptag p1">1P</p><p class="ptag p2">2P</p><div id="result" hidden></div><script type="module" src="./render/pov.js"></script></html>
+<canvas aria-label="서빙 시점샷"></canvas><nav aria-label="시점 설정"></nav><output>공간을 불러오는 중…</output><div class="split"></div><p class="ptag p1">1P</p><p class="ptag p2">2P</p><div id="result" hidden></div><script src="rb-nav.js"></script><script type="module" src="./render/pov.js"></script></html>

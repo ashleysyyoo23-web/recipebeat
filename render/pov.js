@@ -207,7 +207,8 @@ function showResult() {
           <div class="bubble"><i class="pl"></i><p class="bhs"><b>${line[0]}</b><br>${line[1]}</p></div><p class="name bhs">${chef.name}</p></div>` : ''}`;
     const tag = DUO ? `<div class="score"><img class="bg" src="ui/figma/score_tag.svg" alt=""><p class="lg">${who}<b class="bhs">${chef ? chef.name : ''}</b></p><img class="note" src="ui/figma/score_note.svg" alt=""></div>` : '';
     const winTag = !DUO ? '' : win === -1 ? '<p class="win draw lg">DRAW</p>' : win === (n ? 2 : 1) ? '<p class="win lg">WIN!</p>' : '';
-    return `<div class="side g-${g || 'x'} r-${cook}" data-sp="${chef ? chef.sp : ''}"><div class="vig"></div><div class="r1080">${tag}
+    const wl = !DUO || win === -1 ? '' : win === (n ? 2 : 1) ? ' winner' : ' loser';
+    return `<div class="side g-${g || 'x'} r-${cook}${wl}" data-sp="${chef ? chef.sp : ''}"><div class="vig"></div><div class="r1080">${tag}
       <div class="hero"><div class="banner"><img class="bg" src="ui/figma/result_banner${suf}.svg" alt=""><img class="note" src="ui/figma/result_banner_note${suf}.svg" alt=""><p class="bhs">${[...COOK_LINE[cook](name)].map((ch, i) => `<span style="animation-delay:${(.5 + i * .035).toFixed(3)}s">${ch}</span>`).join('')}</p></div>
       <div class="badge" role="img" aria-label="등급 ${rank}">${badge}</div>${winTag}</div>${stats}</div></div>`;
   };
@@ -231,8 +232,11 @@ function showResult() {
   box.querySelectorAll('.combo b, .cb b').forEach(el => countUp(el, +el.dataset.n, 1.95, .6, v => Math.round(v)));
   // 성공(S·A)이면 셰프가 폴짝 뛰며 기뻐한다
   box.querySelectorAll('.side.r-good').forEach(el => { const b = el.querySelector('.chef .body'); if (b && el.dataset.sp) setTimeout(() => playPick(b, el.dataset.sp), 900); });
-  const back = () => location.assign(new URL('start.html', location.href).href);
-  const retry = () => { const u = new URL('game.html', location.href); u.searchParams.set('dish', dishKey); for (const k of ['mode', 'c1', 'c2']) if (query.get(k)) u.searchParams.set(k, query.get(k)); location.assign(u.href); };
+  // 처음으로 → 주방 문 전환, 다시 하기 → 짧은 접시 와이프 후 바로 게임(인원·셰프·메뉴 그대로)
+  let leaving = false;
+  const go = (u, style) => { if (leaving || (window.rbBusy && rbBusy())) return; leaving = true; if (window.rbGo) rbGo(u, style, {}); else location.assign(u); };
+  const back = () => go(new URL('start.html', location.href).href, 'door');
+  const retry = () => { const u = new URL('game.html', location.href); u.searchParams.set('dish', dishKey); for (const k of ['mode', 'c1', 'c2']) if (query.get(k)) u.searchParams.set(k, query.get(k)); go(u.href, 'plate'); };
   addEventListener('keydown', e => {
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); back(); }
     else if (canRetry && e.code === 'KeyR' && !e.repeat) { e.preventDefault(); retry(); }
@@ -587,11 +591,13 @@ async function run() {
     return sides.map((sd, i) => ({x: r.left + i * vw + sx, y: sy, area: [r.left + i * vw, r.left + (i + 1) * vw], power: CHEER[sd.cook] ?? 1}));
   }
   let t = freezeAt ?? 0, playing = freezeAt === null;
+  // 틀 안에서는 전환 막이 다 걷힌 뒤(SCENE_SHOWN)에 접시 연출을 시작한다 → 접시 등장·뚜껑 팝을 놓치지 않게
+  let hold = !!window.rbInFrame && playing, readySent = false;
   playBtn.addEventListener('click', () => { t = 0; playing = true; });
   let last = performance.now();
   renderer.setAnimationLoop(now => {
     const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
-    if (playing) { t += dt; if (t >= TL.end) { t = TL.end; playing = false; } }
+    if (playing && !hold) { t += dt; if (t >= TL.end) { t = TL.end; playing = false; } }
     pose(t); stage(t); fadeLeftWall(t);
     for (const sd of sides) if (sd.smoke) sd.smoke.update(t - TL.pop, dt);
     if (!DUO) {
@@ -617,6 +623,7 @@ async function run() {
     if (t < TL.pop) celebrated = false;
     else if (!celebrated) { celebrated = true; celebration.fire(dishScreens); if (FROM_GAME) showResult(); }
     if (!status.hidden) { status.hidden = true; document.documentElement.dataset.rendered = 'move'; }
+    if (!readySent && window.rbReady) { readySent = true; rbReady(() => { hold = false; last = performance.now(); }); }
   });
   // 디버그: 특정 시각으로 이동
   Object.assign(window, {POV: {CLOCHE, FINAL, BURST, DRUM, SMOKE, sides, get smoke() { return sides[0].smoke; }, renderer, scene, bakeMix, pose, stage, camera, gltf, lid, dish: sides[0].dish, wall, seek: s => { t = s; playing = false; }, play: () => playBtn.click()}});
