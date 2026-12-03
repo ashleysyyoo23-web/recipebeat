@@ -393,6 +393,13 @@ const LANE_X={L:-1.7,R:1.7,J:0};
 let curOwner=0;const ownLayer=()=>curOwner<0?0:curOwner+1;const setLayer=(o,l)=>o.traverse(c=>c.layers.set(l));
 const LCOL={L:0xff7896,R:0xffd21f};
 let BEAT=0.411,T0=0.218,RAW=[],SONG_LEN=86.4;
+/* 본게임 길이: 곡의 70%에서 마디에 맞춰 끊고, 마지막 2초는 음악을 줄여 끝냅니다. */
+const LEN_K=.7,FADE=2;
+const gameLen=dur=>{const bar=4*BEAT;return Math.min(dur,T0+Math.round((dur*LEN_K-T0)/bar)*bar)};
+/* 재료 속도: 시작 1배 → 끝 1.55배로 점점 빨라집니다. 바닥·재료가 같은 거리 함수(dist)로 움직여 서로 어긋나지 않아요. */
+const SPD_UP=.55;let rampL=0;
+const spdK=t=>rampL&&t>0?1+SPD_UP*Math.min(1,t/rampL):1;
+const dist=t=>{if(!rampL||t<=0)return t*SPEED;const u=Math.min(t,rampL);return SPEED*(t+SPD_UP*(u*u/(2*rampL)+(t-u)))};
 const $=id=>document.getElementById(id);
 
 /* ---------- 구간(존): 곡의 에너지 분석 기반 ---------- */
@@ -1396,8 +1403,8 @@ function updateScenery(t){
  for(const {zone,rows,batches} of repeatSets){
    let count=0;
    for(const {row,dz,transform} of rows){
-     const z=mod(row*TL+t*SPEED+dz,TLEN)-(TLEN-12);
-     if(z < -66 || z>12 || zoneAt(t+Math.max(0,-z)/SPEED)!==zone)continue;
+     const z=mod(row*TL+dist(t)+dz,TLEN)-(TLEN-12);
+     if(z < -66 || z>12 || zoneAt(t+Math.max(0,-z)/(SPEED*spdK(t)))!==zone)continue;
      {
        rowMatrix.copy(transform);rowMatrix.elements[14]=z;
        for(const {batch,local} of batches)batch.setMatrixAt(count,partMatrix.multiplyMatrices(rowMatrix,local));
@@ -1605,7 +1612,29 @@ function nextIngredient(){
 }
 /* 노트 풀: 재료·밀대 모델을 매번 복제하지 않고 다시 씁니다. 재료 밑에는 레인 색 바닥 마커가 붙어 판정 링에 들어오는 순간이 보입니다. */
 const notePool={},MARK_GEO=new THREE.CircleGeometry(.6,32);MARK_GEO.rotateX(-Math.PI/2);
-function makeNote(type){
+const ROT_MAT=new Map();
+function rotten(m){if(m===OUTI)return m;if(!ROT_MAT.has(m)){const r=m.clone();r.color=new THREE.Color(0x6f7d3a);if(!m.map)r.color.multiply(m.color.clone().lerp(new THREE.Color(0x5b5070),.55));r.envMapIntensity=.2;ROT_MAT.set(m,r)}return ROT_MAT.get(m)}
+const XBAR=new THREE.PlaneGeometry(1.3,.22);XBAR.rotateX(-Math.PI/2);
+const FLY_GEO=new THREE.SphereGeometry(.05,6,4),STINK_GEO=new THREE.SphereGeometry(.16,8,6);
+function makeBad(){
+  const ing=nextIngredient(),key='bad_'+ing.id,pool=notePool[key]||(notePool[key]=[]);let g=pool.pop();
+  if(!g){g=new THREE.Group();const inner=new THREE.Group(),half=new THREE.Group();g.add(inner);g.add(half);
+    const mdl=ing.model.clone(true);mdl.traverse(o=>{if(o.isMesh)o.material=rotten(o.material)});inner.add(mdl);
+    const mk=new THREE.Mesh(MARK_GEO,basic(0xff2a4a,{transparent:true,opacity:0,depthWrite:false,toneMapped:false}));mk.position.y=.035;mk.renderOrder=1;g.add(mk);
+    const xm=basic(0xff2a4a,{transparent:true,opacity:.9,depthWrite:false,toneMapped:false}),xg=new THREE.Group();
+    for(const r of[1,-1]){const b=new THREE.Mesh(XBAR,xm);b.rotation.y=r*Math.PI/4;b.renderOrder=2;xg.add(b)}xg.position.y=.045;g.add(xg);
+    const stink=new THREE.Group();inner.add(stink);
+    for(let i=0;i<3;i++){const p=new THREE.Mesh(STINK_GEO,basic(0x86c63e,{transparent:true,opacity:.8,depthWrite:false}));p.userData.ph=i/3;stink.add(p)}
+    for(let i=0;i<2;i++){const f=new THREE.Mesh(FLY_GEO,basic(0x1c2152));f.userData.ph=i*.5;f.userData.fly=1;stink.add(f)}
+    Object.assign(g.userData,{inner,half,mark:mk,xg,stink,col:0x9be15d,ing:ing.id,key,bad:true});scene.add(g)}
+  const {inner,half,mark}=g.userData;
+  g.visible=true;g.scale.setScalar(1);g.rotation.set(0,0,0);
+  inner.position.set(0,0,0);inner.rotation.set(0,0,0);inner.scale.setScalar(.92);half.visible=false;
+  mark.visible=true;mark.material.opacity=0;g.userData.xg.visible=true;
+  return g;
+}
+function makeNote(type,bad){
+  if(bad)return makeBad();
   if(type==='J'){const pool=notePool.J||(notePool.J=[]);let g=pool.pop();
     if(!g){g=new THREE.Group();const roll=new THREE.Group();g.add(roll);roll.position.y=.38;g.userData.roll=roll;g.userData.key='J';
       const b=mesh(GI.log,M.pin);b.rotation.z=Math.PI/2;b.castShadow=true;roll.add(b);
@@ -1773,7 +1802,7 @@ function hitFx(pos,lane,ing,P,tier){
 function jumpFx(){fxSprite(FXT.ring,_v.set(hero.position.x,.3,.2),{s0:.6,s1:2.4,life:.2,fade:.25});fxSprite(FXT.core,_v.set(hero.position.x,.25,.25),{s0:.9,s1:.4,life:.1,color:0xffe14d})}
 
 /* ---------- 게임 상태 ---------- */
-let chart=[],active=[],spawnIdx=0,judgeIdx=0;
+let chart=[],active=[],spawnIdx=0,judgeIdx=0,badHint=false;
 let perfStart=0,offsetMs=0;
 let score=0,combo=0,maxCombo=0,stats={PERFECT:0,GOOD:0,MISS:0};
 let swing={t:-9,dir:'L'},jumpAt=-9,hurt=0,stumble=0,shake=0,cues=0,flash=0,curZone='board';
@@ -1793,7 +1822,29 @@ function resyncClock(){
   const est=ts.performanceTime+perfShift-(ts.contextTime-songCtxStart)*1000,d=est-perfStart;
   if(Math.abs(d)>45)perfStart=est;else perfStart+=d*.06;
 }
-const buildChart=()=>RAW.map(([e,type])=>({t:T0+e*BEAT/2,type,state:0,mesh:null}));
+/* 채보: 끊는 지점(SONG_LEN - FADE) 뒤 노트는 빼고, 빈 박자에 '썩은 재료'(치면 안 되는 노트)를 섞습니다.
+   · 처음 15%는 연습 구간이라 안 나오고, 뒤로 갈수록 자주 나옵니다
+   · 같은 레인의 진짜 재료와는 한 박 이상, 다른 레인과는 반 박 이상 떨어뜨리고, 밀대(점프) 근처엔 넣지 않습니다
+   · 시드가 고정이라 같은 메뉴는 늘 같은 자리에 나오고, 2인 대결에서도 두 사람이 똑같이 받습니다 */
+const buildChart=()=>{
+  const end=SONG_LEN-FADE-.2,raw=RAW.filter(([e])=>T0+e*BEAT/2<=end);
+  const out=raw.map(([e,type])=>({t:T0+e*BEAT/2,type,state:0,mesh:null}));
+  if(raw.length<2)return out;
+  let sd=12345;const rn=()=>(sd=(sd*1103515245+12345)&0x7fffffff)/0x7fffffff;
+  const at={};for(const [e,ty] of raw)(at[e]||(at[e]=[])).push(ty);
+  const near=(e,d,f)=>{for(let x=e-d;x<=e+d;x++)if(at[x]&&at[x].some(f))return true;return false};
+  let last=-99;
+  for(let e=raw[0][0]+1;e<raw[raw.length-1][0];e++){
+    const t=T0+e*BEAT/2,prog=t/SONG_LEN;
+    if(prog<.15||e-last<8||at[e]||near(e,2,ty=>ty==='J'))continue;
+    const lanes=['L','R'].filter(L=>!near(e,1,ty=>ty===L));
+    if(!lanes.length||rn()>.18+.3*prog)continue;
+    out.push({t,type:lanes[Math.floor(rn()*lanes.length)],bad:true,state:0,mesh:null});last=e;
+  }
+  return out.sort((a,b)=>a.t-b.t);
+};
+const realCount=()=>chart.reduce((k,n)=>k+(n.bad?0:1),0);
+const noteTotal=st=>realCount()+(st.BAD||0);   // 썩은 재료를 친 횟수는 MISS로 세고 분모에도 더합니다
 
 function pop(el,txt,color,sub){el.querySelector('.jt,.rib').textContent=txt;const s=el.querySelector('.js');if(s)s.textContent=sub||'';if(color)el.style.setProperty('--c',color);el.style.setProperty('--rot',(Math.random()*10-6).toFixed(1)+'deg');el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
 let shown=0,lastCombo=0;
@@ -1856,9 +1907,10 @@ function press(k,ts){
   if(!playing)return;
   const t=gameTimeAt(ts),clock=performance.now()/1000;
   if(k==='J'){if(clock-jumpAt>.3){jumpAt=clock;sfxJump();if(Math.random()<.35)voice('hup')}}
-  let best=null,bd=1;
-  for(let i=judgeIdx;i<chart.length;i++){const n=chart[i];if(n.t-t>GOOD)break;if(n.state||n.type!==k)continue;const d=Math.abs(n.t-t);if(d<=GOOD&&d<bd){bd=d;best=n}}
-  if(best)hit(best,bd<=PERF?'PERFECT':'GOOD',t-best.t,t);else if(k!=='J'){strike(k,null,'WHIFF');sfxWhiff()}
+  let best=null,bd=1,bad=null,bb=1;
+  for(let i=judgeIdx;i<chart.length;i++){const n=chart[i];if(n.t-t>GOOD)break;if(n.state||n.type!==k)continue;const d=Math.abs(n.t-t);
+    if(n.bad){if(d<=BADW&&d<bb){bb=d;bad=n}}else if(d<=GOOD&&d<bd){bd=d;best=n}}
+  if(best)hit(best,bd<=PERF?'PERFECT':'GOOD',t-best.t,t);else if(bad)hitBad(bad,t);else if(k!=='J'){strike(k,null,'WHIFF');sfxWhiff()}
 }
 function hit(n,j,off,t){
   n.state=1;stats[j]++;combo++;maxCombo=Math.max(maxCombo,combo);
@@ -1873,7 +1925,7 @@ function hit(n,j,off,t){
   if(Math.random()<(P?.14:.06))voice(Math.random()<.5?'hut':'ha');
   if(P&&PS.perfRun>0&&PS.perfRun%8===0){react('joy');voice('yay')}
   const s=n.type==='L'?-1:1,m=n.mesh,{inner,half,mark}=m.userData;
-  m.position.set(LANE_X[n.type],0,Math.min(.2,-(n.t-t)*SPEED));
+  m.position.set(LANE_X[n.type],0,Math.min(.2,-(dist(n.t)-dist(t))));
   half.visible=true;half.position.set(.2,inner.position.y,0);half.rotation.copy(inner.rotation);half.scale.copy(inner.scale);half.scale.x*=.56;inner.scale.x*=.56;inner.position.x=-.2;
   if(mark)mark.visible=false;
   n.fly=true;n.sep=P?3.6:2.8;n.v=new THREE.Vector3(s*rnd(3,4.4)*(P?1.15:1),P?9.5:8,-1.2);n.spin=(P?12:9)*s;n.life=.85;
@@ -1882,12 +1934,24 @@ function hit(n,j,off,t){
   rings[n.type].userData.flash=P?1:.6;
   const S=STRIKE[charId]||STRIKE.croc;PS.pshake=Math.max(PS.pshake,S.shake*(P?1:.55)*(1+.15*tier));
 }
+/* 썩은 재료를 쳤을 때: 콤보 끊김 · 점수 -300 · FEVER 게이지 감소 · MISS 1개 */
+const BADW=.11;
+function hitBad(n,t){
+  n.state=2;stats.MISS++;stats.BAD=(stats.BAD||0)+1;combo=0;PS.perfRun=0;score=Math.max(0,score-300);shown=score;$(scId).textContent=score.toLocaleString();
+  fgGrade('C');addFever(-1.5);laneJudge(n.type,'으악!','#9be15d',true);hurt=.35;strike(n.type,null,'WHIFF');
+  play('squish',.7,.75);sfxMiss();react('oops');PS.pshake=Math.max(PS.pshake,.2);
+  const m=n.mesh;if(m){m.position.set(LANE_X[n.type],0,Math.min(.2,-(dist(n.t)-dist(t))));poof(new THREE.Vector3(m.position.x,.5,m.position.z+.2),7,.45,1);
+    burst(new THREE.Vector3(m.position.x,.6,m.position.z+.2),0x9be15d,14,4);m.userData.xg.visible=false;
+    n.fly=true;n.sep=0;n.v=new THREE.Vector3((n.type==='L'?-1:1)*2,6,-1);n.spin=6;n.life=.6}
+}
+/* 썩은 재료를 그냥 보냈을 때: 콤보는 그대로, 점수 +100 */
+function passBad(n){n.state=3;score+=100;fgPoints(100);laneJudge(n.type,'PASS','#45ebc4',false,'good')}
 function miss(n){
   n.state=2;stats.MISS++;combo=0;PS.perfRun=0;fgGrade('C');addFever(-1);laneJudge(n.type,'MISS','#c9cbe0',true);poof(new THREE.Vector3(LANE_X[n.type],.3,.2),4,.35,.8);hurt=.3;sfxMiss();
   if(n.type==='J'){stumble=.45;PS.pshake=.22}else if(!(PS.react&&PS.react.type==='oops')){react('oops');fxSprite(FXT.drop,_v.set(hero.position.x+.38,2.05,.5),{s0:.26,life:.38,v:new THREE.Vector3(.5,.9,0),grav:6,fade:.5})}
 }
 function checkMiss(t){
-  for(let i=judgeIdx;i<chart.length;i++){const n=chart[i];if(n.t>t)break;if(n.state===0&&t-n.t>LATE)miss(n)}
+  for(let i=judgeIdx;i<chart.length;i++){const n=chart[i];if(n.t>t)break;if(n.state===0&&t-n.t>LATE){if(n.bad)passBad(n);else miss(n)}}
   while(judgeIdx<chart.length&&chart[judgeIdx].state!==0)judgeIdx++;
 }
 
@@ -1940,7 +2004,7 @@ function applyMode(){
   hero2.visible=shadow2.visible=rings2.L.visible=rings2.R.visible=duo;
   const fs=fenceSet();if(fs)fs.batches.forEach(b=>b.batch.visible=true);
   CAM_GAME.p.set(0,duo?5.3:4.7,duo?8.6:7.6);
-  Object.assign(PL[1],{PS:freshPS(),fever:false,feverPts:0,feverEnd:0,feverCount:0,feverBeat:-1,chart:[],active:[],spawnIdx:0,judgeIdx:0,score:0,combo:0,maxCombo:0,stats:{PERFECT:0,GOOD:0,MISS:0},swing:{t:-9,dir:'L'},jumpAt:-9,hurt:0,stumble:0,shown:0,lastCombo:0,
+  Object.assign(PL[1],{PS:freshPS(),fever:false,feverPts:0,feverEnd:0,feverCount:0,feverBeat:-1,chart:[],active:[],spawnIdx:0,judgeIdx:0,score:0,combo:0,maxCombo:0,stats:{PERFECT:0,GOOD:0,MISS:0,BAD:0},swing:{t:-9,dir:'L'},jumpAt:-9,hurt:0,stumble:0,shown:0,lastCombo:0,
     hero:hero2,arcs:arcs2,rings:rings2,shadowBlob:shadow2,ljSuf:'2',scId:'sc2',jScale:1,trackX:0,lane:{L:-1.7,R:1.7,J:0},charId:charId2});
   rings2.L.position.x=-1.7;rings2.R.position.x=1.7;shadow2.position.x=0;hero2.position.x=0;
   syncP2Rig();
@@ -1955,7 +2019,7 @@ async function selectChar2(id){charId2=id;try{localStorage.setItem('kc-char2',id
   if(charId2===id){syncP2Rig()}}
 function resetPlayer(){
   for(const n of active)freeNote(n.mesh);
-  active=[];chart=buildChart();spawnIdx=0;judgeIdx=0;score=0;combo=0;maxCombo=0;stats={PERFECT:0,GOOD:0,MISS:0};shown=0;lastCombo=0;
+  active=[];chart=buildChart();spawnIdx=0;judgeIdx=0;score=0;combo=0;maxCombo=0;stats={PERFECT:0,GOOD:0,MISS:0,BAD:0};shown=0;lastCombo=0;
   swing={t:-9,dir:'L'};jumpAt=-9;hurt=0;stumble=0;$(scId).textContent='0';
   Object.assign(PS,freshPS());lastLead=-1;fxClear();
   if(fever)setFever(false);feverPts=0;feverEnd=0;feverCount=0;feverBeat=-1;fgGauge();
@@ -1968,9 +2032,9 @@ async function startGame(withIntro){
   if(ac.state!=='running'){try{await ac.resume()}catch(e){}}
   decodeSfx();
   if(!songBuf){$('start').textContent='음악 불러오는 중…';const id=dishId;const buf=await ac.decodeAudioData(songBytes.slice(0));dishData[id].buf=buf;if(id===dishId)songBuf=buf}
-  SONG_LEN=songBuf.duration;
+  SONG_LEN=gameLen(songBuf.duration);rampL=0;
   stopSong();
-  forPlayers(()=>resetPlayer());cues=0;curZone='board';updateCombo();
+  forPlayers(()=>resetPlayer());cues=0;badHint=false;curZone='board';updateCombo();
   starting=false;$('start').textContent='시작하기';fgReset();
   $('menu').classList.add('hidden');$('result').classList.add('hidden');
   if(withIntro===true&&croc&&!reduce){startIntro();return}
@@ -1979,7 +2043,9 @@ async function startGame(withIntro){
 }
 function beginSong(){
   const at=ac.currentTime+0.25;
-  src=ac.createBufferSource();src.buffer=songBuf;src.connect(master);src.start(at);songCtxStart=at;
+  src=ac.createBufferSource();src.buffer=songBuf;
+  const sg=ac.createGain();src.connect(sg);sg.connect(master);sg.gain.setValueAtTime(1,at+SONG_LEN-FADE);sg.gain.linearRampToValueAtTime(0,at+SONG_LEN);src.onended=()=>sg.disconnect();
+  src.start(at);songCtxStart=at;rampL=SONG_LEN;
   const lat=ac.outputLatency||ac.baseLatency||0;
   perfStart=performance.now()+(at-ac.currentTime+lat)*1000;resyncClock();
   playing=true;cues=2;
@@ -2020,13 +2086,13 @@ function introStep(it,sc,clock){
   if(n!==intro.count&&n<=3){intro.count=n;if(n<3){countPop(String(3-n));sfxCount(n)}else{countPop('GO!',true);sfxCount(3);intro=null;beginSong()}}
 }
 function finish(){
-  playing=false;stopSong();
+  playing=false;stopSong();rampL=0;
   if(MODE==='2p'){finishDuo();return}
-  const total=chart.length,acc=total?(stats.PERFECT+stats.GOOD*.6)/total*100:0;
+  const total=noteTotal(stats),acc=total?(stats.PERFECT+stats.GOOD*.6)/total*100:0;
   $('rk').textContent=acc>=95?'S':acc>=85?'A':acc>=70?'B':'C';play('vo_rank'+$('rk').textContent,1.3,1,.4);
   $('rs').textContent=`점수 ${score.toLocaleString()} · 정확도 ${acc.toFixed(1)}%`;
   $('rp').textContent=stats.PERFECT;$('rg').textContent=stats.GOOD;$('rm').textContent=stats.MISS;
-  $('rc').textContent=`최대 콤보 ${maxCombo} / ${total}`;
+  $('rc').textContent=`최대 콤보 ${maxCombo} / ${realCount()}`;
   if(!flowDish){$('result').classList.remove('hidden');const st=$('stamp');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');$('again').focus();}
   toServe([{acc,score,rank:$('rk').textContent,st:stats,mc:maxCombo,ch:charId}]);
 }
@@ -2040,7 +2106,7 @@ function toServe(players){
     // 결과 화면에 보여 줄 기록: 정확도·판정 수·최대 콤보·셰프
     u.searchParams.set('acc'+n,p.acc.toFixed(1));if(p.st){u.searchParams.set('pf'+n,p.st.PERFECT);u.searchParams.set('gd'+n,p.st.GOOD);u.searchParams.set('ms'+n,p.st.MISS)}
     if(p.mc!=null)u.searchParams.set('mc'+n,p.mc);if(p.ch)u.searchParams.set('ch'+n,p.ch)});
-  u.searchParams.set('tn',chart.length);
+  u.searchParams.set('tn',realCount());
   // 같은 요리 다시 하기용
   if(FLOW_AUTO){u.searchParams.set('mode',MODE);u.searchParams.set('c1',charId);if(MODE==='2p')u.searchParams.set('c2',charId2)}
   serveUrl=u.href;$('again').textContent='요리 받기 ▶';$('toMenu').textContent='다시 하기';
@@ -2048,7 +2114,7 @@ function toServe(players){
 }
 function goServe(){if(!serveUrl)return;clearTimeout(serveTimer);const u=serveUrl;serveUrl='';location.assign(u)}
 function finishDuo(){
-  const p2=PL[1],tot=chart.length,acc=st=>tot?(st.PERFECT+st.GOOD*.6)/tot*100:0;
+  const p2=PL[1],acc=st=>{const tot=noteTotal(st);return tot?(st.PERFECT+st.GOOD*.6)/tot*100:0};
   const w=score===p2.score?0:score>p2.score?1:2;
   $('rk').textContent=w===0?'=':w+'P';play(w===0?'vo_draw':'vo_win'+w,1.3,1,.4);
   $('rs').textContent=w===0?`무승부! ${score.toLocaleString()} : ${p2.score.toLocaleString()}`:`${w}P 승리! 1P ${score.toLocaleString()} : 2P ${p2.score.toLocaleString()}`;
@@ -2158,17 +2224,17 @@ function updateEnv(t,dt){
   const A=AIR[z];airMat.color.lerp(cTmp.setRGB(...A.c),k);airMat.size+=(A.size-airMat.size)*k;airMat.opacity+=(A.op-airMat.opacity)*k;
 }
 function updateWorld(t,dt,speed){
-  const off=t*SPEED,frac=mod((t-T0)/BEAT,1),pulse=Math.pow(1-frac,2);
+  const off=dist(t),frac=mod((t-T0)/BEAT,1),pulse=Math.pow(1-frac,2);
   for(const m of tiles){
     const z=mod(m.userData.r*TL+off,TLEN)-(TLEN-12);m.position.z=z;
-    m.material=TMAT[zoneAt(t+Math.max(0,-z)/SPEED)];
+    m.material=TMAT[zoneAt(t+Math.max(0,-z)/(SPEED*spdK(t)))];
   }
   for(const m of decor){
     const z=mod(m.userData.z0+off,DLEN)-(DLEN-12);m.position.z=z;
-    m.visible=z > -60 && z < 9 && zoneAt(t+Math.max(0,-z)/SPEED)===m.userData.zone;
+    m.visible=z > -60 && z < 9 && zoneAt(t+Math.max(0,-z)/(SPEED*spdK(t)))===m.userData.zone;
     m.castShadow=m.visible&&z>-15;
   }
-  sceneryTravel.value=mod(t*SPEED,TLEN);updateScenery(t);hobPulse.value=pulse;waft(t);
+  sceneryTravel.value=mod(dist(t),TLEN);updateScenery(t);hobPulse.value=pulse;waft(t);
   const p=airGeo.attributes.position.array,vy=AIR[airZone].vy;
   for(let i=0;i<AN;i++){
     p[i*3+2]+=speed*dt;if(p[i*3+2]>8)p[i*3+2]-=80;
@@ -2198,7 +2264,7 @@ function updateHero(t,clock,dt){
   if(striking){if(sa<S.fol){u=sa/S.fol;hitW=1;rr=0}else{rr=Math.min(1,(sa-S.fol)/(S.rec-S.fol));hitW=1-ease(rr)}}
   // ── 예비 동작: 0.26초 안에 들어올 재료 쪽으로 무기를 들어 올림(타격 직후엔 복귀가 끝나 가는 만큼만)
   let aw=0,aSide='L';
-  if(playing&&!air2){const tt=t;for(let i=judgeIdx;i<chart.length;i++){const n=chart[i];if(n.state||n.type==='J')continue;const d=n.t-tt;if(d>.26)break;if(d>-.04){aw=Math.max(0,Math.min(1,1-d/.26));aSide=n.type;break}}}
+  if(playing&&!air2){const tt=t;for(let i=judgeIdx;i<chart.length;i++){const n=chart[i];if(n.state||n.bad||n.type==='J')continue;const d=n.t-tt;if(d>.26)break;if(d>-.04){aw=Math.max(0,Math.min(1,1-d/.26));aSide=n.type;break}}}
   aw=aw*aw*(3-2*aw);if(striking)aw*=sa<S.fol?0:rr;
   const sa2=aSide==='L'?-1:1;
   // ── 몸 전체: 옆으로 내딛기·기울기·비틀기·찌그러짐
@@ -2260,7 +2326,7 @@ function chefPose(S,clock,dt,ph,run,bob,air2,tuck,sa,striking,u,rr,side,aw,aSide
 }
 const t2beat=()=>playing?(gameTime()-T0)%(4*BEAT)/(4*BEAT)*1.6:0;
 function updateNotes(t,dt){
-  while(spawnIdx<chart.length&&chart[spawnIdx].t-t<3.6){const n=chart[spawnIdx++];n.mesh=makeNote(n.type);setLayer(n.mesh,ownLayer());active.push(n)}
+  while(spawnIdx<chart.length&&dist(chart[spawnIdx].t)-dist(t)<3.6*SPEED){const n=chart[spawnIdx++];n.mesh=makeNote(n.type,n.bad);if(n.bad&&!badHint){badHint=true;showJudge('썩은 재료는 치지 마!','#9be15d')}setLayer(n.mesh,ownLayer());active.push(n)}
   const frozen=PS.hs>0,near={L:9,R:9};
   for(let i=active.length-1;i>=0;i--){
     const n=active[i],m=n.mesh;
@@ -2270,14 +2336,18 @@ function updateNotes(t,dt){
         h.position.x+=n.sep*dt;inner.position.x-=n.sep*dt;n.sep=Math.max(0,n.sep-dt*9);h.rotation.z-=n.spin*dt;inner.rotation.z+=n.spin*.8*dt;h.rotation.x+=dt*7;inner.rotation.x-=dt*5;
         n.life-=dt;m.scale.setScalar(Math.max(.01,Math.min(1,n.life*2.2)))}
       if(n.life<=0){freeNote(m);active.splice(i,1)}continue}
-    const z=-(n.t-t)*SPEED;m.position.set(LANE_X[n.type],0,z);
+    const z=-(dist(n.t)-dist(t));m.position.set(LANE_X[n.type],0,z);
     if(n.type==='J')m.userData.roll.rotation.x=-z/.38;
     else{const ph=(t-T0)/BEAT,inner=m.userData.inner,dtn=n.t-t;
       // 판정 링에 가까워질수록 통통 튀는 폭은 줄고 크기·마커는 또렷해집니다.
       const ap=Math.max(0,Math.min(1,1-dtn/.9)),bounce=.3*(1-.65*ap);
       inner.position.y=Math.abs(Math.sin(ph*Math.PI))*bounce;const sq=.08*Math.cos(ph*Math.PI*2)*(1-.5*ap),k=.92+.1*ap*ap;inner.scale.set(k*(1+sq),k*(1-sq),k);
       if(n.state===2){inner.rotation.z+=dt*6;m.userData.mark.material.opacity*=.85}
-      else{const mk=m.userData.mark;mk.material.opacity=.16+.5*ap*ap;mk.scale.setScalar(.75+.3*ap);if(dtn>-.1&&dtn<near[n.type])near[n.type]=dtn}}
+      else{const mk=m.userData.mark;mk.material.opacity=.16+.5*ap*ap;mk.scale.setScalar(.75+.3*ap);if(!n.bad&&dtn>-.1&&dtn<near[n.type])near[n.type]=dtn}
+      if(n.bad){for(const c of m.userData.stink.children){const u=c.userData;
+        if(u.fly){const a=t*9+u.ph*6.28;c.position.set(Math.cos(a)*.55,.95+Math.sin(a*1.7)*.14,Math.sin(a)*.4)}
+        else{const k=(t*.8+u.ph)%1;c.position.set(Math.sin((k+u.ph)*9)*.16,.7+k*.9,0);c.scale.setScalar(.6+k*1.3);c.material.opacity=.85*(1-k)}}
+        if(n.state===3)inner.rotation.z+=dt*2}}
     if(z>10){freeNote(m);active.splice(i,1)}
   }
   // 판정 링: 박자 맥동 + 내 레인에 재료가 들어오기 직전 살짝 밝아짐
@@ -2316,7 +2386,7 @@ function frame(){
     if(MODE==='2p')duelUpdate();
     if(t>SONG_LEN)finish();
   }else t=clock*.55;
-  updateEnv(t,dt);updateWorld(t,dt,playing?SPEED:SPEED*.55);forPlayers(()=>{updateHero(t,clock,dt);updateNotes(playing?t:-99,dt)});updateParts(dt);updateSmoke(dt);updateFx(dt,t);updateFx2(dt);
+  updateEnv(t,dt);updateWorld(t,dt,playing?SPEED*spdK(t):SPEED*.55);forPlayers(()=>{updateHero(t,clock,dt);updateNotes(playing?t:-99,dt)});updateParts(dt);updateSmoke(dt);updateFx(dt,t);updateFx2(dt);
   // 곡선 길: 좌우로 굽이치는 휘어짐 + 카메라 기울기
   BEND.value.x=curveAmp*Math.sin(t*.23+1)*(playing?1:.8);
   shake=Math.max(0,shake-dt*1.6);flash=Math.max(0,flash-dt);const s=reduce?0:shake;
