@@ -79,42 +79,7 @@ body.duo #result .side.winner .win{animation:rWin2 .5s 1.1s cubic-bezier(.2,1.6,
 body:not(.duo) .r1080 .score{display:none}
 /* 기울어진 판 공통 */
 .r1080 .pl{position:absolute;inset:0;background:#fff;border:5px solid var(--ink);box-shadow:10px 12px 0 var(--ink);transform:skewX(-8deg);border-radius:4px}
-/* 오른쪽 기록 카드 */
-.r1080 .stats{left:1420px;top:470px;width:440px;height:452px;animation:rFromR .5s 1s cubic-bezier(.2,1.3,.4,1) both}
-.r1080 .stats>*:not(.pl){position:absolute;left:40px;right:34px}
-.r1080 .stats .tab{left:22px!important;right:auto!important;top:-30px;padding:10px 26px 6px;background:var(--navy);color:#fff;font-size:30px;letter-spacing:1px;transform:skewX(-8deg);box-shadow:5px 6px 0 var(--gc);border:4px solid var(--ink)}
-.r1080 .sc span{display:block;font-size:24px;letter-spacing:1px;color:#8a8fb5}
-.r1080 .stats .sc{top:36px}
-.r1080 .stats .sc b{display:block;font-size:76px;line-height:1;color:var(--navy);font-weight:400;font-variant-numeric:tabular-nums}
-.r1080 .acc{top:150px;display:flex;align-items:center;gap:14px}
-.r1080 .acc span{font-size:24px;color:var(--navy)}
-.r1080 .acc .bar{flex:1;height:22px;background:#e9e6f2;border:3px solid var(--ink);transform:skewX(-14deg);overflow:hidden}
-.r1080 .acc .bar i{display:block;height:100%;width:var(--acc);background:var(--gc);box-shadow:inset 0 -6px 0 rgba(0,0,0,.14);transform-origin:0 50%;animation:rBar .9s 1.45s cubic-bezier(.2,.9,.3,1) both}
-.r1080 .acc b{width:118px;text-align:right;font-size:34px;color:var(--navy);font-weight:400}
-.r1080 .judge{list-style:none;margin:0;padding:0;top:206px;display:grid;gap:10px}
-.r1080 .judge li{display:flex;align-items:center;justify-content:space-between;animation:rFromR .4s cubic-bezier(.2,1.3,.4,1) both}
-.r1080 .judge li:nth-child(1){animation-delay:1.55s}.r1080 .judge li:nth-child(2){animation-delay:1.67s}.r1080 .judge li:nth-child(3){animation-delay:1.79s}
-.r1080 .judge i{font:400 24px/1 'Luckiest Guy',sans-serif;font-style:normal;letter-spacing:1px;padding:8px 18px 4px;border:3px solid var(--ink);transform:skewX(-14deg);box-shadow:3px 4px 0 var(--ink);min-width:118px;text-align:center}
-.r1080 .judge .pf i{background:#fde815;color:var(--navy)}.r1080 .judge .gd i{background:#5fd8ff;color:var(--navy)}.r1080 .judge .ms i{background:#ff0f63;color:#fff}
-.r1080 .judge b{font:400 40px/1 'Luckiest Guy',sans-serif;color:var(--navy);font-variant-numeric:tabular-nums}
-.r1080 .combo{margin:0;top:384px;display:flex;align-items:baseline;gap:12px;padding-top:12px;border-top:3px dashed #d4d1e3}
-.r1080 .combo span{font-size:24px;color:#8a8fb5;flex:1}.r1080 .combo b{font-size:40px;color:var(--navy);font-weight:400}.r1080 .combo small{font-size:24px;color:#8a8fb5}
-/* 왼쪽 셰프 반응 */
-.r1080 .chef{left:70px;top:430px;width:470px;height:580px}
-.r1080 .chef .body{position:absolute;left:30px;bottom:40px;width:330px;height:380px;animation:rPop .55s .8s cubic-bezier(.2,1.4,.4,1) both}
-.r1080 .chef .body>img{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 14px 10px rgba(0,0,0,.28))}
-.r1080 .chef .body.picking>img{opacity:0}
-.r1080 .chef .pick{position:absolute;background-repeat:no-repeat;filter:drop-shadow(0 14px 10px rgba(0,0,0,.28))}
-.r-raw .r1080 .chef .body>img{animation:rSigh 2.4s 1.4s ease-in-out infinite}
-.r-burnt .r1080 .chef .body>img{animation:rShake .5s 1.4s ease-in-out 3,rSigh 2.4s 3s ease-in-out infinite;filter:drop-shadow(0 14px 10px rgba(0,0,0,.28)) saturate(.8) brightness(.92)}
-.r1080 .chef .bubble{position:absolute;left:140px;top:-20px;width:400px;height:150px;animation:rPop .45s 1.25s cubic-bezier(.2,1.6,.4,1) both;transform-origin:20% 100%}
-.r1080 .chef .bubble::before,.r1080 .chef .bubble::after{content:'';position:absolute;width:0;height:0;border-style:solid}
-.r1080 .chef .bubble::before{left:62px;bottom:-34px;border-width:34px 26px 0 4px;border-color:var(--ink) transparent transparent transparent}
-.r1080 .chef .bubble::after{left:69px;bottom:-22px;border-width:24px 17px 0 3px;border-color:#fff transparent transparent transparent}
-.r1080 .chef .bubble p{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 26px 6px 40px;margin:0;font-size:27px;line-height:1.4;color:var(--navy);white-space:nowrap}
-.r1080 .chef .bubble p b{font-weight:400;font-size:36px;color:var(--navy)}
-.r1080 .chef .name{position:absolute;left:96px;bottom:0;padding:6px 26px 4px;background:var(--gc);color:var(--gt);font-size:30px;border:4px solid var(--ink);transform:skewX(-10deg);box-shadow:5px 6px 0 var(--ink);animation:rPop .4s 1.05s cubic-bezier(.2,1.6,.4,1) both}
-/* 2인: 1인과 같은 짜임 — 반쪽마다 등급을 왼쪽 위에, 아래에 RESULT 기록 띠 (셰프 그림 없이) */
+/* 2인: 1인과 같은 짜임 — 반쪽마다 등급을 왼쪽 위에, 아래에 기록 띠 + 셰프 */
 body.duo .r1080 .score{left:40px;top:34px}
 body.duo .r1080 .score p b{margin-left:12px;font-size:30px}
 body.duo .r1080 .badge{left:34px;top:138px;width:220px;height:211.3px}
@@ -122,22 +87,6 @@ body.duo .r1080 .banner{left:176px;top:192.3px;width:607px;height:101px}
 body.duo .r1080 .banner::after{height:101px;clip-path:polygon(29px 0,607px 0,577.5px 101px,0 101px)}
 body.duo .r1080 .banner .note{left:10.4px;width:71.3px;height:65.4px}
 body.duo .r1080 .banner p{left:89.4px;top:32.5px;font-size:36px}
-body.duo .r1080 .strip{left:56px;top:842px;width:848px;height:124px;display:flex;align-items:center;gap:30px;padding:8px 30px 0 46px;box-sizing:border-box;animation:rFromB .5s 1s cubic-bezier(.2,1.3,.4,1) both}
-body.duo .r1080 .strip>*:not(.pl){position:relative;top:auto}
-body.duo .r1080 .strip .tab{position:absolute;left:30px;top:-24px;padding:7px 18px 3px;background:var(--navy);color:#fff;font-size:22px;letter-spacing:1px;transform:skewX(-8deg);box-shadow:4px 5px 0 var(--gc);border:3px solid var(--ink)}
-body.duo .r1080 .strip .sc span{display:block;font-size:18px;letter-spacing:1px}
-body.duo .r1080 .strip .sc b{display:block;font-size:54px;line-height:1;color:var(--navy);font-weight:400}
-body.duo .r1080 .strip .acc{display:grid;grid-template-columns:104px auto;column-gap:10px;row-gap:4px;align-items:center}
-body.duo .r1080 .strip .acc span{grid-column:1/3;font-size:18px}
-body.duo .r1080 .strip .acc .bar{height:18px;border-width:2px}
-body.duo .r1080 .strip .acc b{width:auto;text-align:left;font-size:28px}
-body.duo .r1080 .strip .judge{display:flex;flex-direction:column;gap:4px}
-body.duo .r1080 .strip .judge li{gap:8px;justify-content:flex-start}
-body.duo .r1080 .strip .judge i{font-size:14px;min-width:72px;padding:4px 8px 1px;box-shadow:2px 2px 0 var(--ink);border-width:2px}
-body.duo .r1080 .strip .judge b{font-size:20px}
-body.duo .r1080 .strip .combo{display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:baseline;border:0;padding:0;margin:0}
-body.duo .r1080 .strip .combo span{grid-column:1/3;flex:none;font-size:18px}
-body.duo .r1080 .strip .combo b{font-size:34px}body.duo .r1080 .strip .combo small{font-size:18px}
 body.duo .r1080 .win{left:666px;top:132px;padding:6px 24px 1px;background:#fde815;color:var(--navy);font-size:38px;border:5px solid var(--ink);box-shadow:6px 7px 0 var(--ink);z-index:2;transform:rotate(-6deg);animation:rWin2 .5s 1.1s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes rWin2{from{opacity:0;transform:rotate(-6deg) scale(2.2)}}
 body.duo .r1080 .win.draw{background:#fff}
@@ -151,21 +100,51 @@ body.duo #result .cta{bottom:1.8vh}
 #result .cta kbd{font-size:.8em;padding:.25em .65em .05em;border-radius:999px;background:#fde815;color:var(--navy)}
 #result .cta .retry kbd{background:#fff}
 #result .cta kbd{font-family:'Luckiest Guy',sans-serif;font-weight:400}
-.r1080 .sc span,.r1080 .combo span,.r1080 .combo small{color:#697f9c}
-/* ── 1인 결과: Figma '이걸로' 프레임 (셰프 빼고, 등급을 왼쪽 위로, 요리를 왼쪽으로, 기록 카드 크게) ── */
-body:not(.duo) .r1080 .chef{display:none}
+/* ── 1인 결과: Figma '이걸로' 프레임 201:3 (등급을 왼쪽 위로, 요리를 왼쪽으로, 기록 카드 + 셰프) ── */
 body:not(.duo) .r1080 .badge{left:151.4px;top:116px;width:292.8px;height:282px}
 body:not(.duo) .r1080 .banner{left:340.6px;top:188.3px;width:807.4px;height:134.5px}
 body:not(.duo) .r1080 .banner::after{height:134.5px;clip-path:polygon(39px 0,807.4px 0,768.1px 134.5px,0 134.5px)}
 body:not(.duo) .r1080 .banner .note{left:13.8px;width:94.9px;height:87.1px}
 body:not(.duo) .r1080 .banner p{left:119px;top:43.3px;font-size:48px}
-body:not(.duo) .r1080 .stats{left:1293.8px;top:378px;scale:1.0658;transform-origin:0 0}
-body:not(.duo) .r1080 .stats .sc span{translate:10px 13.7px}
-body:not(.duo) .r1080 .stats .sc b{translate:7.3px 18.6px}
-body:not(.duo) .r1080 .stats .acc{translate:0 9.4px}
-body:not(.duo) .r1080 .stats .judge{translate:-11.3px 9.4px}
-body:not(.duo) .r1080 .stats .combo span{translate:-28.3px 0}
-body:not(.duo) .r1080 .stats .combo b,body:not(.duo) .r1080 .stats .combo small{translate:-36.1px 0}
+/* 기록 카드 — 1인 Figma 205:70 (1920 판 기준 좌표) */
+.r1080 .rc{left:1026.86px;top:380px;width:676.5px;height:477px;animation:rFromR .5s 1s cubic-bezier(.2,1.3,.4,1) both}
+.r1080 .rc>*{position:absolute;margin:0;font-weight:400;line-height:1;white-space:nowrap;color:var(--navy)}
+.r1080 .rc .pl{inset:auto;left:33.6px;top:0;width:609.2px;height:477px;box-sizing:border-box}
+.r1080 .rc .al{left:107.5px;top:48px;font-size:25.6px}
+.r1080 .rc .av{left:97.5px;top:87px;font-size:76.4px;font-variant-numeric:tabular-nums}
+.r1080 .rc .bar{left:313px;top:112px;width:193.8px;height:29px;box-sizing:border-box;background:#e9e6f2;border:3px solid var(--ink);transform:skewX(-14deg);overflow:hidden}
+.r1080 .rc .bar i{display:block;height:100%;width:var(--acc);background:var(--gc);box-shadow:inset 0 -6px 0 rgba(0,0,0,.14);transform-origin:0 50%;animation:rBar .9s 1.45s cubic-bezier(.2,.9,.3,1) both}
+.r1080 .rc .jg{inset:0;list-style:none;padding:0}
+.r1080 .rc .jg li{position:absolute;left:81.9px;width:394.7px;height:44.8px;display:flex;align-items:center;justify-content:space-between;animation:rFromR .4s cubic-bezier(.2,1.3,.4,1) both}
+.r1080 .rc .jg li:nth-child(1){top:189px;animation-delay:1.55s}.r1080 .rc .jg li:nth-child(2){top:244.4px;animation-delay:1.67s}.r1080 .rc .jg li:nth-child(3){top:299.9px;animation-delay:1.79s}
+.r1080 .rc .jg i{font-style:normal;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:170.5px;height:100%;padding-top:4px;font-size:25.6px;letter-spacing:1.07px;border:3.2px solid var(--ink);box-shadow:3.2px 4.3px 0 var(--ink);transform:skewX(-14deg)}
+.r1080 .rc .pf i{background:#fde815}.r1080 .rc .gd i{background:#5fd8ff}.r1080 .rc .ms i{background:#ff0f63;color:#fff}
+.r1080 .rc .jg b{font-weight:400;font-size:42.6px;padding-top:6px;font-variant-numeric:tabular-nums}
+.r1080 .rc .ln{left:54.5px;top:375.4px;width:422px;border-top:3.2px dashed #d4d1e3}
+.r1080 .rc .cl{left:61.5px;top:414px;font-size:25.6px;color:#697f9c}
+.r1080 .rc .cv{left:349px;top:402px;display:flex;align-items:baseline;gap:9px}
+.r1080 .rc .cv b{font-weight:400;font-size:42.6px}.r1080 .rc .cv small{font-size:25.6px;color:#697f9c}
+/* 셰프: 카드 오른쪽 아래에 발을 딛고 선다(1인 Figma 1549,490 · 333×549 = 멜롬이 키). 옆으로 넓은 셰프도 화면 안에 들고 카드 숫자를 가리지 않게 오른쪽 끝을 맞추고 폭을 제한한다 */
+.r1080 .mate{left:1882px;top:1039px;width:0;height:0;z-index:2}
+.r1080 .mate .body{--h:calc(549px * var(--s) / .95);--wmax:377px;--w:min(calc(var(--h) * var(--a)), var(--wmax));position:absolute;right:0;bottom:0;width:var(--w);height:calc(var(--w) / var(--a));animation:rPop .55s 1.15s cubic-bezier(.2,1.4,.4,1) both;transform-origin:50% 100%}
+.r1080 .mate .body>img{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 14px 10px rgba(0,0,0,.28))}
+.r1080 .mate .body.picking>img{opacity:0}
+.r1080 .mate .pick{position:absolute;background-repeat:no-repeat;filter:drop-shadow(0 14px 10px rgba(0,0,0,.28))}
+.r-raw .r1080 .mate .body>img{animation:rSigh 2.4s 1.8s ease-in-out infinite}
+.r-burnt .r1080 .mate .body>img{animation:rShake .5s 1.8s ease-in-out 3,rSigh 2.4s 3.4s ease-in-out infinite;filter:drop-shadow(0 14px 10px rgba(0,0,0,.28)) saturate(.8) brightness(.92)}
+/* 2인 기록 띠 — Figma 220:4346 (반쪽 960 판 기준, 2P 쪽은 46px 오른쪽: 220:4378) */
+body.duo .r1080 .rc{left:148.36px;top:850px;width:602.85px;height:129.3px;animation-name:rFromB}
+body.duo .r1080 .rc .pl{left:9.1px;width:584.6px;height:129.3px}
+body.duo .r1080 .rc .al{left:60.9px;top:19.8px;font-size:16.35px}
+body.duo .r1080 .rc .av{left:56.9px;top:41.5px;font-size:48.8px}
+body.duo .r1080 .rc .bar{left:48.75px;top:85.8px;width:228.7px;height:22.9px;border-width:2px}
+body.duo .r1080 .rc .jg li{left:309px;width:150px;height:25.4px}
+body.duo .r1080 .rc .jg li:nth-child(1){top:19.8px}body.duo .r1080 .rc .jg li:nth-child(2){top:51.3px}body.duo .r1080 .rc .jg li:nth-child(3){top:82.7px}
+body.duo .r1080 .rc .jg i{width:96.8px;padding-top:2px;font-size:14.5px;letter-spacing:.6px;border-width:1.8px;box-shadow:1.8px 2.4px 0 var(--ink)}
+body.duo .r1080 .rc .jg b{font-size:24.2px;padding-top:4px}
+body.duo .r1080 .mate{left:876px;top:1033px}
+body.duo .r1080 .mate .body{--h:calc(335px * var(--s) / .95);--wmax:266px}   /* 판정 숫자를 가리지 않는 폭까지만 */
+body.duo #result .side+.side .rc,body.duo #result .side+.side .mate{translate:46px 0}
 /* 요리를 왼쪽으로 옮기는 구도는 render/pov.js 카메라에서 */
 @keyframes rFromR{from{opacity:0;transform:translateX(80px)}}
 @keyframes rFromB{from{opacity:0;transform:translateY(60px)}}

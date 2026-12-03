@@ -120,7 +120,7 @@ export function makeCelebration() {
         }
         lg.fill();
       } else if (L.type === 'ring') {   // 충격파 고리
-        const R = Math.max(W, H) * .55 * (1 - (1 - k) ** 3), a = (1 - k) ** 1.8 * .55 * L.power;
+        const R = Math.max(0, Math.max(W, H) * .55 * (1 - (1 - k) ** 3)), a = (1 - k) ** 1.8 * .55 * L.power;
         lg.strokeStyle = `rgba(255,248,220,${a})`; lg.lineWidth = (26 * (1 - k) + 2) * S * 1.6;
         lg.beginPath(); lg.ellipse(x, y, R, R * .62, 0, 0, Math.PI * 2); lg.stroke();
       } else if (L.type === 'glint') {   // 접시 둘레에서 반짝 빛나는 십자 별빛

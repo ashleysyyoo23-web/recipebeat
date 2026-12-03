@@ -138,14 +138,7 @@ const COOK_LINE = {
 let resultShown = false;
 // 셰프: 게임 이름(croc·frog·chick) → 셰프 선택 화면의 그림·이름
 const CHEF = {
-  croc: {sp: 'dino', name: '붐붐'}, frog: {sp: 'frog', name: '멜롬이'}, chick: {sp: 'chick', name: '탭탭'},
-};
-// 등급별 셰프 한마디 (S·A 성공 / B 덜 익음 / C 탐)
-const CHEF_LINE = {
-  S: ['완벽해!', '오늘 요리는 내 인생 최고야!'],
-  A: ['훌륭해!', '손님들이 줄을 서겠는걸?'],
-  B: ['아깝다…', '조금만 더 익혔으면 완벽했을 텐데!'],
-  C: ['앗, 뜨거!', '다음엔 박자를 꼭 맞춰 보자!'],
+  croc: {sp: 'dino', name: '붐붐', size: 1, a: 484 / 430}, frog: {sp: 'frog', name: '멜롬이', size: .95, a: 268 / 416}, chick: {sp: 'chick', name: '탭탭', size: .78, a: 431 / 340},
 };
 let spriteMeta = null;
 const spriteJson = () => spriteMeta || (spriteMeta = fetch('select/sprites/sprites.json').then(r => r.json()).catch(() => null));
@@ -193,18 +186,14 @@ function showResult() {
       : `<img src="ui/figma/rank_badge_frame.svg" alt=""><b>${rank.replace(/[^A-Z]/g, '')}</b>`;
     const chef = CHEF[query.get('ch' + n) || (n ? query.get('c2') : query.get('c1'))] || null;
     const acc = num('acc', n), pf = num('pf', n), gd = num('gd', n), ms = num('ms', n), mc = num('mc', n);
-    const line = CHEF_LINE[rank] || CHEF_LINE.C;
-    const judge = pf == null ? '' : `<ul class="judge">
-        <li class="pf"><i>PERFECT</i><b data-n="${pf}">0</b></li><li class="gd"><i>GOOD</i><b data-n="${gd}">0</b></li><li class="ms"><i>MISS</i><b data-n="${ms}">0</b></li></ul>`;
-    const accRow = acc == null ? '' : `<div class="acc"><span class="bhs">정확도</span><div class="bar"><i style="--acc:${Math.min(100, acc)}%"></i></div><b class="lg" data-acc="${acc}">0%</b></div>`;
-    const comboRow = mc == null ? '' : `<p class="combo"><span class="lg">MAX COMBO</span><b class="lg" data-n="${mc}">0</b>${tn ? `<small class="lg">/ ${tn}</small>` : ''}</p>`;
-    const stats = DUO
-      ? `<div class="strip"><i class="pl"></i><p class="tab lg">RESULT</p>
-          <div class="sc"><span class="lg">SCORE</span><b class="lg" data-score="${sc}">0</b></div>${accRow}${judge}${comboRow}</div>`
-      : `<div class="stats"><i class="pl"></i><p class="tab lg">RESULT</p>
-          <div class="sc"><span class="lg">SCORE</span><b class="lg" data-score="${sc}">0</b></div>${accRow}${judge}${comboRow}</div>
-        ${chef ? `<div class="chef"><div class="body"><img src="select/sprites/${chef.sp}_idle.webp" alt="${chef.name}"></div>
-          <div class="bubble"><i class="pl"></i><p class="bhs"><b>${line[0]}</b><br>${line[1]}</p></div><p class="name bhs">${chef.name}</p></div>` : ''}`;
+    // 기록 카드 (Figma '이걸로' 205:70 · 220:4346): 정확도 · 판정 수 · (1인만) MAX COMBO
+    const judge = pf == null ? '' : `<ul class="jg">
+        <li class="pf"><i class="lg">PERFECT</i><b class="lg" data-n="${pf}">0</b></li><li class="gd"><i class="lg">GOOD</i><b class="lg" data-n="${gd}">0</b></li><li class="ms"><i class="lg">MISS</i><b class="lg" data-n="${ms}">0</b></li></ul>`;
+    const accRow = acc == null ? '' : `<p class="al bhs">정확도</p><b class="av lg" data-acc="${acc}">0%</b><div class="bar"><i style="--acc:${Math.min(100, acc)}%"></i></div>`;
+    const comboRow = mc == null || DUO ? '' : `<i class="ln"></i><p class="cl lg">MAX COMBO</p><p class="cv lg"><b data-n="${mc}">0</b>${tn ? `<small>/ ${tn}</small>` : ''}</p>`;
+    // 고른 셰프가 카드 옆에 선다(발 기준, 선택 화면과 같은 키 비율)
+    const mate = chef ? `<div class="mate" style="--s:${chef.size};--a:${chef.a.toFixed(4)}"><div class="body"><img src="select/sprites/${chef.sp}_idle.webp" alt="${chef.name}"></div></div>` : '';
+    const stats = `<div class="rc"><i class="pl"></i>${accRow}${judge}${comboRow}</div>${mate}`;
     const tag = DUO ? `<div class="score"><img class="bg" src="ui/figma/score_tag.svg" alt=""><p class="lg">${who}<b class="bhs">${chef ? chef.name : ''}</b></p><img class="note" src="ui/figma/score_note.svg" alt=""></div>` : '';
     const winTag = !DUO ? '' : win === -1 ? '<p class="win draw lg">DRAW</p>' : win === (n ? 2 : 1) ? '<p class="win lg">WIN!</p>' : '';
     const wl = !DUO || win === -1 ? '' : win === (n ? 2 : 1) ? ' winner' : ' loser';
@@ -228,10 +217,10 @@ function showResult() {
   // 숫자 차오르기: 점수 → 정확도 → 판정 수 → 콤보
   box.querySelectorAll('[data-score]').forEach(el => countUp(el, +el.dataset.score, 1.15, 1.1, v => Math.round(v).toLocaleString()));
   box.querySelectorAll('[data-acc]').forEach(el => countUp(el, +el.dataset.acc, 1.45, .9, v => v.toFixed(1) + '%'));
-  box.querySelectorAll('.judge b').forEach((el, i) => countUp(el, +el.dataset.n, 1.6 + (i % 3) * .12, .6, v => Math.round(v)));
-  box.querySelectorAll('.combo b, .cb b').forEach(el => countUp(el, +el.dataset.n, 1.95, .6, v => Math.round(v)));
+  box.querySelectorAll('.jg b').forEach((el, i) => countUp(el, +el.dataset.n, 1.6 + (i % 3) * .12, .6, v => Math.round(v)));
+  box.querySelectorAll('.cv b').forEach(el => countUp(el, +el.dataset.n, 1.95, .6, v => Math.round(v)));
   // 성공(S·A)이면 셰프가 폴짝 뛰며 기뻐한다
-  box.querySelectorAll('.side.r-good').forEach(el => { const b = el.querySelector('.chef .body'); if (b && el.dataset.sp) setTimeout(() => playPick(b, el.dataset.sp), 900); });
+  box.querySelectorAll('.side.r-good').forEach(el => { const b = el.querySelector('.mate .body'); if (b && el.dataset.sp) setTimeout(() => playPick(b, el.dataset.sp), 900); });
   // 처음으로 → 주방 문 전환, 다시 하기 → 짧은 접시 와이프 후 바로 게임(인원·셰프·메뉴 그대로)
   let leaving = false;
   const go = (u, style) => { if (leaving || (window.rbBusy && rbBusy())) return; leaving = true; if (window.rbGo) rbGo(u, style, {}); else location.assign(u); };
