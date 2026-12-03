@@ -107,20 +107,32 @@ body:not(.duo) .r1080 .score{display:none}
 .r1080 .chef .bubble p{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 26px 6px 40px;margin:0;font-size:27px;line-height:1.4;color:var(--navy);white-space:nowrap}
 .r1080 .chef .bubble p b{font-weight:400;font-size:36px;color:var(--navy)}
 .r1080 .chef .name{position:absolute;left:96px;bottom:0;padding:6px 26px 4px;background:var(--gc);color:var(--gt);font-size:30px;border:4px solid var(--ink);transform:skewX(-10deg);box-shadow:5px 6px 0 var(--ink);animation:rPop .4s 1.05s cubic-bezier(.2,1.6,.4,1) both}
-/* 2인: 반쪽 아래 기록 띠 */
+/* 2인: 1인과 같은 짜임 — 반쪽마다 등급을 왼쪽 위에, 아래에 RESULT 기록 띠 (셰프 그림 없이) */
+body.duo .r1080 .score{left:40px;top:34px}
 body.duo .r1080 .score p b{margin-left:12px;font-size:30px}
-body.duo .r1080 .strip{left:60px;top:850px;width:840px;height:116px;display:flex;align-items:center;gap:22px;padding:0 30px 0 150px;box-sizing:border-box;animation:rFromB .5s 1s cubic-bezier(.2,1.3,.4,1) both}
-body.duo .r1080 .strip>*:not(.pl){position:relative}
-body.duo .r1080 .strip .face{position:absolute;left:8px;bottom:6px;height:160px;width:130px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 8px 6px rgba(0,0,0,.3))}
-body.duo .r1080 .strip .sc b{display:block;font-size:52px;line-height:1;color:var(--navy);font-weight:400}
-body.duo .r1080 .strip .sc span,body.duo .r1080 .strip .cb span{display:block;font-size:18px;color:#8a8fb5}
-body.duo .r1080 .strip .ac span{display:block;font-size:18px;color:var(--navy)}
-body.duo .r1080 .strip .ac b,body.duo .r1080 .strip .cb b{display:block;font-size:34px;line-height:1.1;color:var(--navy);font-weight:400}
-body.duo .r1080 .strip .judge{position:relative;top:auto;display:flex;flex-direction:column;gap:4px}
+body.duo .r1080 .badge{left:34px;top:138px;width:220px;height:211.3px}
+body.duo .r1080 .banner{left:176px;top:192.3px;width:607px;height:101px}
+body.duo .r1080 .banner::after{height:101px;clip-path:polygon(29px 0,607px 0,577.5px 101px,0 101px)}
+body.duo .r1080 .banner .note{left:10.4px;width:71.3px;height:65.4px}
+body.duo .r1080 .banner p{left:89.4px;top:32.5px;font-size:36px}
+body.duo .r1080 .strip{left:56px;top:842px;width:848px;height:124px;display:flex;align-items:center;gap:30px;padding:8px 30px 0 46px;box-sizing:border-box;animation:rFromB .5s 1s cubic-bezier(.2,1.3,.4,1) both}
+body.duo .r1080 .strip>*:not(.pl){position:relative;top:auto}
+body.duo .r1080 .strip .tab{position:absolute;left:30px;top:-24px;padding:7px 18px 3px;background:var(--navy);color:#fff;font-size:22px;letter-spacing:1px;transform:skewX(-8deg);box-shadow:4px 5px 0 var(--gc);border:3px solid var(--ink)}
+body.duo .r1080 .strip .sc span{display:block;font-size:18px;letter-spacing:1px}
+body.duo .r1080 .strip .sc b{display:block;font-size:54px;line-height:1;color:var(--navy);font-weight:400}
+body.duo .r1080 .strip .acc{display:grid;grid-template-columns:104px auto;column-gap:10px;row-gap:4px;align-items:center}
+body.duo .r1080 .strip .acc span{grid-column:1/3;font-size:18px}
+body.duo .r1080 .strip .acc .bar{height:18px;border-width:2px}
+body.duo .r1080 .strip .acc b{width:auto;text-align:left;font-size:28px}
+body.duo .r1080 .strip .judge{display:flex;flex-direction:column;gap:4px}
 body.duo .r1080 .strip .judge li{gap:8px;justify-content:flex-start}
-body.duo .r1080 .strip .judge i{font-size:14px;min-width:70px;padding:4px 8px 1px;box-shadow:2px 2px 0 var(--ink);border-width:2px}
+body.duo .r1080 .strip .judge i{font-size:14px;min-width:72px;padding:4px 8px 1px;box-shadow:2px 2px 0 var(--ink);border-width:2px}
 body.duo .r1080 .strip .judge b{font-size:20px}
-body.duo .r1080 .win{left:50%;top:120px;transform:translateX(-50%) rotate(-6deg);padding:8px 30px 2px;background:#fde815;color:var(--navy);font-size:46px;border:5px solid var(--ink);box-shadow:6px 7px 0 var(--ink);z-index:2;animation:rWin .5s 1.1s cubic-bezier(.2,1.6,.4,1) both}
+body.duo .r1080 .strip .combo{display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:baseline;border:0;padding:0;margin:0}
+body.duo .r1080 .strip .combo span{grid-column:1/3;flex:none;font-size:18px}
+body.duo .r1080 .strip .combo b{font-size:34px}body.duo .r1080 .strip .combo small{font-size:18px}
+body.duo .r1080 .win{left:666px;top:132px;padding:6px 24px 1px;background:#fde815;color:var(--navy);font-size:38px;border:5px solid var(--ink);box-shadow:6px 7px 0 var(--ink);z-index:2;transform:rotate(-6deg);animation:rWin2 .5s 1.1s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes rWin2{from{opacity:0;transform:rotate(-6deg) scale(2.2)}}
 body.duo .r1080 .win.draw{background:#fff}
 /* 아래 버튼 */
 #result .again{display:none}

@@ -199,11 +199,8 @@ function showResult() {
     const accRow = acc == null ? '' : `<div class="acc"><span class="bhs">정확도</span><div class="bar"><i style="--acc:${Math.min(100, acc)}%"></i></div><b class="lg" data-acc="${acc}">0%</b></div>`;
     const comboRow = mc == null ? '' : `<p class="combo"><span class="lg">MAX COMBO</span><b class="lg" data-n="${mc}">0</b>${tn ? `<small class="lg">/ ${tn}</small>` : ''}</p>`;
     const stats = DUO
-      ? `<div class="strip"><i class="pl"></i>
-          ${chef ? `<img class="face" src="select/sprites/${chef.sp}_idle.webp" alt="">` : ''}
-          <div class="sc"><span class="lg">SCORE</span><b class="lg" data-score="${sc}">0</b></div>
-          ${acc == null ? '' : `<div class="ac"><span class="bhs">정확도</span><b class="lg" data-acc="${acc}">0%</b></div>`}
-          ${judge}${mc == null ? '' : `<div class="cb"><span class="lg">COMBO</span><b class="lg" data-n="${mc}">0</b></div>`}</div>`
+      ? `<div class="strip"><i class="pl"></i><p class="tab lg">RESULT</p>
+          <div class="sc"><span class="lg">SCORE</span><b class="lg" data-score="${sc}">0</b></div>${accRow}${judge}${comboRow}</div>`
       : `<div class="stats"><i class="pl"></i><p class="tab lg">RESULT</p>
           <div class="sc"><span class="lg">SCORE</span><b class="lg" data-score="${sc}">0</b></div>${accRow}${judge}${comboRow}</div>
         ${chef ? `<div class="chef"><div class="body"><img src="select/sprites/${chef.sp}_idle.webp" alt="${chef.name}"></div>
@@ -222,7 +219,7 @@ function showResult() {
     for (const el of box.querySelectorAll('.side')) {
       el.style.setProperty('--k', Math.min(el.clientWidth / (DUO ? 960 : 1920), el.clientHeight / 1080));
       const p = el.querySelector('.banner p'); p.style.fontSize = '';
-      const fs = DUO ? 40.57 : 51.546, max = DUO ? 551 : 700;   // 2인은 띠지가 작다
+      const fs = DUO ? 36 : 51.546, max = DUO ? 470 : 700;   // 2인은 띠지가 작다
       const w = p.offsetWidth; if (w > max) p.style.fontSize = fs * max / w + 'px';   // 긴 문장은 배너 안에 들어가게 줄인다
     }
   };
