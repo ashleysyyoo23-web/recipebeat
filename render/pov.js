@@ -142,11 +142,13 @@ function showResult() {
   const name = dishes[dishKey][0];
   const side = (cook, n, who) => {
     const sc = +query.get('score' + n) || 0, rank = (query.get('rank' + n) || 'C').toUpperCase();
-    const badge = rank === 'S' ? '<img src="ui/figma/rank_badge_s.svg" alt="">'
+    // 등급별 카드·띠지 색 (Figma: S 노랑 · A 분홍 · B 하늘 · C 보라)
+    const g = {S: 's', A: 'a', B: 'b', C: 'c'}[rank], suf = g && g !== 's' ? '_' + g : '';
+    const badge = g ? `<img src="ui/figma/rank_badge_${g}.svg" alt="">`
       : `<img src="ui/figma/rank_badge_frame.svg" alt=""><b>${rank.replace(/[^A-Z]/g, '')}</b>`;
-    return `<div class="side"><div class="r1080">
+    return `<div class="side g-${g || 'x'}"><div class="r1080">
       <div class="score"><img class="bg" src="ui/figma/score_tag.svg" alt=""><p class="lg">${who || 'Score'}<b>${sc.toLocaleString()}</b></p><img class="note" src="ui/figma/score_note.svg" alt=""></div>
-      <div class="hero"><div class="banner"><img class="bg" src="ui/figma/result_banner.svg" alt=""><img class="note" src="ui/figma/result_banner_note.svg" alt=""><p class="bhs">${[...COOK_LINE[cook](name)].map((ch, i) => `<span style="animation-delay:${(.5 + i * .035).toFixed(3)}s">${ch}</span>`).join('')}</p></div>
+      <div class="hero"><div class="banner"><img class="bg" src="ui/figma/result_banner${suf}.svg" alt=""><img class="note" src="ui/figma/result_banner_note${suf}.svg" alt=""><p class="bhs">${[...COOK_LINE[cook](name)].map((ch, i) => `<span style="animation-delay:${(.5 + i * .035).toFixed(3)}s">${ch}</span>`).join('')}</p></div>
       <div class="badge" role="img" aria-label="등급 ${rank}">${badge}</div></div></div></div>`;
   };
   box.innerHTML = DUO ? side(cookKey, '', '1P') + side(cook2Key, '2', '2P') : side(cookKey, '', '')
