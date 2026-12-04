@@ -1,5 +1,5 @@
 /* Recipe Beat · 캐릭터 선택 UI
-   피그마 "캐릭터 선택 화면"(Slide 16:9 - 16/17/18) 1920×1080 좌표를 그대로 쓰고, 화면 크기에 맞춰 통째로 축소/확대한다. */
+   피그마 "캐릭터 선택 화면"(export 페이지: 붐붐 · 탭탭 · 멜롬이) 1920×1080 좌표를 그대로 쓰고, 화면 크기에 맞춰 통째로 축소/확대한다. */
 :root {
   --bounce: cubic-bezier(.34, 1.56, .64, 1);
   --snap: cubic-bezier(.2, .9, .25, 1);
@@ -14,8 +14,9 @@
 #ui .abs { position: absolute; }
 #ui .hit { pointer-events: auto; cursor: pointer; }
 #ui img { display: block; -webkit-user-drag: none; }
-/* 기울어진 패널 공통: 중심 기준 skew + scaleY(.97) */
-#ui .para { position: absolute; transform: skewX(var(--sk, -14.01deg)) scaleY(.97); }
+/* 피그마 기울어진 사각형 공통 (matrix는 JS에서, 원점 = 왼쪽 위) */
+#ui .pg { transform-origin: 0 0; box-sizing: border-box; }
+#ui .shade { background: #050505; }
 
 /* 가독성 그라데이션 · 오른쪽 사선 패널 */
 #ui .readable {
@@ -30,37 +31,43 @@
 #ui .title-svg .tc { stop-color: var(--t-c); } #ui .title-svg .td { stop-color: var(--t-d); }
 #ui .title-svg .tl { stop-color: var(--t-line); }
 
-/* ── 소개 (좌상단) ── */
-#ui .intro-shadow { left: 53.17px; top: 243px; width: 611.83px; height: 152.07px; }
-#ui .intro-panel { --sk: -13.08deg; left: calc(353.09px - 284.1045px); top: calc(319.04px - 65.7435px); width: 568.209px; height: 131.487px;
-  background: #fff; border: 2.6px solid rgba(255,255,255,.6); box-sizing: border-box; }
-#ui .intro-tag { left: calc(132.08px - 75px); top: calc(251.38px - 21px); width: 150px; height: 42px; background: var(--tag); }
-#ui .intro-name { left: 132px; top: 254.5px; transform: translate(-50%, -50%); font-size: 28px; line-height: 35px; color: #fff; white-space: nowrap;
-  -webkit-text-stroke: 6px #2a3764; paint-order: stroke fill; }   /* 피그마: 외곽선 #2a3764 3px OUTSIDE */
-#ui .intro-text { left: 106px; top: 325px; transform: translateY(-50%); font-size: 30px; line-height: 1.3; color: #000; white-space: nowrap; }
+/* ── 타입 칩 + 한 줄 소개 (좌상단) ── */
+#ui .intro-panel { background: #fff; border: 2.6px solid rgba(255,255,255,.6); }
+#ui .type-bar { background: #1c2152; border: 2.6px solid #fff; }
+#ui .type-text { left: 259.5px; top: 296px; transform: translate(-50%, -50%); font: 30px/30px 'Luckiest Guy', cursive; letter-spacing: .7px; padding-top: 3px;
+  color: #fff; white-space: nowrap; -webkit-text-stroke: 6px #0d0f30; paint-order: stroke fill; }   /* 피그마: 외곽선 #0d0f30 3px OUTSIDE */
+#ui .type-circle { width: 96px; height: 96px; border-radius: 50%; box-sizing: border-box; border: 5px solid #fff; }
+#ui .type-face { border-radius: 50%; }
+#ui .intro-text { top: 365px; transform: translateY(-50%); font-size: 22px; line-height: 1.3; color: #000; white-space: nowrap; }
 
-/* ── 말풍선 ── */
-#ui .bubble { left: 0; top: 0; width: 0; height: 0; transition: transform .45s var(--snap); }
-#ui .bubble .b-shadow { left: 0; top: 6px; }
-#ui .bubble .b-white { left: 0; top: 0; }
+/* ── 플레이어 인디케이터 (우상단) ── */
+#ui .p-bar { background: #1c2152; border: solid #fff; }
+#ui .p-label { transform: translate(-50%, -50%); font-family: 'Luckiest Guy', cursive; line-height: 1; letter-spacing: 1px; color: #1c2152; padding-top: .12em; white-space: nowrap; }
+#ui .p-status { transform: translate(-100%, -50%); font: 28px/1 'Luckiest Guy', cursive; letter-spacing: 2px; color: #fff; padding-top: 4px; white-space: nowrap;
+  animation: loading 1.4s ease-in-out infinite; }
+#ui .p-name { transform-origin: 0 0; }
+@keyframes loading { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
+/* ── 말풍선 ('선택완료' 뒤에만) ── */
+#ui .bubble { width: 0; height: 0; opacity: 0; visibility: hidden; }
+#ui .bubble.on { opacity: 1; visibility: visible; }
+#ui .bubble.out { visibility: visible; animation: out-pop .22s ease-in both; }
 #ui .bubble .emote { animation: emote-float 2.4s ease-in-out infinite; }
 
-/* ── 화살표 ── */
-#ui .arrow { width: 68px; height: 95.2px; transition: opacity .2s; }
-#ui .arrow img { transition: transform .35s var(--bounce), filter .2s; }
-#ui .arrow.next img { animation: nudge-r 1.6s ease-in-out infinite; }
-#ui .arrow.prev img { animation: nudge-l 1.6s ease-in-out infinite; }
-#ui .arrow:hover img { transform: scale(1.18); filter: drop-shadow(0 0 10px rgba(255,229,0,.9)); animation-play-state: paused; }
-#ui .arrow:active img { transform: scale(.88); transition-duration: .08s; }
+/* ── 화살표 (피그마: #ffe500 · 외곽선 #1c2152 3.43 · 그림자 3.43, 4.8 #0d0f30 40%) ── */
+#ui .arrow { width: 48px; height: 68.57px; transition: opacity .2s; }
+#ui .arrow svg { display: block; filter: drop-shadow(3.43px 4.8px 0 rgba(13,15,48,.4)); transition: transform .35s var(--bounce), filter .2s; }
+#ui .arrow polygon { fill: #ffe500; stroke: #1c2152; stroke-width: 3.43; }
+#ui .arrow.next svg { animation: nudge-r 1.6s ease-in-out infinite; }
+#ui .arrow.prev svg { animation: nudge-l 1.6s ease-in-out infinite; }
+#ui .arrow:hover svg { transform: scale(1.18); filter: drop-shadow(3.43px 4.8px 0 rgba(13,15,48,.4)) drop-shadow(0 0 10px rgba(255,229,0,.9)); animation-play-state: paused; }
+#ui .arrow:active svg { transform: scale(.88); transition-duration: .08s; }
 #ui .arrow.off { opacity: 0; pointer-events: none; }
 
-/* ── 오른쪽: 타입 칩 · 소개글 · 능력치 ── */
-#ui .type { left: 1524px; width: 348px; height: 102px; }
-#ui .desc-panel { left: calc(1672.55px - 175px); top: calc(448.03px - 101.031px); width: 350px; height: 202.062px;
-  background: rgba(15,19,56,.92); border: 2.6px solid #fff; box-sizing: border-box; box-shadow: 0 10px 6px rgba(13,15,48,.45); }
-#ui .desc { width: 261px; font-size: 20px; line-height: 1.5; color: #fff; text-shadow: 0 2px 2px rgba(13,15,48,.9); word-break: break-all; white-space: pre-line; }
-#ui .stat-bar { width: 294px; height: 42px; background: var(--navy); border: 2px solid #fff; box-sizing: border-box; }
-#ui .cell { width: 33px; height: 28px; background: rgba(69,79,128,.55); overflow: hidden; }
+/* ── 오른쪽: 타입 칩 · 능력치 ── */
+#ui .type { width: 348px; height: 102px; }
+#ui .stat-bar { background: var(--navy); border: 1.87px solid #fff; }
+#ui .cell { background: rgba(69,79,128,.55); overflow: hidden; }
 #ui .cell i { position: absolute; inset: 0; opacity: 0; transform: scaleX(0); transform-origin: left;
   transition: transform .28s var(--bounce), opacity .15s; }
 #ui .cell.on i { opacity: 1; transform: scaleX(1); }
@@ -69,34 +76,35 @@
 #ui .cell.blue i { background: linear-gradient(118deg, #6091dc 0 24%, #3b79d8 24% 49%, #2f69c1 49% 74%, #1e55aa 74%); }
 
 /* ── CHEF LIST (좌하단) ── */
-#ui .list-shadow { --sk: -13.36deg; left: calc(374.118px - 288.5px); top: calc(964.162px - 69.172px); width: 577px; height: 138.344px; background: #050505; }
-#ui .list-panel { left: calc(366.28px - 283px); top: calc(951.874px - 69.072px); width: 566px; height: 138.144px; overflow: hidden;
-  background: #fff repeating-linear-gradient(90deg, var(--stripe) 0 15px, transparent 15px 30px) 19.5px 0 / auto; background-color: #fff; }
-#ui .list-tag-shadow { --sk: -13.36deg; left: calc(150.224px - 91.5px); top: calc(880.39px - 21.1px); width: 183px; height: 42.2px; background: #050505; }
-#ui .list-tag { left: calc(151.914px - 95px); top: calc(868.231px - 21px); width: 190px; height: 42px; background: #ff0f63; }
-#ui .list-label { left: 147.5px; top: 871.86px; transform: translate(-50%, -50%); font: 24px/24px 'Luckiest Guy', cursive; color: #fff; white-space: nowrap;
-  -webkit-text-stroke: 6px #2a3764; paint-order: stroke fill; }   /* 피그마: 외곽선 #2a3764 3px OUTSIDE, 드롭섀도 없음 */
-#ui .slot { width: 183.215px; height: 100.907px; top: 903.86px; transition: transform .35s var(--bounce); }
-#ui .slot .s-bg { --sk: -13.18deg; left: calc(50% - 79.79px); top: calc(50% - 51.82px); width: 159.583px; height: 103.637px;
-  background: rgba(13,15,48,.85); border: 2.6px solid rgba(255,255,255,.35); box-sizing: border-box; transition: background .2s, box-shadow .25s; }
-#ui .slot .s-face { transition: transform .35s var(--bounce); }
+#ui .list-panel { overflow: hidden; background-color: #fff;
+  background-image: linear-gradient(90deg, var(--stripe) 0 11.9px, #fff 11.9px); background-size: 23.797px 100%; background-position: 15.86px 0; }
+#ui .list-tag { background: #ff0f63; }
+#ui .list-label { left: 127.5px; top: 866px; transform: translate(-50%, -50%); font: 18px/18px 'Luckiest Guy', cursive; color: #fff; white-space: nowrap;
+  -webkit-text-stroke: 6px #2a3764; paint-order: stroke fill; padding-top: 2px; }   /* 피그마: 외곽선 #2a3764 3px OUTSIDE */
+#ui .slot { transition: transform .35s var(--bounce); }
+#ui .slot .s-bg { background: rgba(13,15,48,.85); border: 2.6px solid rgba(255,255,255,.35); transition: background .2s, box-shadow .25s; }
+#ui .slot .s-face { opacity: .6; transition: transform .35s var(--bounce); }
+#ui .slot.on .s-face { opacity: 1; }
 #ui .slot:hover { transform: scale(1.08) translateY(-4px); z-index: 2; }
 #ui .slot:hover .s-face { transform: scale(1.08) rotate(-4deg); }
 #ui .slot:active { transform: scale(.95); transition-duration: .08s; }
+#ui .slot.picked .s-bg { border: 0; }
+#ui .p-badge { background: #1c2152; border: 2px solid #fff; border-radius: 4px; }
+#ui .p-badge-text { transform: translate(-50%, -50%); font: 17px/1 'Luckiest Guy', cursive; color: #fff; padding-top: 3px; white-space: nowrap; }
 #ui .slot.on .s-bg { background: #ffe500; border: 0;
   box-shadow: 0 0 18px 6px rgba(255,229,0,.85), 0 0 36px 10px rgba(255,200,0,.45); }
 #ui .slot.on { animation: breathe 1.8s ease-in-out infinite; z-index: 1; }
 #ui .slot.on .s-face { animation: face-bob 1.8s ease-in-out infinite; }
 
 /* ── SELECT 버튼 ── */
-#ui .select { left: 1491px; width: 381px; height: 95px; transform-origin: 50% 60%;
+#ui .select { width: 381px; height: 95px; transform-origin: 50% 60%;
   animation: breathe-btn 2s ease-in-out infinite; }
 #ui .select img { transition: transform .35s var(--bounce), filter .25s; }
 #ui .select:hover img { transform: scale(1.08) rotate(-1.5deg); filter: brightness(1.08) drop-shadow(0 0 14px rgba(255,120,60,.8)); }
 #ui .select:active img { transform: scale(.92); transition-duration: .08s; }
 #ui .select.confirmed img { filter: brightness(1.12) drop-shadow(0 0 18px rgba(255,229,0,.95)); }
 #ui .select.confirmed { animation: confirm-pulse .9s ease-in-out infinite; }
-#ui .keycap { left: 1813px; width: 48px; height: 48px; animation: breathe-btn 2s ease-in-out infinite reverse; }
+#ui .keycap { width: 48px; height: 48px; animation: breathe-btn 2s ease-in-out infinite reverse; }
 #ui .keycap b { position: absolute; left: 24px; top: 26px; transform: translate(-50%, -50%); font: 26px 'Luckiest Guy', cursive; color: #fff; }
 
 /* ── 캐릭터 전환 시 등장 모션 (클래스 붙였다 떼며 다시 재생) ── */
@@ -109,6 +117,7 @@
 @keyframes in-left  { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: none; } }
 @keyframes in-right { from { opacity: 0; transform: translateX(70px); } to { opacity: 1; transform: none; } }
 @keyframes in-pop   { 0% { opacity: 0; transform: scale(.2) rotate(-12deg); } 70% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes out-pop { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.4) rotate(-8deg); } }
 @keyframes in-title { 0% { opacity: 0; transform: translateX(-50px) scale(.7); } 100% { opacity: 1; transform: none; } }
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
 @keyframes breathe-btn { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
@@ -118,3 +127,12 @@
 @keyframes nudge-r { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(8px); } }
 @keyframes nudge-l { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-8px); } }
 @media (prefers-reduced-motion: reduce) { #ui *, #ui { animation: none !important; transition: none !important; } }
+
+/* START! 준비 · 시작 섬광 · 이미 고른 셰프 */
+#ui .select.ready img { animation: ready-glow 1.2s ease-in-out infinite; }
+@keyframes ready-glow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255,120,40,0)); } 50% { filter: drop-shadow(0 0 16px rgba(255,140,40,.9)); } }
+#ui .start-flash { background: #fff; opacity: 0; pointer-events: none; }
+#ui .start-flash.flash { animation: flash .6s ease-out both; }
+@keyframes flash { 0% { opacity: .75; } 100% { opacity: 0; } }
+#ui .shake { animation: shake .36s ease-in-out; }
+@keyframes shake { 0%, 100% { translate: 0; } 20% { translate: -8px; } 40% { translate: 7px; } 60% { translate: -5px; } 80% { translate: 3px; } }
