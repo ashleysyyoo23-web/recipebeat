@@ -28,19 +28,46 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fi
 @keyframes ld{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-22px)}}
 #tx>div{display:none}
 
-/* 1) 주방 문: 양쪽 문짝이 닫혔다가 앞으로 밀려 열린다 */
-#tx.door>.door{display:block;perspective:1600px}
-.door .leaf{position:absolute;top:0;bottom:0;width:50.4%;background:linear-gradient(90deg,rgba(0,0,0,.08),transparent 12%,transparent 88%,rgba(0,0,0,.1)),#f7ead3;border:0 solid var(--ink);box-sizing:border-box;backface-visibility:hidden}
-.door .l{left:0;border-right-width:8px;transform-origin:0 50%}.door .r{right:0;border-left-width:8px;transform-origin:100% 50%}
-.door .leaf::before{content:'';position:absolute;top:24%;width:min(17vw,30vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75) 0 12%,transparent 13%),radial-gradient(circle,#7fc8ff 0 55%,#4a86c9 56% 69%,#c7ced9 70% 78%,var(--ink) 79% 84%,transparent 85%)}
-.door .l::before{right:16%}.door .r::before{left:16%}
-.door .leaf::after{content:'';position:absolute;left:0;right:0;bottom:0;height:17%;background:repeating-linear-gradient(-45deg,var(--yellow) 0 34px,var(--ink) 34px 50px);border-top:8px solid var(--ink)}
-.door .push{position:absolute;top:58%;width:2.4%;height:15%;border-radius:12px;background:linear-gradient(90deg,#c9ced6,#f4f6f8,#aeb4bd);border:5px solid var(--ink)}
-.door .l .push{right:7%}.door .r .push{left:7%}
-#tx.door.in .l{animation:dIn .36s cubic-bezier(.3,1.3,.55,1) both}#tx.door.in .r{animation:dIn2 .36s cubic-bezier(.3,1.3,.55,1) both}
-#tx.door.out .l{animation:dOut .5s cubic-bezier(.5,0,.75,.4) both}#tx.door.out .r{animation:dOut2 .5s cubic-bezier(.5,0,.75,.4) both}
-@keyframes dIn{from{transform:translateX(-102%)}}@keyframes dIn2{from{transform:translateX(102%)}}
-@keyframes dOut{to{transform:rotateY(-96deg);filter:brightness(.7)}}@keyframes dOut2{to{transform:rotateY(96deg);filter:brightness(.7)}}
+/* 1) 주방 문: 스윙 도어 두 짝이 뒤에서 휙 돌아와 쾅 닫히고(화면 흔들림) → 안쪽으로 살짝 밀렸다가 앞으로 확 열리며 주방 빛이 터진다.
+      가운데 분홍 간판은 두 문짝에 반씩 걸려 있어서 열릴 때 둘로 갈라진다 */
+#tx.door>.door{display:block;perspective:1100px}
+.door .leaf{position:absolute;top:-24px;bottom:-24px;width:calc(50.5% + 24px);box-sizing:border-box;overflow:hidden;backface-visibility:hidden;will-change:transform;
+  background:linear-gradient(90deg,rgba(28,33,82,.10),transparent 9%,transparent 91%,rgba(28,33,82,.16)),#f7ead3;border:0 solid var(--ink)}
+.door .l{left:-24px;border-right-width:7px;transform-origin:0 50%}.door .r{right:-24px;border-left-width:7px;transform-origin:100% 50%}
+.door .pan{position:absolute;left:12%;right:12%;top:8%;height:41%;border:5px solid rgba(28,33,82,.13);border-radius:16px;box-shadow:inset 0 0 0 9px rgba(255,255,255,.4)}
+.door .win{position:absolute;top:12.5%;width:min(13.5vw,24vh);aspect-ratio:1;border-radius:50%;box-sizing:border-box;border:6px solid var(--ink);
+  background:radial-gradient(circle at 33% 29%,rgba(255,255,255,.9) 0 9%,transparent 10%),linear-gradient(135deg,transparent 42%,rgba(255,255,255,.38) 43% 50%,transparent 51%),radial-gradient(circle,#93d6ff 0 62%,#5d9fe3 63%);
+  box-shadow:0 0 0 10px var(--yellow),0 0 0 16px var(--ink),9px 11px 0 16px rgba(3,4,5,.22)}
+.door .l .win{right:18%}.door .r .win{left:18%}
+.door .push{position:absolute;top:57%;width:3%;height:16%;border-radius:999px;background:linear-gradient(90deg,#c9ced6,#fff 45%,#aeb4bd);border:5px solid var(--ink);box-shadow:4px 5px 0 rgba(3,4,5,.3)}
+.door .l .push{right:6%}.door .r .push{left:6%}
+.door .kick{position:absolute;left:0;right:0;bottom:0;height:calc(15% + 24px);background:repeating-linear-gradient(-45deg,var(--yellow) 0 34px,var(--navy) 34px 52px);border-top:7px solid var(--ink)}
+.door .sign{position:absolute;top:calc(50% - min(4vw,7.1vh));width:min(38vw,67.5vh);height:min(8vw,14.2vh);display:flex;align-items:center;justify-content:center}
+.door .sign::before{content:'';position:absolute;inset:0;background:var(--pink);border:6px solid var(--ink);box-sizing:border-box;transform:skewX(-12deg);box-shadow:9px 11px 0 var(--ink)}
+.door .sign b{position:relative;font:400 min(4.3vw,7.6vh)/1 'Luckiest Guy',sans-serif;color:#fff;letter-spacing:.05em;padding-top:.14em;text-shadow:0 .07em 0 var(--ink),.05em .09em 0 var(--ink)}
+.door .sign i{position:absolute;top:-.5em;width:1em;height:1em;border-radius:50%;background:var(--yellow);border:5px solid var(--ink);font-size:min(1.6vw,2.85vh)}
+.door .sign i:first-of-type{left:12%}.door .sign i:last-of-type{right:12%}
+.door .l .sign{left:calc(50vw - min(19vw,33.75vh) + 24px)}.door .r .sign{left:calc(50vw - min(19vw,33.75vh) - 49.5vw)}
+.door .glow{position:absolute;inset:0;background:radial-gradient(ellipse 34% 62% at 50% 50%,#fffbe8,rgba(255,236,160,.75) 38%,rgba(255,214,120,0) 72%);opacity:0;transform:scaleX(.04)}
+.door .rays{position:absolute;left:50%;top:50%;width:260vmax;height:260vmax;margin:-130vmax 0 0 -130vmax;background:repeating-conic-gradient(rgba(255,255,255,.55) 0 3deg,transparent 3deg 15deg);opacity:0;
+  -webkit-mask-image:radial-gradient(circle,transparent 6%,#000 22%);mask-image:radial-gradient(circle,transparent 6%,#000 22%)}
+.door .hit{position:absolute;left:50%;top:0;bottom:0;width:22px;margin-left:-11px;background:#fff;box-shadow:0 0 40px 18px rgba(255,255,255,.85);opacity:0}
+#tx.door.in .l{animation:dInL .3s both}#tx.door.in .r{animation:dInR .3s both}
+#tx.door.in>.door{animation:dShake .24s .2s both}#tx.door.in .hit{animation:dHit .26s .2s both}
+#tx.door.wait .sign b{animation:dBob .9s ease-in-out infinite alternate}
+#tx.door.out .l{animation:dOutL .4s both}#tx.door.out .r{animation:dOutR .4s both}
+#tx.door.out>.door{animation:dPush .4s cubic-bezier(.4,0,.6,1) both}
+#tx.door.out .glow{animation:dGlow .4s ease-out both}#tx.door.out .rays{animation:dRays .4s ease-out both}
+@keyframes dInL{0%{transform:rotateY(78deg);filter:brightness(.55);animation-timing-function:cubic-bezier(.55,0,.95,.6)}68%{transform:rotateY(0);filter:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}82%{transform:rotateY(-4deg)}100%{transform:rotateY(0)}}
+@keyframes dInR{0%{transform:rotateY(-78deg);filter:brightness(.55);animation-timing-function:cubic-bezier(.55,0,.95,.6)}68%{transform:rotateY(0);filter:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}82%{transform:rotateY(4deg)}100%{transform:rotateY(0)}}
+@keyframes dShake{0%,100%{transform:none}20%{transform:translate(-14px,6px)}40%{transform:translate(11px,-6px)}60%{transform:translate(-6px,3px)}80%{transform:translate(3px,-2px)}}
+@keyframes dHit{0%{opacity:.95;transform:scaleY(.2)}35%{opacity:.9;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1) scaleX(.3)}}
+@keyframes dBob{to{transform:translateY(-.06em) scale(1.03)}}
+@keyframes dOutL{0%{transform:rotateY(0);animation-timing-function:cubic-bezier(.3,0,.5,1)}10%{transform:rotateY(8deg);animation-timing-function:cubic-bezier(.45,0,.75,.5)}46%{transform:rotateY(-68deg);filter:brightness(.92);animation-timing-function:cubic-bezier(.2,.6,.5,1)}100%{transform:rotateY(-104deg);filter:brightness(.8)}}
+@keyframes dOutR{0%{transform:rotateY(0);animation-timing-function:cubic-bezier(.3,0,.5,1)}10%{transform:rotateY(-8deg);animation-timing-function:cubic-bezier(.45,0,.75,.5)}46%{transform:rotateY(68deg);filter:brightness(.92);animation-timing-function:cubic-bezier(.2,.6,.5,1)}100%{transform:rotateY(104deg);filter:brightness(.8)}}
+@keyframes dPush{0%,10%{transform:none}100%{transform:scale(1.1)}}
+@keyframes dGlow{0%,14%{opacity:0;transform:scaleX(.04)}42%{opacity:1;transform:scaleX(.7)}100%{opacity:0;transform:scaleX(1.8)}}
+@keyframes dRays{0%,18%{opacity:0;transform:scale(.4) rotate(0)}46%{opacity:.7}100%{opacity:0;transform:scale(1.5) rotate(10deg)}}
 
 /* 2) 칼질: 노란 칼날이 대각선으로 지나가며 남색 막이 썰려 덮이고, 반대쪽으로 썰려 나간다 */
 #tx.slash>.slash{display:block}
@@ -138,7 +165,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fi
 <iframe id="f" allow="autoplay; fullscreen" title="RECIPE BEAT"></iframe>
 <div id="tx" class="show fade" aria-hidden="true">
   <div class="fade"><div class="bg"></div><div class="st"><p class="logo lg">RECIPE BEAT</p><p class="press bhs"><kbd>Enter</kbd>또는 클릭해서 시작</p></div></div>
-  <div class="door"><div class="leaf l"><i class="push"></i></div><div class="leaf r"><i class="push"></i></div></div>
+  <div class="door"><i class="glow"></i><i class="rays"></i><div class="leaf l"><i class="pan"></i><i class="win"></i><i class="push"></i><i class="kick"></i><div class="sign"><i></i><b>RECIPE BEAT</b><i></i></div></div><div class="leaf r"><i class="pan"></i><i class="win"></i><i class="push"></i><i class="kick"></i><div class="sign"><i></i><b>RECIPE BEAT</b><i></i></div></div><i class="hit"></i></div>
   <div class="slash"><div class="pane"><div class="st"><div class="heads"></div></div></div><div class="blade"></div></div>
   <div class="ticket"><div class="bk"></div><div class="st"><div class="slip"><div class="paper"></div><i class="pin"></i>
     <p class="t1 lg">ORDER</p><p class="t2 lg">#000 · RECIPE BEAT</p><i class="rule r1"></i><p class="t3 bhs">요리</p><p class="t4 bhs"></p><i class="rule r2"></i>
@@ -190,14 +217,14 @@ function bell() {                                        // 주방 종 '띵!'
   }
 }
 const SOUND = {
-  door: {in: () => snd('swish', .45, .8), out: () => snd('swish', .3, 1.15)},
+  door: {in: () => { snd('swish', .4, .9); snd('clack', .6, .7, .19); }, out: () => { snd('swipe', .5, .85); snd('swish', .3, 1.2, .06); }},
   slash: {in: () => snd('swipe', .55, 1), out: () => snd('swish', .3, 1.3)},
   ticket: {in: () => { snd('swish', .35, .9); snd('clack', .5, 1, .38); }, wait: () => snd('pep', .45, 1.2), out: () => snd('swipe', .35, 1.2)},
   orderup: {in: () => { snd('clack', .6, .7, .2); bell(); }, out: () => snd('swish', .35, 1)},
   plate: {in: () => snd('clack', .5, 1.3, .1), out: () => snd('swish', .3, 1.4)},
   fade: {}
 };
-const DUR = {door: [360, 500], slash: [400, 420], ticket: [560, 540], orderup: [480, 450], plate: [380, 360], fade: [300, 400]};
+const DUR = {door: [300, 400], slash: [400, 420], ticket: [560, 540], orderup: [480, 450], plate: [380, 360], fade: [300, 400]};
 
 // ── 선택 상태(인원·셰프·메뉴): 다시 하기·처음으로 돌아가도 유지 ──
 const state = (() => { try { return JSON.parse(sessionStorage.getItem('rb-state')) || {}; } catch (e) { return {}; } })();
@@ -220,7 +247,19 @@ addEventListener('message', e => {
   if (e.source !== f.contentWindow || !e.data || e.data.type !== 'SCENE_READY') return;
   RB.lastReady = e.data.page;
   if (readyFn) readyFn('ready');
+  if (e.data.page === 'start.html') setTimeout(prefetchSelect, 600);
 });
+// 첫 화면(인원 고르기)을 보는 동안 다음 화면(셰프 고르기)의 큰 파일을 미리 받아 둔다 → 문이 닫혀 있는 시간이 짧아진다
+let prefetched = false;
+function prefetchSelect() {
+  if (prefetched) return; prefetched = true;
+  const get = u => fetch(u, {priority: 'low'}).then(r => r.ok ? r : Promise.reject()).catch(() => null);
+  get('select/viewer/select.min.js');
+  get('select/sprites/sprites.json').then(r => r && r.json()).then(j => {
+    if (!j) return;
+    for (const k of j.order || []) for (const a of ['spin', 'pick']) for (const pg of (j[k] && j[k][a] && j[k][a].pages) || []) get('select/sprites/' + pg);
+  }).catch(() => {});
+}
 function fillTx(style, o) {
   const heads = (o.heads || []).filter(Boolean).map(c => `ui/${c}-head.png`);
   if (style === 'slash') tx.querySelector('.slash .heads').innerHTML = heads.map((h, i) => (i ? '<span class="lg">VS</span>' : '') + `<img src="${h}" alt="">`).join('');
