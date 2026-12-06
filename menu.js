@@ -839,7 +839,7 @@ async function main() {
     geo.instanceCount = keepOff.length / 3;
   }
 
-  status.hidden = true; if (query.get('ui') !== '0') help.hidden = false;
+  status.hidden = true; /* 아래 조작 안내 바는 쓰지 않는다(?help=1로만 보기) */ if (query.get('help') === '1') help.hidden = false;
   let last = 0, time = 0, frames = 0, shadowDirty = false;
   if (garden && !DEBUG.has('nocull')) cullHiddenGrass();
   renderer.setAnimationLoop(now => {
