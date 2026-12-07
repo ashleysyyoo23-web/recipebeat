@@ -180,7 +180,10 @@ if(FROM_GAME){const duo=Q.has('score2')||Q.get('mode')==='2p';
  S.solo=S.p1=cap(Q.get('score'));S.p2=cap(Q.get('score2'));
  c1=CHK[Q.get('ch')||Q.get('c1')]||c1;c2=CHK[Q.get('ch2')||Q.get('c2')]||c2;
  let b=0;try{b=+localStorage.getItem('rbBest')||0}catch(e){}
- b=Math.max(b,S.p1,duo?S.p2:0);try{localStorage.setItem('rbBest',b)}catch(e){}S.best=cap(b);
+ b=Math.max(b,S.p1,duo?S.p2:0);try{localStorage.setItem('rbBest',b)}catch(e){}
+ /* BEST SCORE = 구글 시트에 쌓인 전체 기록 중 최고 점수(전시 기간 BEST)와 이 PC 기록 중 큰 값. 시트 값은 받아 오는 대로 전광판을 바꾼다 */
+ if(window.rbSheetBestCached)b=Math.max(b,rbSheetBestCached());S.best=cap(b);
+ if(window.rbSheetBest)rbSheetBest().then(v=>{if(v==null)return;const nb=cap(Math.max(S.best,v));if(nb!==S.best){S.best=nb;if(typeof setDigits==='function'&&document.getElementById('bbd'))setDigits('bbd',String(S.best))}});
  history.replaceState(null,'',location.search+(duo?'#versus':'#solo'));
  /* 구글 시트에 이번 판 기록 한 줄 (record.js) */
  if(window.rbRecord){const NAME={croc:'붐붐',chick:'탭탭',frog:'멜롬이'},DISH={stew:'된장찌개',pork:'제육볶음',fish:'고등어구이'},g=k=>Q.get(k)??'';

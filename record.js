@@ -36,6 +36,20 @@
     return r;
   };
   window.rbRecordFlush = flush;
+  // 시트에 쌓인 기록 중 최고 점수(전시 전체 BEST). 받은 값은 이 브라우저에 기억해 두고, 인터넷이 안 되면 기억한 값을 쓴다
+  const BEST_KEY = 'rbSheetBest';
+  window.rbSheetBestCached = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch (e) { return 0; } };
+  window.rbSheetBest = () => {
+    if (!SHEET_URL) return Promise.resolve(null);
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 6000);
+    return fetch(SHEET_URL + '?best=1&game=' + encodeURIComponent('RECIPE BEAT'), {signal: ctl.signal})
+      .then(r => r.json()).then(j => {
+        clearTimeout(to);
+        if (!j || typeof j.best !== 'number') return null;          // 시트 쪽 코드가 아직 예전 버전이면 null
+        try { localStorage.setItem(BEST_KEY, String(Math.max(j.best, window.rbSheetBestCached()))); } catch (e) {}
+        return j.best;
+      }).catch(() => { clearTimeout(to); return null; });
+  };
   addEventListener('online', flush);
   setInterval(flush, 60000);
   setTimeout(flush, 1500);

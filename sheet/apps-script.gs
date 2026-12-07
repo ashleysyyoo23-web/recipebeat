@@ -26,8 +26,25 @@ function doPost(e) {
 }
 
 // 브라우저로 웹 앱 주소를 열면 연결 확인용 메시지가 보인다
-function doGet() {
+// 주소 뒤에 ?best=1 을 붙이면 지금까지 기록 중 최고 점수를 돌려준다(게임 결과 화면의 BEST SCORE용)
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.best) return out_({ok: true, best: bestScore_(p.game || 'RECIPE BEAT')});
   return out_({ok: true, msg: 'RECIPE BEAT 기록 서버 연결됨'});
+}
+
+// '게임' 칸이 같은 기록들의 'P1 점수'·'P2 점수'(이름이 '점수'로 끝나는 칸) 중 가장 큰 값
+function bestScore_(game) {
+  const sh = getSheet_();
+  if (sh.getLastRow() < 2) return 0;
+  const v = sh.getDataRange().getValues(), head = v[0], gi = head.indexOf('게임');
+  const cols = head.map((k, i) => (/ 점수$/.test(String(k)) ? i : -1)).filter(i => i >= 0);
+  let best = 0;
+  for (let r = 1; r < v.length; r++) {
+    if (gi >= 0 && String(v[r][gi]) !== game) continue;
+    for (const c of cols) best = Math.max(best, Number(v[r][c]) || 0);
+  }
+  return best;
 }
 
 function getSheet_() {
