@@ -4,7 +4,7 @@
      → 인터넷이 끊겨도 기록이 사라지지 않고, 다시 연결되면(1분마다·온라인 복귀 시) 자동으로 보낸다
    - rbRecord({항목: 값, …}) 로 한 줄을 보낸다. 기록ID·시간은 자동으로 붙는다. */
 (() => {
-  const SHEET_URL = '';   // ← 여기에 웹 앱 주소(https://script.google.com/macros/s/…/exec)
+  const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwZYXBkt2V7pwcLShBvROvuf1ZNk8-6zOvT0i3YNpvJZCfx395dPRKlgFXnKPPjuAFK/exec';   // ← 여기에 웹 앱 주소(https://script.google.com/macros/s/…/exec)
 
   const KEY = 'rbRecQ';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
