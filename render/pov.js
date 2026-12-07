@@ -203,7 +203,7 @@ function showResult() {
   };
   box.innerHTML = DUO ? side(cookKey, '', '1P') + side(cook2Key, '2', '2P') : side(cookKey, '', '');
   const canRetry = query.has('mode');
-  box.insertAdjacentHTML('beforeend', `<div class="cta bhs"><button type="button" class="home"><kbd class="lg">Enter</kbd>다음</button>${canRetry ? '<button type="button" class="retry"><kbd class="lg">R</kbd>다시 하기</button>' : ''}</div>`);
+  box.insertAdjacentHTML('beforeend', `<div class="cta bhs">${canRetry ? '<button type="button" class="retry"><kbd class="lg">R</kbd>다시 하기</button>' : ''}</div>`);
   box.hidden = false; document.body.classList.add('result');
   const fit = () => {
     for (const el of box.querySelectorAll('.side')) {
@@ -228,10 +228,10 @@ function showResult() {
   const back = () => { const u = new URL('result.html', location.href); u.search = location.search; go(u.href, 'fade'); };
   const retry = () => { const u = new URL('game.html', location.href); u.searchParams.set('dish', dishKey); for (const k of ['mode', 'c1', 'c2']) if (query.get(k)) u.searchParams.set(k, query.get(k)); go(u.href, 'plate'); };
   addEventListener('keydown', e => {
-    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); back(); }
-    else if (canRetry && e.code === 'KeyR' && !e.repeat) { e.preventDefault(); retry(); }
+    if (canRetry && e.code === 'KeyR' && !e.repeat) { e.preventDefault(); retry(); }
   });
-  box.querySelector('.cta .home').addEventListener('click', e => { e.stopPropagation(); back(); });
+  // 결과 연출(숫자 차오르기·버튼 등장 ≈2.7초)이 다 끝나고 2초 뒤 자동으로 전광판 결과 화면으로
+  setTimeout(back, 4700);
   box.querySelector('.cta .retry')?.addEventListener('click', e => { e.stopPropagation(); retry(); });
 }
 
