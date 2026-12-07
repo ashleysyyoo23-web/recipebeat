@@ -109,6 +109,7 @@ canvas#fx{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:no
 .act.big{position:relative;display:grid;place-items:center;width:370px;height:78px;background:var(--yel);font-size:50px;padding:6px 0 0;border-radius:2px;color:var(--navy);box-shadow:11px 17px 0 #050505;overflow:visible}
 .act.big::before{content:"";position:absolute;left:0;top:0;width:96px;height:100%;background:linear-gradient(135deg,#ffffff8c 0 38%,transparent 38.5%);pointer-events:none}
 .act.big span{position:relative;color:#fff;-webkit-text-stroke:7px var(--navy);paint-order:stroke fill;letter-spacing:.5px}
+.act.big span .cap{font-size:1.1em;font-weight:inherit;line-height:0}/* 이 폰트의 O는 다른 글자보다 키가 작아 소문자처럼 보여서 높이를 맞춤 */
 .act.big .key{position:absolute;right:-6px;bottom:-17px;width:48px;height:48px;margin:0;font-size:26px;transform:skewX(13.6deg)}
 .act.small{background:#fff;--sh:#c4d3eb;font:26px "Black Han Sans";padding:12px 28px 10px}
 .key{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--navy);color:#fff;font:24px "Luckiest Guy";margin-left:14px;vertical-align:6px}
@@ -191,8 +192,8 @@ function render(){clearFX();
   board({id:'p1',x:190,y:300,w:620,h:210,pad:20,dW:78,dH:140,dT:20,gap:22,col:{lit:A.lit,glow:A.glow},tag:'P1 SCORE',tagBg:A.c,tagSh:A.sh,tagInk:c1==='tap'?'#1c2152':'#fff'})+
   board({id:'p2',x:1110,y:300,w:620,h:210,pad:20,dW:78,dH:140,dT:20,gap:22,col:{lit:B.lit,glow:B.glow},tag:'P2 SCORE',tagBg:B.c,tagSh:B.sh,tagInk:c2==='tap'?'#1c2152':'#fff'});}
  $('actions').innerHTML=mode==='solo'
-  ?`<button class="act big" id="aMore"><span>ONE MORE!</span><i class="key">A</i></button>`
-  :`<button class="act big" id="aMore"><span>ONE MORE!</span><i class="key">A</i></button>`;
+  ?`<button class="act big" id="aMore"><span><b class="cap">O</b>NE M<b class="cap">O</b>RE!</span><i class="key">A</i></button>`
+  :`<button class="act big" id="aMore"><span><b class="cap">O</b>NE M<b class="cap">O</b>RE!</span><i class="key">A</i></button>`;
  $('aMore').onclick=()=>{blip();more();};
 
  ['bb','my','p1','p2'].forEach(i=>setDigits(i+'d','     '));setDigits('bbd',String(S.best));
