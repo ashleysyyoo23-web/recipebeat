@@ -27,6 +27,7 @@ html,body{height:100%;overflow:hidden}body{background:#0d0f30}
 .view{width:100%!important;height:100%!important;aspect-ratio:auto!important;border-radius:0!important;box-shadow:none!important;background:#0d0f30!important}
 #panel{display:none}</style>
 <script src="rb-nav.js"></script>
+<script src="record.js"></script>
 </head>
 <body>
 <style>
@@ -180,7 +181,15 @@ if(FROM_GAME){const duo=Q.has('score2')||Q.get('mode')==='2p';
  c1=CHK[Q.get('ch')||Q.get('c1')]||c1;c2=CHK[Q.get('ch2')||Q.get('c2')]||c2;
  let b=0;try{b=+localStorage.getItem('rbBest')||0}catch(e){}
  b=Math.max(b,S.p1,duo?S.p2:0);try{localStorage.setItem('rbBest',b)}catch(e){}S.best=cap(b);
- history.replaceState(null,'',location.search+(duo?'#versus':'#solo'));}
+ history.replaceState(null,'',location.search+(duo?'#versus':'#solo'));
+ /* 구글 시트에 이번 판 기록 한 줄 (record.js) */
+ if(window.rbRecord){const NAME={croc:'붐붐',chick:'탭탭',frog:'멜롬이'},DISH={stew:'된장찌개',pork:'제육볶음',fish:'고등어구이'},g=k=>Q.get(k)??'';
+  const row={'게임':'RECIPE BEAT','인원':duo?'2P':'1P','체험인원':duo?2:1,'메뉴':DISH[g('dish')]||g('dish'),
+   'P1 셰프':NAME[g('ch')||g('c1')]||g('ch')||g('c1'),'P1 점수':S.p1,'P1 등급':g('rank'),'P1 정확도':g('acc'),'P1 최대콤보':g('mc')};
+  if(duo)Object.assign(row,{'P2 셰프':NAME[g('ch2')||g('c2')]||g('ch2')||g('c2'),'P2 점수':S.p2,'P2 등급':g('rank2'),'P2 정확도':g('acc2'),'P2 최대콤보':g('mc2'),
+   '승자':S.p1>S.p2?'P1':S.p2>S.p1?'P2':'무승부'});
+  row['최고점수(이 PC)']=S.best;
+  rbRecord(row);}}
 function scores(){if(FROM_GAME)return [S.p1,S.p2];return outcome==='p1'?[40650,35120]:outcome==='p2'?[35120,40650]:[38800,38800];}
 function render(){clearFX();
  if(mode==='solo'){boards.innerHTML=rods([815,1105],112)+rods([703,1217],290)+

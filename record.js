@@ -1,0 +1,42 @@
+/* 플레이 기록을 구글 시트로 보낸다 (설정 방법: sheet/README.md)
+   - 아래 SHEET_URL에 구글 Apps Script 웹 앱 주소를 붙여넣으면 켜진다. 비어 있으면 아무것도 보내지 않는다.
+   - 보내기 전에 이 브라우저에 먼저 쌓아 두고(대기열), 보내기가 끝나면 지운다
+     → 인터넷이 끊겨도 기록이 사라지지 않고, 다시 연결되면(1분마다·온라인 복귀 시) 자동으로 보낸다
+   - rbRecord({항목: 값, …}) 로 한 줄을 보낸다. 기록ID·시간은 자동으로 붙는다. */
+(() => {
+  const SHEET_URL = '';   // ← 여기에 웹 앱 주소(https://script.google.com/macros/s/…/exec)
+
+  const KEY = 'rbRecQ';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const save = q => { try { localStorage.setItem(KEY, JSON.stringify(q.slice(-2000))); } catch (e) {} };
+  const pad = n => String(n).padStart(2, '0');
+  const now = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+  let sending = false;
+
+  async function flush() {
+    if (!SHEET_URL || sending || !navigator.onLine) return;
+    const q = load(); if (!q.length) return;
+    sending = true;
+    const batch = q.slice(0, 50);
+    try {
+      // 구글 Apps Script는 다른 사이트에서 보낸 요청의 답을 못 읽게 막혀 있어서(no-cors) 보내기만 한다.
+      // 네트워크 오류가 나면 catch로 가고 대기열에 그대로 남는다. 같은 기록ID는 시트 쪽에서 두 번 쓰지 않는다.
+      await fetch(SHEET_URL, {method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(batch)});
+      const ids = new Set(batch.map(r => r['기록ID']));
+      save(load().filter(r => !ids.has(r['기록ID'])));
+    } catch (e) {}
+    sending = false;
+    if (load().length && batch.length === 50) setTimeout(flush, 500);
+  }
+
+  window.rbRecord = row => {
+    const r = Object.assign({'기록ID': Date.now().toString(36) + Math.random().toString(36).slice(2, 7), '시간': now()}, row);
+    const q = load(); q.push(r); save(q);
+    flush();
+    return r;
+  };
+  window.rbRecordFlush = flush;
+  addEventListener('online', flush);
+  setInterval(flush, 60000);
+  setTimeout(flush, 1500);
+})();
