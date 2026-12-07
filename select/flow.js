@@ -3,13 +3,14 @@
    - chef:picks {picks:[번호…]}  고른 셰프 목록이 바뀔 때(고르기·취소)
    - chef:landed {index}          고른 셰프가 폴짝 뛰고 착지했을 때
    - chef:start {picks}           두 명 다 고른 뒤 START!를 눌렀을 때
-   ?mode=1p → 1P가 고르고 착지 동작을 보여 준 뒤 메뉴로. ?mode=2p → 화면 안에서 P1·P2를 고르고 START!로 메뉴로. */
+   ?mode=1p → 1P가 고르고 착지 동작을 보여 준 뒤 메뉴로. ?mode=2p → P1·P2를 다 고르고 P2 착지 동작을 보여 준 뒤 바로 메뉴로(START!를 눌러도 됨). */
 (() => {
   const q = new URLSearchParams(location.search);
   const MODE = q.get('mode') === '2p' ? '2p' : '1p';
   const ORDER = ['dino', 'chick', 'frog'];                         // 화면 코드 안의 셰프 순서
   const TO_GAME = {dino: 'croc', frog: 'frog', chick: 'chick'};    // 게임 쪽 캐릭터 이름
   const HOLD = 1200;                                               // 1인용: 착지 뒤 선택완료 동작을 보여 주는 시간
+  const NEED = MODE === '2p' ? 2 : 1;                              // 다 골라야 하는 셰프 수
   let picks = [], timer = 0, busy = false;
 
   const css = document.createElement('style');
@@ -25,11 +26,12 @@
 
   addEventListener('chef:picks', e => {
     picks = (e.detail && e.detail.picks) || [];
-    if (!picks.length || (MODE === '1p' && picks.length !== 1)) { clearTimeout(timer); timer = 0; }   // 취소하면 기다리던 이동도 취소
+    if (picks.length !== NEED) { clearTimeout(timer); timer = 0; }   // 취소하면 기다리던 이동도 취소
   });
+  // 1인용은 1명, 2인용은 P2까지 고르고 착지하면 START! 없이 바로 메뉴로
   addEventListener('chef:landed', e => {
-    if (MODE !== '1p' || busy || picks.length !== 1 || e.detail.index !== picks[0]) return;
-    clearTimeout(timer); timer = setTimeout(() => { if (picks.length === 1) done(picks); }, HOLD);
+    if (busy || picks.length !== NEED || e.detail.index !== picks[NEED - 1]) return;
+    clearTimeout(timer); timer = setTimeout(() => { if (picks.length === NEED) done(picks); }, HOLD);
   });
   addEventListener('chef:start', e => { if (!busy) done((e.detail && e.detail.picks) || picks); });
 
