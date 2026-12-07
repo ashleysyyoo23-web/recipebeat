@@ -645,7 +645,7 @@ async function main() {
 
   // ── 입력 ─────────────────────────────────────────────────────
   const held = new Set(), MOVE = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
-  let leaving = false, selected = null;
+  let leaving = false, selected = null, lastSel = null;
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     ensureAudio();   // 소리는 사용자 입력이 있어야 켤 수 있다
@@ -690,6 +690,12 @@ async function main() {
     if (!selected || leaving) return;
     if (window.rbBusy && rbBusy()) return;
     leaving = true; held.clear();
+    // 확정 소리 + 고른 셰프 목소리('메뉴 선택 및 시작'). 2인이면 P2 셰프가 살짝 뒤에
+    if (window.rbSfx) {
+      rbSfx('ok5', .55); const v = () => (Math.random() < .5 ? '_start' : '_start2');
+      rbSfx('vo/' + (query.get('c1') || 'croc') + v(), .9, 1, .08);
+      if ((query.get('mode') || '1p') === '2p') rbSfx('vo/' + (query.get('c2') || 'chick') + v(), .9, 1, .5);
+    }
     const url = new URL(GAME_URL, location.href); url.searchParams.set('dish', selected.key);   // stew | pork | fish → game.html이 메뉴(곡·채보)를 고정
     for (const k of ['mode', 'c1', 'c2']) if (query.get(k)) url.searchParams.set(k, query.get(k));   // 인원·셰프 고르기 결과를 게임으로 넘긴다
     // 틀 안이면: 메뉴 카드가 꾹 찍히는 확정 동작 → 주문서 전환으로 게임. 틀이 없으면 크림 페이드
@@ -712,7 +718,7 @@ async function main() {
     });
   };
   const down = (a, b) => Number(held.has(a) || held.has(b));
-  let phase = 0, walk = 0, idle = 0, moved = true;
+  let phase = 0, walk = 0, idle = 0, moved = true, stepN = 0;
   function move(dt) {
     const kx = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), kz = down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp');
     const len = Math.hypot(kx, kz), p = player.position, x0 = p.x, z0 = p.z;
@@ -725,6 +731,8 @@ async function main() {
     }
     const dist = Math.hypot(p.x - x0, p.z - z0);
     phase += dist * 11; walk = THREE.MathUtils.damp(walk, dist > 1e-4 ? 1 : 0, 14, dt); idle += dt;
+    // 발소리: 걸음(다리 흔들림 반 바퀴)마다 '톡'
+    { const st = Math.floor(phase / Math.PI); if (st !== stepN) { stepN = st; if (walk > .5 && window.rbSfx) rbSfx(st % 2 ? 'step1' : 'step2', .16, .95 + Math.random() * .1); } }
     p.y = FLOOR_Y + Math.abs(Math.sin(phase)) * .035 * walk;
     const s = Math.sin(phase) * walk, breathe = Math.sin(idle * 2.2) * (1 - walk);
     pose('LegL', s * .55); pose('LegR', -s * .55);
@@ -746,6 +754,7 @@ async function main() {
       if (d < CROC.reach && d < bestD) { best = m; bestD = d; }
     }
     selected = leaving ? selected : best;
+    if (selected !== lastSel) { if (selected && !leaving && window.rbSfx) { rbSfx('ok6', .4); rbSfx('pick2', .35, 1.1); } lastSel = selected; }   // 요리 앞에 서면 '반짝'
     let lit = null;
     for (const m of menus) {
       m.value = THREE.MathUtils.damp(m.value, m === selected ? 1 : 0, 9, dt); m.phase += dt;

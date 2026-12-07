@@ -218,7 +218,10 @@ function tone(f0,f1,dur,type='sine',vol=.5,delay=0){try{const c=A(),o=c.createOs
 function noise(dur,vol,delay=0){try{const c=A(),b=c.createBuffer(1,c.sampleRate*dur,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**2;const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.frequency.value=600;g.gain.value=vol;s.buffer=b;s.connect(f).connect(g).connect(c.destination);s.start(c.currentTime+delay)}catch(e){}}
 const thud=()=>{tone(140,38,.9,'sine',.9);tone(90,30,.7,'triangle',.5);noise(.5,.8)};
 const drawJingle=()=>{tone(523,523,.25,'square',.18);tone(392,392,.35,'square',.18,.22)};
-const blip=()=>{tone(440,880,.18,'square',.15);tone(660,1320,.2,'square',.12,.12)};
+const blip=()=>{if(window.rbSfx)rbSfx('onemore',.85);else{tone(440,880,.18,'square',.15);tone(660,1320,.2,'square',.12,.12)}};   // ONE MORE: 받은 효과음 Onemore
+/* 셰프 목소리(받은 효과음): 1인은 등급 B 이상이면 기쁨·아니면 슬픔, 2인은 이긴 셰프 기쁨 → 진 셰프 슬픔 → 이긴 셰프 메롱 */
+const chefId=n=>FROM_GAME?(Q.get('ch'+n)||Q.get(n?'c2':'c1')):null;
+const vo=(n,kind,ms)=>{const c=chefId(n);if(!c||!window.rbSfx)return;const alt={happy:[''],sad:['','2'],tease:['','2']}[kind]||[''];later(ms,()=>rbSfx('vo/'+c+'_'+kind+alt[Math.floor(Math.random()*alt.length)],.95,1,0,{solo:'vo'+n}))};
 const winSting=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,f,.22,'square',.14,i*.09))};
 function say(t,rate=1,pitch=1){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=rate;u.pitch=pitch;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 // ---------- sequence
@@ -233,7 +236,7 @@ function play(){bgPlay();timers.forEach(t=>t.iv?clearInterval(t.iv):clearTimeout
  later(3000,()=>{snd('count');if(mode==='solo')countUp('myd',S.solo,1900);else{const[a,b]=scores();countUp('p1d',a,1900);countUp('p2d',b,1900);}});
  later(5000,()=>mode==='solo'?revealSolo():revealVs());}
 function focusCam(el,k){const cx=960+(el.offsetLeft+el.offsetWidth/2-960)*.82,cy=(el.offsetTop+el.offsetHeight/2)*.82;const c=$('cam');c.style.transformOrigin=`${cx}px ${cy}px`;c.style.transform=`scale(${k})`;return [cx,cy];}
-function revealSolo(){snd('cheer');confetti(960);const m=$('my');m.animate([{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:380,easing:'ease-out'});}
+function revealSolo(){snd('cheer');confetti(960);vo('',['S','A','B'].includes((Q.get('rank')||'').toUpperCase())?'happy':'sad',450);const m=$('my');m.animate([{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:380,easing:'ease-out'});}
 function badge(el,cls,label,bg,sh,ink,size,top){const b=document.createElement('div');b.className='badge '+cls;b.style.cssText=`top:${top}px;background:${bg};--bsh:${sh};color:${ink};font-size:${size}px`;b.innerHTML=`<span>${label}</span>`;el.appendChild(b);requestAnimationFrame(()=>b.classList.add('show'));}
 const CROWN=`<svg class="crown" viewBox="0 0 120 84" style="top:-150px"><path d="M8 76 0 18l32 26L60 0l28 44 32-26-8 58Z" fill="#ffd21a" stroke="#1c2152" stroke-width="6" stroke-linejoin="round"/><rect x="8" y="66" width="104" height="14" rx="3" fill="#ffb300" stroke="#1c2152" stroke-width="6"/><circle cx="60" cy="40" r="7" fill="#ff0f63" stroke="#1c2152" stroke-width="3"/><path d="M28 30l4-6" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`;
 function revealVs(){const[a,b]=scores();
@@ -243,7 +246,7 @@ function revealVs(){const[a,b]=scores();
  badge(wb,'w','WIN!','#ffe500','#d4b800','#1c2152',64,-74);
  const [fcx]=focusCam(wb,1.12);const sp=$('spot');sp.style.left=(fcx-380)+'px';sp.classList.add('on');
  $('dim').style.background=`linear-gradient(90deg,${L==='p1'?'#0d0f3088,#0d0f3000 55%':'#0d0f3000 45%,#0d0f3088'})`;
- snd('cheer');snd('win');confetti(fcx);
+ snd('cheer');snd('win');confetti(fcx);vo(W==='p1'?'':'2','happy',350);vo(L==='p1'?'':'2','sad',1450);vo(W==='p1'?'':'2','tease',3300);
  later(1100,()=>{lb.classList.add('lose');badge(lb,'l','LOSE','#8c94ad','#5c6380','#fff',48,-66);thud();snd('lose');stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake');});}
 // ---------- confetti
 let parts=[],raf=0;
@@ -276,7 +279,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('select,input'))retu
  if(e.key==='1')setMode('solo');if(e.key==='2')setMode('versus')});
 window.addEventListener('hashchange',()=>{const m=location.hash==='#versus'?'versus':'solo';if(m!==mode)setMode(m)});
 setMode(location.hash==='#versus'?'versus':'solo',true);fit();
-if(FROM_GAME){$('start').hidden=true;
+if(FROM_GAME){$('start').hidden=true;if(window.rbBgm)rbBgm('menu',.14);if(window.rbSfxLoad)rbSfxLoad(['onemore',...['croc','chick','frog'].flatMap(c=>['happy','sad','sad2','tease','tease2'].map(k=>'vo/'+c+'_'+k))]);
  const begin=()=>{const t=new Audio('assets/audio/drumroll.mp3');t.volume=0;const r=t.play();
   if(r&&r.then)r.then(()=>{t.pause();play()}).catch(()=>{$('start').hidden=false});else play();};
  if(window.rbReady)rbReady(begin);else begin();}

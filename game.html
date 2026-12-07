@@ -629,7 +629,7 @@ body.duo .tutCol{width:calc(520px*var(--s))}body.duo .tutBody{width:100%;justify
   </div>
 </div>
 
-<script src="rb-nav.js"></script>
+<script src="rb-nav.js"></script><script>rbBgm(null)/* 화면 BGM 끄기: 게임 곡이 나온다 */</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/CopyShader.js"></script>
@@ -753,9 +753,10 @@ const $=id=>document.getElementById(id);
 let ZONES=[[0,'board']];
 /* 메뉴마다 곡·난이도·구간이 다릅니다. 구간표의 'X'는 그 메뉴의 조리 구간(인덕션/오븐)으로 바뀝니다. */
 const DISHES={
- jjigae:{name:'된장찌개',lv:'쉬움',lc:'#bdeb8c',pat:'기본 정박',zone:'stove',song:'song.mp3',chart:'chart.json',title:'Kitchen Rhythm'},
- jeyuk:{name:'제육볶음',lv:'보통',lc:'#ffd76a',pat:'교차 리듬',zone:'stove',song:'song_medium.mp3',chart:'chart_medium.json',title:'Kitchen Bounce'},
- godeungeo:{name:'고등어구이',lv:'어려움',lc:'#ff9a8a',pat:'엇박',zone:'oven',song:'song_hard.mp3',chart:'chart_hard.json',title:'Shortcuts'}};
+/* 난이도: 고등어구이 쉬움 · 제육볶음 보통 · 된장찌개 어려움 (메뉴 화면 별 개수와 같게). 제육볶음 곡은 미디엄_서영1, 채보는 곡 분석으로 생성 */
+ jjigae:{name:'된장찌개',lv:'어려움',lc:'#ff9a8a',pat:'엇박',zone:'stove',song:'song_hard.mp3',chart:'chart_hard.json',title:'Shortcuts'},
+ jeyuk:{name:'제육볶음',lv:'보통',lc:'#ffd76a',pat:'교차 리듬',zone:'stove',song:'song_jeyuk.mp3',chart:'chart_jeyuk.json',title:'Jeyuk Groove'},
+ godeungeo:{name:'고등어구이',lv:'쉬움',lc:'#bdeb8c',pat:'기본 정박',zone:'oven',song:'song.mp3',chart:'chart.json',title:'Kitchen Rhythm'}};
 let dishId='jjigae';const dishData={};
 const ENV={
   board:{bg:0x9bbfb1,floor:0x587c70,wall:0xe1e5cb,hemi:[0xf3f1df,0x596b62,.63],sun:[0xffe8cc,.74],tint:[1.02,1,.97],fov:-5,curve:.0014,label:'다시 도마 위로'},
@@ -784,7 +785,7 @@ function tone(t,freq,type,peak,dec){const o=ac.createOscillator(),g=ac.createGai
 const PENTA=[523.25,587.33,659.25,783.99,880,1046.5,1174.7,1318.5,1568,1760];
 function sweep(t,f0,f1,type,peak,dur){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,.004,peak,dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
 /* 효과음: Kenney·OpenGameArt의 CC0 녹음 소리(sfx/ 폴더)를 씁니다. 출처는 sfx/CREDITS.txt */
-const SFX_FILES=['chop','slice1','slice2','swish','step1','step2','count3','count2','count1','go','pluck1','pluck2','combo','miss','land','cheer','ribbit1','ribbit2','croak1','croak2','jump','flap','peep','bump','grunt1','grunt2','grunt3','grunt4','grunt5','grunt6','pep','sparkle','swipe','crunch','clack','squish','vo_three','vo_two','vo_one','vo_go','vo_fever','vo_combo','vo_nicecombo','vo_keepgoing','vo_c10','vo_c20','vo_c30','vo_rankS','vo_rankA','vo_rankB','vo_rankC','vo_win1','vo_win2','vo_draw','vo_complete'];
+const SFX_FILES=['j_perfect','j_good','j_miss','j_pass','chop','slice1','slice2','swish','step1','step2','count3','count2','count1','go','pluck1','pluck2','combo','miss','land','cheer','ribbit1','ribbit2','croak1','croak2','jump','flap','peep','bump','grunt1','grunt2','grunt3','grunt4','grunt5','grunt6','pep','sparkle','swipe','crunch','clack','squish','vo_three','vo_two','vo_one','vo_go','vo_fever','vo_combo','vo_nicecombo','vo_keepgoing','vo_c10','vo_c20','vo_c30','vo_rankS','vo_rankA','vo_rankB','vo_rankC','vo_win1','vo_win2','vo_draw','vo_complete'];
 const sfxRaw={},sfxBuf={};
 /* ---------- 셰프 목소리(탭탭·붐붐·멜롬이 녹음) ----------
    sfx/cv/{셰프}_{상황}{번호}.mp3 — 상황: select(셰프 고를 때) start(메뉴 고르고 시작) good(잘했을 때) miss(실수) clear(엔딩 성공) fail(엔딩 실패)
@@ -801,6 +802,11 @@ function play(n,vol=1,rate=1,delay=0){if(!ac)return;const b=sfxBuf[n];if(!b)retu
   // 같은 소리가 35ms 안에 또 나면 절반 크기로(쌓여서 커지는 것 방지)
   const now=ac.currentTime;if(now-(lastPlayAt[n]||-1)<.035)vol*=.5;lastPlayAt[n]=now;
   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(busOut());s.start(now+delay)}
+/* 판정 목소리(받은 효과음 Perfect·Good·Miss·Pass): 판정마다 한 번. 앞 판정 소리가 아직 나고 있으면 짧게 줄이고 새 소리로 바꿔 겹쳐 쌓이지 않게 */
+let judgeSrc=null;
+function judgeVo(j){if(!ac)return;const b=sfxBuf['j_'+j];if(!b)return;const now=ac.currentTime;
+  if(judgeSrc){try{judgeSrc.g.gain.setTargetAtTime(0,now,.012);judgeSrc.s.stop(now+.06)}catch(e){}}
+  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value={perfect:.5,good:.42,miss:.4,pass:.45}[j]||.45;s.connect(g);g.connect(busOut());s.start(now);judgeSrc={s,g}}
 const SEMI=[0,2,4,7,9,12,14,16,19,21];
 // 칠 때: 칼 휘두르는 '휙' + 도마 '착' + 재료마다 다른 식감 소리 + 콤보로 올라가는 '뿅' 멜로디
 const BITE={'pork-belly':['squish',.55,.85],carrot:['crunch',.6,1.05],onion:['clack',.5,1.15],cabbage:['crunch',.55,.85],leek:['crunch',.5,1.25]};
@@ -2459,7 +2465,7 @@ function bowlDrop(P,ing){const el=$('bowl'+ljSuf);if(!el||reduce)return;const d=
 function hit(n,j,off,t){
   n.state=1;stats[j]++;combo++;maxCombo=Math.max(maxCombo,combo);
   if(n.type!=='J')bowlDrop(j==='PERFECT',n.mesh&&n.mesh.userData.ing);else bowlFill();
-  const P=j==='PERFECT';PS.perfRun=P?PS.perfRun+1:0;
+  const P=j==='PERFECT';PS.perfRun=P?PS.perfRun+1:0;judgeVo(P?'perfect':'good');
   const gain=((P?300:120)+Math.min(combo,100)*5)*(fever?2:1);score+=gain;fgPoints(gain);addFever(P?1:.7);fgGrade(P?'A':'B');
   const tier=combo>=50?3:combo>=30?2:combo>=10?1:0;
   laneJudge(n.type,j,P?'#FDE815':'#8ff0a4',false,P?'perfect':'good');
@@ -2717,7 +2723,7 @@ function updateMold(){
     m.dirty=true}
 }
 function hitBad(n,t){
-  n.state=2;stats.MISS++;stats.BAD=(stats.BAD||0)+1;combo=0;PS.perfRun=0;score=Math.max(0,score-300);shown=score;$(scId).textContent=score.toLocaleString();
+  n.state=2;stats.MISS++;stats.BAD=(stats.BAD||0)+1;combo=0;judgeVo('miss');PS.perfRun=0;score=Math.max(0,score-300);shown=score;$(scId).textContent=score.toLocaleString();
   fgGrade('C');addFever(-1.5);laneJudge(n.type,'-300','#9be15d',true);hurt=.5;strike(n.type,null,'WHIFF');
   play('squish',.9,.6);play('grunt5',.8,.55,.06);play('squish',.5,.45,.2);sfxMiss();react('oops',.9);
   PS.pshake=Math.max(PS.pshake,.5);PS.queasy=Math.min(2.4,(PS.queasy||0)+1.3);PS.pflash=Math.max(PS.pflash,.12);
@@ -2727,10 +2733,10 @@ function hitBad(n,t){
     n.fly=true;n.sep=0;n.v=new THREE.Vector3((n.type==='L'?-1:1)*2,6,-1);n.spin=6;n.life=.6}
 }
 /* 썩은 재료를 그냥 보냈을 때: 콤보는 그대로, 점수 +100 */
-function passBad(n){n.state=3;score+=100;fgPoints(100);laneJudge(n.type,'SAFE!','#45ebc4',false,'good')}
+function passBad(n){n.state=3;score+=100;fgPoints(100);laneJudge(n.type,'SAFE!','#45ebc4',false,'good');judgeVo('pass')}
 function miss(n){
   if(rings[n.type])rings[n.type].userData.miss=1;
-  n.state=2;stats.MISS++;combo=0;PS.perfRun=0;PS.missRun=(PS.missRun||0)+1;if(PS.missRun===3)cv('miss',{prio:1});fgGrade('C');addFever(-1);laneJudge(n.type,'MISS','#c9cbe0',true);poof(new THREE.Vector3(LANE_X[n.type],.3,.2),4,.35,.8);hurt=.3;sfxMiss();
+  n.state=2;stats.MISS++;combo=0;PS.perfRun=0;judgeVo('miss');PS.missRun=(PS.missRun||0)+1;if(PS.missRun===3)cv('miss',{prio:1});fgGrade('C');addFever(-1);laneJudge(n.type,'MISS','#c9cbe0',true);poof(new THREE.Vector3(LANE_X[n.type],.3,.2),4,.35,.8);hurt=.3;sfxMiss();
   if(n.type==='J'){stumble=.45;PS.pshake=.22}else if(!(PS.react&&PS.react.type==='oops')){react('oops');fxSprite(FXT.drop,_v.set(hero.position.x+.38,2.05,.5),{s0:.26,life:.38,v:new THREE.Vector3(.5,.9,0),grav:6,fade:.5})}
 }
 function checkMiss(t){

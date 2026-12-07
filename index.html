@@ -189,7 +189,7 @@ window.__rbUnlock = () => {
   if (!ac) {
     const AC = window.AudioContext || window.webkitAudioContext;
     try { ac = new AC({latencyHint: 'interactive'}); } catch (e) { ac = new AC(); }
-    loadSfx();
+    loadSfx(); ZPRE.forEach(zload); zlater.forEach(zload);
   }
   if (ac.state !== 'running') {
     ac.resume().catch(() => {});
@@ -220,13 +220,15 @@ function bell() {                                        // 주방 종 '띵!'
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 1.4);
   }
 }
+// 받은 효과음(전환1~3·Order up!)을 기존 소리 위에 겹쳐 더 풍성하게. RB.sfx는 아래에서 정의(부를 때는 이미 있음)
+const zs = (...a) => { try { RB.sfx(...a); } catch (e) {} };
 const SOUND = {
-  door: {in: () => { snd('swish', .4, .9); snd('clack', .6, .7, .19); }, out: () => { snd('swipe', .5, .85); snd('swish', .3, 1.2, .06); }},
-  slash: {in: () => snd('swipe', .55, 1), out: () => snd('swish', .3, 1.3)},
-  ticket: {in: () => { snd('swish', .35, .9); snd('clack', .5, 1, .38); }, wait: () => snd('pep', .45, 1.2), out: () => snd('swipe', .35, 1.2)},
-  orderup: {in: () => { snd('clack', .6, .7, .2); bell(); }, out: () => snd('swish', .35, 1)},
-  plate: {in: () => snd('clack', .5, 1.3, .1), out: () => snd('swish', .3, 1.4)},
-  fade: {}
+  door: {in: () => { zs('trans1', .5); snd('swish', .3, .9); snd('clack', .6, .7, .19); }, out: () => { zs('trans3', .35, 1.1); snd('swipe', .4, .85); snd('swish', .25, 1.2, .06); }},
+  slash: {in: () => { zs('trans2', .55); snd('swipe', .45, 1); }, out: () => snd('swish', .3, 1.3)},
+  ticket: {in: () => { zs('trans3', .45); snd('swish', .3, .9); snd('clack', .5, 1, .38); }, wait: () => { snd('pep', .45, 1.2); zs('ok5', .45); }, out: () => snd('swipe', .35, 1.2)},
+  orderup: {in: () => { snd('clack', .6, .7, .2); bell(); zs('orderup', .8, 1, .32); }, out: () => snd('swish', .35, 1)},
+  plate: {in: () => { zs('trans2', .4, 1.15); snd('clack', .5, 1.3, .1); }, out: () => snd('swish', .3, 1.4)},
+  fade: {in: () => zs('trans1', .28, 1.2)}
 };
 const DUR = {door: [300, 400], slash: [400, 420], ticket: [560, 540], orderup: [480, 450], plate: [380, 360], fade: [300, 400]};
 
@@ -239,6 +241,53 @@ const saveState = () => { try { sessionStorage.setItem('rb-state', JSON.stringif
    그린 뒤 SCENE_READY를 보낼 때까지 기다림 → 7 막 걷기 → 8 입력 풀기(화면에 SCENE_SHOWN 전달) */
 const RB = window.RB = {busy: true, state, waiting: false};
 let readyFn = null, phase = 'boot', bootT = performance.now();
+// ── 화면 공용 효과음(sfx/z: 받은 효과음 묶음) — 각 화면은 rbSfx(이름)로 틀에 부탁한다 ──
+const zbuf = {}, zwant = new Set(), zlater = new Set();
+function zload(n) {
+  if (!ac) { zlater.add(n); return; }                  // 소리 장치가 아직 없으면(첫 키·클릭 전) 생길 때 받는다
+  if (zbuf[n] || zwant.has(n)) return; zwant.add(n);
+  fetch('sfx/z/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { zbuf[n] = buf; }).catch(() => zwant.delete(n));
+}
+const ZPRE = ['trans1', 'trans2', 'trans3', 'ok1', 'ok2', 'ok3', 'ok4', 'ok5', 'ok6', 'pick', 'pick2', 'orderup', 'onemore', 'tick1', 'tick2', 'tick3', 'tick4', 'score1'];
+const zplaying = {};
+// 이름, 크기, 빠르기, 지연(초), {solo: 같은 무리 소리는 하나만(앞 소리를 끊음)}
+RB.sfx = (n, vol = .6, rate = 1, at = 0, o = {}) => {
+  if (!ac) return; zload(n);
+  if (ac.state !== 'running' || !zbuf[n]) return;
+  if (o.solo) { const p = zplaying[o.solo]; if (p) { try { p.g.gain.setTargetAtTime(0, ac.currentTime, .015); p.s.stop(ac.currentTime + .08); } catch (e) {} } }
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = zbuf[n]; s.playbackRate.value = rate; g.gain.value = vol;
+  s.connect(g); g.connect(ac.destination); s.start(ac.currentTime + at);
+  if (o.solo) zplaying[o.solo] = {s, g};
+};
+RB.sfxLoad = names => { for (const n of names) zload(n); };
+
+// ── BGM: 틀에서 틀어서 화면이 바뀌어도 끊기지 않는다. 화면은 rbBgm('select'|'menu'|null, 크기)로 바꿔 달라고만 한다 ──
+//    처음 썸네일·인트로 영상 중에는 기다렸다가 영상이 끝나면 시작
+const BGM_SRC = {select: 'bgm/select.mp3', menu: 'bgm/menu.mp3'};
+const bgm = {el: {}, vol: {}, want: null, timer: 0};
+function bgmHold() { return phase === 'thumb' || phase === 'press' || introOn; }
+function bgmTick() {
+  let busy = false;
+  for (const k in BGM_SRC) {
+    const el = bgm.el[k]; if (!el) continue;
+    const target = bgm.want && bgm.want[0] === k && !bgmHold() ? bgm.want[1] : 0;
+    const v = bgm.vol[k] || 0, step = target > v ? .035 : .05;               // 켜질 때 약 0.6초, 꺼질 때 약 0.4초
+    const nv = Math.abs(target - v) <= step ? target : v + Math.sign(target - v) * step;
+    bgm.vol[k] = nv; el.volume = Math.max(0, Math.min(1, nv));
+    if (nv > 0 && el.paused) el.play().catch(() => {});
+    if (nv === 0 && target === 0 && !el.paused) { el.pause(); el.currentTime = 0; }
+    if (nv !== target) busy = true;
+  }
+  if (!busy) { clearInterval(bgm.timer); bgm.timer = 0; }
+}
+function bgmApply() {
+  const k = bgm.want && bgm.want[0];
+  if (k && BGM_SRC[k] && !bgm.el[k]) { const el = new Audio(BGM_SRC[k]); el.loop = true; el.preload = 'auto'; el.volume = 0; bgm.el[k] = el; }
+  if (!bgm.timer) bgm.timer = setInterval(bgmTick, 30);
+}
+RB.bgm = (name, vol = .42) => { bgm.want = name ? [name, vol] : null; bgmApply(); };
+// 브라우저가 소리를 막았던 경우: 첫 키·클릭에서 다시 튼다
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (bgm.want) setTimeout(bgmApply, 0); }, true);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function setStyle(style) { tx.className = 'show ' + style; }
 function waitReady(maxMs) {
@@ -311,6 +360,7 @@ let introOn = false, introTimer = 0, introEnd = null, pressGo = null;
 function endIntro() {
   if (!introOn) return; introOn = false; clearTimeout(introTimer);
   if (introEnd) introEnd();                            // 뒤 화면을 먼저 정리한 다음 영상을 걷는다(바로 이어지게)
+  setTimeout(bgmApply, 0);
   intro.classList.add('out');
   setTimeout(() => { iv.pause(); intro.classList.remove('on', 'out', 'playing'); }, 480);
 }

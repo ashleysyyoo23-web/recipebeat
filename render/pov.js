@@ -168,6 +168,28 @@ function countUp(el, to, delay, dur, fmt) {
   const tick = now => { const k = Math.min(1, Math.max(0, (now - t0) / (dur * 1000))), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }
+/* ── 소리(받은 효과음): 다가가는 동안 두구두구 → 뚜껑 '팡!' + 환호(탄 요리는 아쉬운 소리) → 셰프 목소리(성공·실패)
+      → 등급 카드: 점수 차오르는 소리, 판정 수 '틱' 소리. 배경은 메뉴 곡을 작게(틀이 틀어 줌) ── */
+const SND = (...a) => { if (window.rbSfx) rbSfx(...a); };
+if (window.rbBgm) rbBgm('menu', .16);
+if (window.rbSfxLoad) rbSfxLoad(['drumroll', 'cheer', 'ok4', 'ok5', 'ok6', 'pick', 'score1', 'tick1', 'tick2', 'tick3', 'tick4', 'miss']);
+const chefOf = n => query.get('ch' + n) || query.get(n ? 'c2' : 'c1') || null;
+const cookOf = n => n ? cook2Key : cookKey;
+const SERVE_CUES = [
+  {t: TL.pop - 3, f: () => SND('drumroll', .42)},
+  {t: TL.pop - .05, f: () => {
+    SND('pick', .7); SND('ok6', .55, 1, .05);
+    const anyGood = [cookKey, cook2Key].includes('good'), allBurnt = [cookKey].concat(DUO ? [cook2Key] : []).every(c => c === 'burnt');
+    if (anyGood) SND('cheer', .55, 1, .1); else if (allBurnt) SND('miss', .55, .8, .1);
+    // 셰프 목소리: 알맞게 익었으면 '클리어', 덜 익거나 탔으면 '실패'. 2인이면 2P가 조금 뒤에
+    [0].concat(DUO ? [1] : []).forEach((n, i) => {
+      const ch = chefOf(n ? '2' : ''); if (!ch || !FROM_GAME) return;
+      const ok = cookOf(n) === 'good', v = (ok ? '_clear' : '_fail') + (Math.random() < .5 ? '' : '2');
+      SND('vo/' + ch + v, .95, 1, .55 + i * .7);
+    });
+  }},
+];
+const serveCues = t => { for (const c of SERVE_CUES) { if (t < c.t) c.done = false; else if (!c.done) { c.done = true; if (t - c.t < .25) c.f(); } } };
 let resultAt = 0;   // 결과 화면이 뜬 시각(1인: 이때부터 카메라 구도를 옮긴다)
 function showResult() {
   resultAt = performance.now();
@@ -215,6 +237,10 @@ function showResult() {
   };
   addEventListener('resize', fit); document.fonts.ready.then(fit); fit();
   // 숫자 차오르기: 점수 → 정확도 → 판정 수 → 콤보
+  SND('ok5', .5, 1, .5);   // 등급 도장
+  if (box.querySelector('[data-score]')) SND('score1', .4, 1, 1.15);
+  if (box.querySelector('.jg b')) [0, 1, 2].forEach(i => SND('tick' + (i + 1), .5, 1, 1.6 + i * .12));
+  if (box.querySelector('.cv b')) SND('tick4', .55, 1, 1.95);
   box.querySelectorAll('[data-score]').forEach(el => countUp(el, +el.dataset.score, 1.15, 1.1, v => Math.round(v).toLocaleString()));
   box.querySelectorAll('[data-acc]').forEach(el => countUp(el, +el.dataset.acc, 1.45, .9, v => v.toFixed(1) + '%'));
   box.querySelectorAll('.jg b').forEach((el, i) => countUp(el, +el.dataset.n, 1.6 + (i % 3) * .12, .6, v => Math.round(v)));
@@ -588,6 +614,7 @@ async function run() {
   renderer.setAnimationLoop(now => {
     const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
     if (playing && !hold) { t += dt; if (t >= TL.end) { t = TL.end; playing = false; } }
+    if (!hold) serveCues(t);
     pose(t); stage(t); fadeLeftWall(t);
     for (const sd of sides) if (sd.smoke) sd.smoke.update(t - TL.pop, dt);
     if (!DUO) {

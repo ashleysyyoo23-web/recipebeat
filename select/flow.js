@@ -20,6 +20,7 @@
   addEventListener('DOMContentLoaded', () => document.body.append(fade));
 
   // 셰프 3D가 다 준비되면(화면 코드가 <html data-ready>를 붙임) 틀에 SCENE_READY
+  if (window.rbBgm) rbBgm('select');                              // BGM: 인원 고르기에서 이어서(틀이 틀어 줌)
   const root = document.documentElement, sig = () => { if (window.rbReady) rbReady(); };
   if (root.hasAttribute('data-ready')) sig();
   else new MutationObserver((m, o) => { if (root.hasAttribute('data-ready')) { o.disconnect(); setTimeout(sig, 120); } }).observe(root, {attributes: true});

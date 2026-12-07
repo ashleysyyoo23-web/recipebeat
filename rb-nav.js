@@ -24,6 +24,18 @@
       else { const cb = shownCb; shownCb = null; if (cb) cb(); }
     }));
   };
+  // 소리: 틀(index.html)이 BGM과 공용 효과음(sfx/z)을 맡는다. 틀 없이 이 화면만 열었을 때는 효과음만 간단히 낸다
+  window.rbBgm = (name, vol) => { try { if (P && P.bgm) P.bgm(name, vol); } catch (e) {} };
+  const solo = {};
+  window.rbSfx = (n, vol = .6, rate = 1, at = 0, o = {}) => {
+    try { if (P && P.sfx) return P.sfx(n, vol, rate, at, o); } catch (e) {}
+    try {
+      if (o.solo && solo[o.solo]) solo[o.solo].pause();
+      const a = new Audio('sfx/z/' + n + '.mp3'); a.volume = Math.min(1, vol); a.playbackRate = rate;
+      setTimeout(() => a.play().catch(() => {}), at * 1000); if (o.solo) solo[o.solo] = a;
+    } catch (e) {}
+  };
+  window.rbSfxLoad = names => { try { if (P && P.sfxLoad) P.sfxLoad(names); } catch (e) {} };
   window.rbBusy = () => { try { return !!(P && P.busy); } catch (e) { return false; } };
   // 틀이 기억하는 선택 상태(인원·셰프·메뉴·영상 본 적 있는지). 값을 주면 저장, 안 주면 읽기
   window.rbState = function (k, v) {
