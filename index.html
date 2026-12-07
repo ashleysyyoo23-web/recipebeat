@@ -5,6 +5,9 @@
 :root{--navy:#1c2152;--ink:#030405;--pink:#ff0f63;--yellow:#fde815;--mint:#45ebc4;--cream:#fff6e5;--k:1}
 html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
 /* 인트로 영상: 게임을 처음 켤 때 한 번만, 맨 앞에서 튼다. 그동안 뒤에서 첫 화면(인원 고르기)을 불러 둔다 */
+/* 처음 켤 때: Figma 'thumbnail'(253:18) 3초 → 어두워지며 인트로 영상으로 */
+#thumb{position:fixed;inset:0;z-index:31;background:#efe3cf url('ui/mode/thumbnail.jpg') center/cover no-repeat;display:none}
+#thumb.on{display:block}#thumb::after{content:'';position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s ease}#thumb.dark::after{opacity:1}
 #intro{position:fixed;inset:0;z-index:30;background:#000;opacity:0;transition:opacity .3s;pointer-events:none}
 #intro.on{opacity:1;pointer-events:auto}#intro.out{opacity:0;transition:opacity .45s ease}
 #intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;transition:opacity .3s}
@@ -174,6 +177,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fi
   <div class="plate"><div class="disc"></div><div class="st"><p class="word lg">ONE MORE!</p></div></div>
   <div class="st"><div class="load"><i></i><i></i><i></i></div></div>
 </div>
+<div id="thumb" class="on" aria-hidden="true"></div>
 <div id="intro" aria-hidden="true"><video id="iv" src="video/intro.mp4" playsinline preload="metadata"></video><p class="skip"><kbd>Enter</kbd>건너뛰기</p></div>
 <script>
 const f = document.getElementById('f'), tx = document.getElementById('tx');
@@ -329,12 +333,16 @@ function pressStart() {
   let isReady = false;
   const ready = waitReady(40000).then(w => { isReady = true; return w; });
   f.src = 'start.html';                                // 영상을 보는 동안 뒤에서 첫 화면을 불러 둔다
+  const thumb = document.getElementById('thumb');
   if (!state.introSeen) {
     iv.preload = 'auto';
-    phase = 'press'; tx.classList.add('press');
-    const {ended} = await new Promise(r => { pressGo = r; });
+    phase = 'thumb';
+    await wait(3000);
+    thumb.classList.add('dark'); await wait(650);
     state.introSeen = 1; saveState();
-    tx.classList.remove('press');
+    phase = 'boot';
+    const ended = startIntro();                          // 그동안 키·클릭이 있었으면 소리와 함께, 아니면 소리 없이 재생
+    setTimeout(() => thumb.classList.remove('on', 'dark'), 500);
     await ended;
     if (isReady) {                                     // 첫 화면이 이미 준비됐으면 영상에서 바로 이어 보이기
       tx.className = ''; RB.busy = false; phase = 'idle';
@@ -343,6 +351,7 @@ function pressStart() {
     }
     tx.classList.add('wait'); await ready; await reveal('fade'); return;
   }
+  thumb.classList.remove('on');
   tx.classList.add('wait');
   await ready;
   await wait(Math.max(0, 450 - (performance.now() - bootT)));
@@ -358,6 +367,7 @@ window.__rbPlayIntro = next => RB.go(next, 'slash');
 
 // ── 입력: 전환·영상 중에는 잠그고, 영상 중 Enter·Space·Esc는 건너뛰기 (처음 안내에서는 시작) ──
 const gate = e => {
+  if (phase === 'thumb') { if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); return true; }
   if (phase === 'press') {                              // 처음 '시작' 안내: Enter·Space·클릭으로 시작
     if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation();
     if ((e.type === 'keydown' && !e.repeat && ['Enter', 'NumpadEnter', 'Space'].includes(e.code)) || e.type === 'pointerdown') pressStart();

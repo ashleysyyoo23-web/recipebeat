@@ -1,71 +1,75 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RECIPE BEAT · 몇 명이서 할까요?</title>
 <style>
-@font-face{font-family:'Black Han Sans';src:url('vendor/BlackHanSans-Regular.ttf') format('truetype');font-display:block}
 @font-face{font-family:'Luckiest Guy';src:url('vendor/luckiest-guy-latin-400-normal.woff2') format('woff2');font-display:block}
-:root{--k:1;--navy:#1c2152;--ink:#030405;--pink:#ff0f63;--yellow:#fde815}
+@font-face{font-family:'Maplestory';src:url('vendor/Maplestory-Bold.ttf') format('truetype');font-weight:400 900;font-display:block}
+/* Figma 'plaer mode_fixed' (250:103) — 1920×1080 판을 화면에 맞춰 줄인다 */
+:root{--k:1;--navy:#1c2152}
 html,body{height:100%;margin:0;overflow:hidden;background:#efe3cf}
-body{background:url('backdrops/eye_level_wall.webp') center/cover no-repeat}
-body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(28,33,82,.15),rgba(28,33,82,.62))}
-/* 1920×1080 기준 좌표를 화면에 맞춰 통째로 줄인다 */
 .r1080{position:fixed;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform:scale(var(--k))}
-.r1080>*{position:absolute}
-.bhs{font-family:'Black Han Sans',sans-serif;font-weight:400;white-space:nowrap;margin:0}
-.lg{font-family:'Luckiest Guy',sans-serif;font-weight:400;white-space:nowrap;margin:0}
-.sk{transform:skewX(-14deg)}.sk>.un{transform:skewX(14deg)}
-/* 제목 */
-.title{left:50%;top:150px;transform:translateX(-50%);text-align:center;animation:drop .5s cubic-bezier(.2,1.4,.4,1) both}
-.title .logo{font-size:132px;letter-spacing:4px;color:var(--yellow);-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;text-shadow:10px 10px 0 var(--ink)}
-.title .q{display:inline-block;margin-top:18px;padding:10px 42px 12px;background:#fff;box-shadow:6px 8px 0 var(--ink);font-size:46px;color:var(--navy)}
-/* 고르는 판 두 개 */
-.pickers{left:0;top:0;width:1920px;height:1080px}
-.opt{position:absolute;top:470px;width:600px;height:400px;padding:0;border:0;background:none;cursor:pointer;font:inherit;color:inherit;animation:rise .5s cubic-bezier(.2,1.3,.4,1) both;outline:none}
-.opt.p1{left:300px;animation-delay:.12s}.opt.p2{left:1020px;animation-delay:.2s}
-.opt .plate{position:absolute;inset:0;background:#fff;border:7px solid var(--ink);box-shadow:12px 14px 0 var(--ink);transition:transform .18s cubic-bezier(.2,1.5,.4,1),background .15s,box-shadow .18s}
-.opt .tag{position:absolute;left:34px;top:-34px;padding:6px 26px 4px;background:var(--pink);border:6px solid var(--ink);box-shadow:6px 6px 0 var(--ink);font-size:60px;color:#fff;transition:transform .18s cubic-bezier(.2,1.5,.4,1)}
-.opt .name{position:absolute;left:0;right:0;top:78px;text-align:center;font-size:72px;color:var(--navy)}
-.opt .heads{position:absolute;left:0;right:0;top:178px;display:flex;justify-content:center;gap:10px}
-.opt .heads img{width:104px;height:104px;object-fit:contain;filter:drop-shadow(4px 5px 0 rgba(3,4,5,.85))}
-.opt .vs{align-self:center;font-size:44px;color:var(--pink);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
-.opt .keys{position:absolute;left:0;right:0;top:310px;text-align:center;font-size:25px;color:var(--navy);line-height:1.5}
-.opt .keys kbd{display:inline-block;min-width:30px;padding:0 9px;margin:0 2px;border-radius:9px;background:var(--navy);color:#fff;font:400 22px/34px 'Black Han Sans',sans-serif}
-.opt[aria-checked="true"] .plate{background:var(--yellow);transform:translate(-6px,-10px) skewX(-14deg);box-shadow:18px 24px 0 var(--ink)}
-.opt[aria-checked="true"] .tag{transform:translate(-6px,-12px) rotate(-4deg)}
-.opt[aria-checked="true"] .name,.opt[aria-checked="true"] .heads,.opt[aria-checked="true"] .keys{transform:translateY(-10px)}
-.opt .name,.opt .heads,.opt .keys{transition:transform .18s cubic-bezier(.2,1.5,.4,1)}
-.opt:focus-visible .plate{outline:6px solid var(--pink);outline-offset:8px}
-.hint{left:50%;top:960px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 30px;background:rgba(28,33,82,.92);border-radius:999px;color:#fff;font-size:28px;animation:rise .5s .3s both}
-.hint kbd{padding:2px 14px;border-radius:999px;background:#fff;color:var(--navy);font:400 24px/1.4 'Luckiest Guy',sans-serif}
-.title .logo{animation:beat .822s .6s cubic-bezier(.2,.9,.3,1) infinite;transform-origin:50% 80%}
-@keyframes beat{0%{transform:scale(1.07,.93)}18%{transform:scale(.97,1.04) translateY(-8px)}50%,100%{transform:none}}
-.opt.chosen .plate{animation:chosen .2s cubic-bezier(.3,1.6,.5,1) both}
-@keyframes chosen{0%{transform:translate(-6px,-10px) skewX(-14deg)}45%{transform:translate(4px,4px) skewX(-14deg) scale(.96);box-shadow:4px 6px 0 var(--ink)}100%{transform:translate(-6px,-10px) skewX(-14deg)}}
+.r1080 *{position:absolute;margin:0}
+.r1080 img{display:block;max-width:none}
+/* 왼쪽 위 'PLAYER MODE' 띠 */
+.head{left:0;top:0;animation:drop .5s cubic-bezier(.2,1.4,.4,1) both}
+.head .tag{left:64px;top:50px;width:376px;height:86px}
+.head .note{left:71.99px;top:50px;width:55.012px;height:50.504px}
+.head p{left:112px;top:74px;font:400 38.016px/normal 'Luckiest Guy',sans-serif;letter-spacing:.6912px;color:var(--navy);white-space:nowrap}
+/* 카드 두 장: 고른 쪽에 분홍 테두리 */
+.opt{inset:0;pointer-events:none;outline:none;animation:rise .5s cubic-bezier(.2,1.3,.4,1) both}
+.opt.p1{animation-delay:.12s}.opt.p2{animation-delay:.2s}
+.opt .card{pointer-events:none}
+/* 누르는 자리: 카드 모양(그림자 빼고)만 */
+.opt .hit{pointer-events:auto;cursor:pointer}
+.p1 .hit{left:182px;top:286px;width:832.5px;height:642px;clip-path:polygon(4.86% 6.85%,99.28% 0,83.72% 88.71%,8.65% 94.16%)}
+.p2 .hit{left:900px;top:270px;width:783px;height:601px;clip-path:polygon(20.63% 5.57%,96.17% .08%,99.87% 86.86%,5.24% 93.76%)}
+.opt .card img{position:absolute;inset:0;width:100%;height:100%}
+.opt .card .on{opacity:0}.opt[aria-checked="true"] .card .on{opacity:1}
+.opt .grp{inset:0;transform-origin:50% 60%}
+.opt.chosen .grp{animation:chosen .22s cubic-bezier(.3,1.6,.5,1) both}
+.p1 .card{left:182px;top:286px;width:832.5px;height:642px}
+.p2 .card{left:900px;top:270px;width:783px;height:601px}
+.opt .chef{pointer-events:none}
+.p1 .chef{left:421.1px;top:323.3px;width:295px;height:366px;transform:rotate(-4.42deg)}
+.p2 .chef{left:1092px;top:327px;width:477px;height:374px;transform:rotate(-3.2deg)}
+.chef img{inset:0;width:100%;height:100%}
+.bar{display:flex;align-items:center;justify-content:center}
+.bar i{position:relative;transform:rotate(-3.2deg)}.bar i img{top:0}
+.p1 .bar{left:452.23px;top:751.19px;width:378.594px;height:65.011px}.p1 .bar i{width:376.722px;height:44.052px}.p1 .bar img{left:-2.96%;width:102.96%;height:118.39%}
+.p2 .bar{left:1123px;top:709.83px;width:527.255px;height:73.826px}.p2 .bar i{width:525.588px;height:44.558px}.p2 .bar img{left:-2.12%;width:102.12%;height:118.18%}
+.lab{display:flex;align-items:center;justify-content:center}
+.lab span{position:relative;transform:rotate(-3.2deg);font:700 59.749px/1.25 'Maplestory',sans-serif;letter-spacing:-1.7925px;color:#fff;white-space:nowrap;
+  -webkit-text-stroke:16.2px var(--st);paint-order:stroke fill;text-shadow:-4.051px 4.051px 4.051px rgba(0,0,0,.46)}
+.p1 .lab{left:555.29px;top:716.99px;width:217.853px;height:86.828px;--st:#eb0462}
+.p2 .lab{left:1268.53px;top:675.9px;width:318.695px;height:92.466px;--st:#116aad}
 #fade{position:fixed;inset:0;background:#fff6e5;opacity:0;pointer-events:none;transition:opacity .4s}#fade.on{opacity:1}
-@keyframes drop{from{opacity:0;transform:translate(-50%,-60px)}}
+@keyframes chosen{45%{transform:scale(.96)}}
+@keyframes drop{from{opacity:0;transform:translateY(-60px)}}
 @keyframes rise{from{opacity:0;transform:translateY(60px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body>
 <main class="r1080">
-  <div class="title"><p class="logo lg">RECIPE BEAT</p><p class="q bhs sk"><span class="un" style="display:inline-block">몇 명이서 요리할까요?</span></p></div>
+  <div class="head" aria-hidden="true"><img class="tag" src="ui/mode/tag.svg" alt=""><p>player mode</p><img class="note" src="ui/mode/note.svg" alt=""></div>
   <div class="pickers" role="radiogroup" aria-label="인원 고르기">
-    <button type="button" class="opt p1" role="radio" data-mode="1p" aria-checked="true">
-      <span class="plate sk"></span><span class="tag lg sk">1P</span>
-      <span class="name bhs">혼자 하기</span>
-      <span class="heads"><img src="ui/croc-head.png" alt=""></span>
-      <span class="keys bhs"><kbd>F</kbd> 왼쪽 · <kbd>Space</kbd> 점프 · <kbd>J</kbd> 오른쪽</span>
-    </button>
-    <button type="button" class="opt p2" role="radio" data-mode="2p" aria-checked="false">
-      <span class="plate sk"></span><span class="tag lg sk">2P</span>
-      <span class="name bhs">둘이서 대결</span>
-      <span class="heads"><img src="ui/frog-head.png" alt=""><span class="vs lg">VS</span><img src="ui/chick-head.png" alt=""></span>
-      <span class="keys bhs">1P <kbd>A</kbd><kbd>W</kbd><kbd>D</kbd> &nbsp;·&nbsp; 2P <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd></span>
-    </button>
+    <div class="opt p2" role="radio" data-mode="2p" aria-checked="false" aria-label="둘이 대결하기"><div class="grp">
+      <div class="card"><img class="off" src="ui/mode/card_duo_off.png" alt=""><img class="on" src="ui/mode/card_duo_on.png" alt=""></div>
+      <div class="chef"><img src="ui/mode/multi_player.gif" alt=""></div>
+      <div class="bar"><i><img src="ui/mode/bar_duo.svg" alt=""></i></div>
+      <div class="lab"><span>둘이 대결하기</span></div>
+      <div class="hit"></div>
+    </div></div>
+    <div class="opt p1" role="radio" data-mode="1p" aria-checked="true" aria-label="혼자 하기"><div class="grp">
+      <div class="card"><img class="off" src="ui/mode/card_solo_off.png" alt=""><img class="on" src="ui/mode/card_solo_on.png" alt=""></div>
+      <div class="chef"><img src="ui/mode/solo_player.gif" alt=""></div>
+      <div class="bar"><i><img src="ui/mode/bar_solo.svg" alt=""></i></div>
+      <div class="lab"><span>혼자 하기</span></div>
+      <div class="hit"></div>
+    </div></div>
   </div>
 </main>
 <div id="fade"></div>
 <script src="rb-nav.js"></script>
 <script>
-const opts=[...document.querySelectorAll('.opt')];let cur=0,leaving=false;
+const opts=[document.querySelector('.opt.p1'),document.querySelector('.opt.p2')];let cur=0,leaving=false;
 const fit=()=>document.documentElement.style.setProperty('--k',Math.min(innerWidth/1920,innerHeight/1080));addEventListener('resize',fit);fit();
 function pick(i){cur=(i+opts.length)%opts.length;opts.forEach((b,j)=>b.setAttribute('aria-checked',j===cur))}
 /* 고르면: 판이 꾹 눌리는 확정 동작 → 주방 문 전환으로 셰프 고르기 */
@@ -76,7 +80,7 @@ function go(){if(leaving||rbBusy())return;leaving=true;const mode=opts[cur].data
 /* 지난번에 고른 인원을 기억해 둔다(처음으로 돌아왔을 때) */
 if(rbState('mode')==='2p')pick(1);
 document.fonts.ready.then(()=>Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))).then(()=>rbReady());
-opts.forEach((b,i)=>{b.addEventListener('mouseenter',()=>pick(i));b.addEventListener('click',()=>{pick(i);go()})});
+opts.forEach((b,i)=>{const c=b.querySelector('.hit');c.addEventListener('mouseenter',()=>pick(i));c.addEventListener('click',()=>{pick(i);go()})});
 addEventListener('keydown',e=>{if(e.repeat)return;
   if(['ArrowLeft','KeyA','ArrowUp','KeyW'].includes(e.code)){pick(cur-1);e.preventDefault()}
   else if(['ArrowRight','KeyD','ArrowDown','KeyS','Tab'].includes(e.code)){pick(cur+1);e.preventDefault()}
