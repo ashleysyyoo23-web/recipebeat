@@ -203,7 +203,7 @@ function showResult() {
   };
   box.innerHTML = DUO ? side(cookKey, '', '1P') + side(cook2Key, '2', '2P') : side(cookKey, '', '');
   const canRetry = query.has('mode');
-  box.insertAdjacentHTML('beforeend', `<div class="cta bhs"><button type="button" class="home"><kbd class="lg">Enter</kbd>처음으로</button>${canRetry ? '<button type="button" class="retry"><kbd class="lg">R</kbd>다시 하기</button>' : ''}</div>`);
+  box.insertAdjacentHTML('beforeend', `<div class="cta bhs"><button type="button" class="home"><kbd class="lg">Enter</kbd>다음</button>${canRetry ? '<button type="button" class="retry"><kbd class="lg">R</kbd>다시 하기</button>' : ''}</div>`);
   box.hidden = false; document.body.classList.add('result');
   const fit = () => {
     for (const el of box.querySelectorAll('.side')) {
@@ -224,7 +224,8 @@ function showResult() {
   // 처음으로 → 주방 문 전환, 다시 하기 → 짧은 접시 와이프 후 바로 게임(인원·셰프·메뉴 그대로)
   let leaving = false;
   const go = (u, style) => { if (leaving || (window.rbBusy && rbBusy())) return; leaving = true; if (window.rbGo) rbGo(u, style, {}); else location.assign(u); };
-  const back = () => go(new URL('start.html', location.href).href, 'door');
+  // 다음 → 전광판 결과 화면(result.html)에 같은 결과를 넘긴다
+  const back = () => { const u = new URL('result.html', location.href); u.search = location.search; go(u.href, 'fade'); };
   const retry = () => { const u = new URL('game.html', location.href); u.searchParams.set('dish', dishKey); for (const k of ['mode', 'c1', 'c2']) if (query.get(k)) u.searchParams.set(k, query.get(k)); go(u.href, 'plate'); };
   addEventListener('keydown', e => {
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); back(); }
