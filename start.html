@@ -4,7 +4,10 @@
 @font-face{font-family:'Maplestory';src:url('vendor/Maplestory-Bold.ttf') format('truetype');font-weight:400 900;font-display:block}
 /* Figma 'plaer mode_fixed' (250:103) — 1920×1080 판을 화면에 맞춰 줄인다 */
 :root{--k:1;--navy:#1c2152}
-html,body{height:100%;margin:0;overflow:hidden;background:#efe3cf}
+html,body{height:100%;margin:0;overflow:hidden;background:#0d0f22}
+/* 배경: 인트로 영상 마지막 장면에서 멈춘 그림을 어둡게 깔고 그 위에 카드를 띄운다 */
+.bg{position:fixed;inset:-12px;background:url('ui/mode/bg_intro_last.jpg') center/cover no-repeat;filter:blur(3px) brightness(.42) saturate(.9)}
+.bg::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,transparent 35%,rgba(8,9,24,.55))}
 .r1080{position:fixed;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform:scale(var(--k))}
 .r1080 *{position:absolute;margin:0}
 .r1080 img{display:block;max-width:none}
@@ -28,8 +31,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#efe3cf}
 .p1 .card{left:182px;top:286px;width:832.5px;height:642px}
 .p2 .card{left:900px;top:270px;width:783px;height:601px}
 .opt .chef{pointer-events:none}
-.p1 .chef{left:421.1px;top:323.3px;width:295px;height:366px;transform:rotate(-4.42deg)}
-.p2 .chef{left:1092px;top:327px;width:477px;height:374px;transform:rotate(-3.2deg)}
+.p1 .chef{left:430px;top:345px;width:276px;height:342px;transform:rotate(-4.42deg)}
+.p2 .chef{left:1142px;top:334px;width:400px;height:314px;transform:rotate(-3.2deg)}
 .chef img{inset:0;width:100%;height:100%}
 .bar{display:flex;align-items:center;justify-content:center}
 .bar i{position:relative;transform:rotate(-3.2deg)}.bar i img{top:0}
@@ -47,6 +50,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#efe3cf}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body>
+<div class="bg" aria-hidden="true"></div>
 <main class="r1080">
   <div class="head" aria-hidden="true"><img class="tag" src="ui/mode/tag.svg" alt=""><p>player mode</p><img class="note" src="ui/mode/note.svg" alt=""></div>
   <div class="pickers" role="radiogroup" aria-label="인원 고르기">
