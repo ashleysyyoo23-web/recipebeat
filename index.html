@@ -338,6 +338,7 @@ RB.go = (url, style = 'fade', o = {}) => {
   if (RB.busy && phase !== 'boot') return true;          // 중복 입력 무시(이미 전환 중)
   if (!DUR[style]) style = 'fade';
   RB.busy = true; phase = 'go';
+  if (/(^|\/)game\.html/.test(url)) RB.bgm(null);           // 게임으로 갈 때 화면 BGM 끄기(게임 곡이 나온다)
   for (const k of ['mode', 'c1', 'c2', 'dish']) if (o[k] !== undefined) state[k] = o[k];
   saveState();
   run(url, style, o);
