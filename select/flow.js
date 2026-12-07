@@ -34,6 +34,13 @@
     clearTimeout(timer); timer = setTimeout(() => { if (picks.length === NEED) done(picks); }, HOLD);
   });
   addEventListener('chef:start', e => { if (!busy) done((e.detail && e.detail.picks) || picks); });
+  // 2인용: 둘 다 고른 뒤 Enter·Space·A → 바로 메뉴로. 화면 코드는 P2 셰프에 커서가 있을 때 이 키를 'P2 취소'로 받기 때문에
+  // 화면 코드보다 먼저 키를 받아서(capture) 넘기고, 화면 코드에는 전달하지 않는다
+  addEventListener('keydown', e => {
+    if (MODE !== '2p' || picks.length !== 2 || e.repeat || !['Enter', ' ', 'a', 'A'].includes(e.key)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (!busy) { clearTimeout(timer); done(picks); }
+  }, true);
 
   function done(list) {
     busy = true;
