@@ -516,7 +516,7 @@ body.duo #tutP1{left:calc(50% - calc(887px*var(--s)))}body.duo #tutP2{left:calc(
 .tutDots i{width:calc(26px*var(--s));height:calc(26px*var(--s));border-radius:50%;border:calc(4px*var(--s)) solid #2a3764;background:#fff;box-sizing:border-box}
 .tutDots i.L{background:#ff7aa8}.tutDots i.R{background:#ffe066}.tutDots i.done{animation:dotPop .3s cubic-bezier(.2,1.8,.4,1)}
 @keyframes dotPop{from{transform:scale(1.8)}}
-.tutPips{position:absolute;left:calc(222px*var(--s));top:calc(553px*var(--s));display:flex;gap:calc(10px*var(--s))}
+.tutPips{position:absolute;left:calc(385px*var(--s));transform:translateX(-50%);top:calc(553px*var(--s));display:flex;gap:calc(10px*var(--s))}
 .tutPips i{width:calc(46px*var(--s));height:calc(14px*var(--s));border-radius:99px;border:calc(3px*var(--s)) solid #2a3764;background:#fff;box-sizing:border-box}
 .tutPips i.on{background:#ffd23f}
 .tutOk{position:absolute;left:52%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);font:400 calc(84px*var(--s))/1 'Maplestory',sans-serif;color:#7ee05a;-webkit-text-stroke:calc(12px*var(--s)) var(--navy);paint-order:stroke fill;text-shadow:0 calc(7px*var(--s)) 0 var(--navy);opacity:0;pointer-events:none;white-space:nowrap}
@@ -2797,13 +2797,10 @@ function resetPlayer(){
   const pc=$('pc'+ljSuf);if(pc)pc.classList.remove('on');$('fgTL').classList.remove('lead');$('fgTR').classList.remove('lead');
 }
 /* ---------- 10초 튜토리얼 ----------
-   시작 버튼을 누르면 인트로 전에 한 번: 조이콘 잡기 → 왼손 → 오른손 → 번갈아 4번 → 밀대 점프(ZL·ZR) → 썩은 재료 참기 → 요리 시작!
+   시작 버튼을 누르면 인트로 전에 한 번: 번갈아 4번 → 밀대 점프(ZL·ZR) → 썩은 재료 참기 → 요리 시작!
    한 단계는 해내면 바로 넘어가고, 7초 동안 아무것도 안 하면 저절로 넘어갑니다(전시장에서 멈춰 있지 않게). Enter로 건너뛰기.
    2인 대결이면 두 사람 카드가 나란히 뜨고, 둘 다 해내야(또는 시간이 지나야) 다음으로. 메뉴의 '튜토리얼 보기'로 끌 수 있어요. */
 const TUT_STEPS=[
-  {id:'ready',art:'ready',t:'조이콘 두 개를 북채처럼 준비!',s:'양손에 하나씩 꼭 쥐고 준비~',need:'any',auto:2.4},
-  {id:'L',art:'swing',hl:'L',t:'왼손을 탁! 휘둘러요!',s:'왼쪽(분홍) 조이콘을 아래로 휘둘러요',need:'L'},
-  {id:'R',art:'swing',hl:'R',t:'오른손을 탁! 휘둘러요!',s:'오른쪽(노랑) 조이콘을 휘둘러요',need:'R'},
   {id:'LR',art:'swing',t:'번갈아 탁탁탁탁! 휘둘러요!',s:'재료가 날아오면 왼쪽·오른쪽 번갈아!',need:'alt',count:4},
   {id:'J',art:'ready',hl:'Z',t:'밀대가 오면 점프!',s:'조이콘 뒤쪽 ZL · ZR 버튼을 꾹',need:'J'},
   {id:'hold',art:'rotten',t:'썩은 재료는 치지 마세요!',s:'빨간 X 재료는 치지 말고 2초만 버텨요',need:'hold',hold:2}
@@ -2828,7 +2825,7 @@ function tutRender(){
 function tutStepStart(){
   const st=TUT_STEPS[TUT.step];TUT.t0=performance.now()/1000;TUT.ps=TUT.ps.map(()=>({done:false,seq:[],last:null,holdT:performance.now()/1000}));tutRender();
   document.querySelectorAll('#tut .tutOk').forEach(o=>{o.classList.remove('go');o.textContent='';o.style.color=''}); // 지난 판의 '잘 참았어요!'가 다시 뜨지 않게
-  if(st.id==='ready')play('pep',.5,1);
+  if(TUT.step===0)play('pep',.5,1);
 }
 function tutPlayer(p,fn){if(p===1&&MODE==='2p')asP2(fn);else fn()}
 function tutGood(p,txt){const ps=TUT.ps[p];if(ps.done)return;ps.done=true;const col=$('tutP'+(p+1)),ok=col.querySelector('.tutOk');ok.textContent=txt||'좋아요!';
