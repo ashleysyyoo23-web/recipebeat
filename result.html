@@ -111,15 +111,14 @@ canvas#fx{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:no
 .nbfx .tw{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);background:#fff;opacity:0;
  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 10px #ffe14a);animation:nbTw 1.2s ease-in-out var(--d) infinite}
 @keyframes nbTw{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(90deg)}}
-/* 결과가 나오고 3초 동안 아무 조작이 없으면: 첫 화면으로 간다는 안내 + 남은 초 */
-.idle{position:absolute;left:50%;bottom:58px;z-index:7;display:flex;align-items:center;gap:18px;padding:12px 18px 12px 36px;border-radius:6px;background:var(--navy);border:4px solid #fff;
- color:#fff;font:36px/1.2 "Black Han Sans";white-space:nowrap;box-shadow:8px 12px 0 #0d0f30aa;transform:translate(-50%,40px) skewX(-13.6deg);opacity:0;transition:opacity .35s,transform .45s cubic-bezier(.2,1.5,.4,1);pointer-events:none}
-.idle.show{opacity:1;transform:translate(-50%,0) skewX(-13.6deg)}
-.idle span{display:inline-block;transform:skewX(13.6deg)}
-.idle i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--yel);color:var(--navy);font:34px/1 "Luckiest Guy";font-style:normal;padding-top:4px;box-sizing:border-box;transform:skewX(13.6deg)}
-.idle.show i{animation:idleTick 1s ease-out infinite}
-@keyframes idleTick{0%{transform:skewX(13.6deg) scale(1.25)}40%{transform:skewX(13.6deg) scale(1)}}
-@media (prefers-reduced-motion:reduce){.nbfx .rays,.nbfx .ban,.nbfx .tw,.board.nb .case,.idle.show i{animation-duration:.01s!important;animation-iteration-count:1!important}}
+/* 결과가 나오고 3초 동안 아무 조작이 없으면: 피그마 '10sec after' 팝업(노란 평행사변형 + 검은 그림자). 남은 초는 문장 안에서 센다 */
+.idle{position:absolute;left:551px;top:770px;width:818px;height:149px;z-index:9;pointer-events:none;opacity:0;transform:scale(.6) rotate(-3deg);transition:opacity .2s,transform .4s cubic-bezier(.2,1.6,.4,1)}
+.idle.show{opacity:1;transform:none}
+.idle svg{position:absolute;left:0;top:0}
+.idle span{position:absolute;left:0;top:0;width:808px;height:135px;display:grid;place-items:center;font:48px/1 "Black Han Sans";color:#1c2152;white-space:nowrap}
+.idle.show span{animation:idleTick 1s ease-out infinite}
+@keyframes idleTick{0%{transform:scale(1.08)}35%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.nbfx .rays,.nbfx .ban,.nbfx .tw,.board.nb .case,.idle.show span{animation-duration:.01s!important;animation-iteration-count:1!important}}
 .shake{animation:shake .45s linear}
 @keyframes shake{20%{transform:translate(-10px,6px)}40%{transform:translate(9px,-7px)}60%{transform:translate(-6px,4px)}80%{transform:translate(4px,-2px)}}
 .drawbig{position:absolute;left:960px;top:560px;transform:translate(-50%,-50%) scale(0);font-size:120px;color:#fff;-webkit-text-stroke:10px var(--navy);paint-order:stroke fill;letter-spacing:6px;text-shadow:0 12px 0 var(--navy)}
@@ -334,11 +333,11 @@ $('start').onclick=()=>{$('start').hidden=true;A();play()};
 let leaving=false,revealed=false,idleT=0,idleIv=0;
 /* 결과가 나오고 3초 동안 조작이 없으면 안내를 띄우고, 10초 더 없으면 첫 화면으로. 키·클릭이 있으면 처음부터 다시 센다 */
 const IDLE_NOTE=3000,IDLE_GO=10;
-stage.insertAdjacentHTML('beforeend','<div class="idle" id="idle" role="status"><span>별도 조작이 없으면 첫 화면으로 넘어가요!</span><i>10</i></div>');
+stage.insertAdjacentHTML('beforeend','<div class="idle" id="idle" role="status"><svg width="818" height="149" viewBox="0 0 818 149" aria-hidden="true"><path d="M39.33 0H807.37L768.04 134.5H0Z" transform="translate(10.35 13.8)" fill="#000"/><path d="M39.33 0H807.37L768.04 134.5H0Z" fill="#FDE815"/></svg><span>10초 뒤 처음으로 돌아가요!</span></div>');
 function idleStop(){clearTimeout(idleT);clearInterval(idleIv);$('idle').classList.remove('show');}
 function idleArm(){idleStop();if(!FROM_GAME||leaving)return;
- idleT=setTimeout(()=>{let left=IDLE_GO;const n=$('idle'),c=n.querySelector('i');c.textContent=left;n.classList.add('show');
-  idleIv=setInterval(()=>{left--;if(left<=0){clearInterval(idleIv);go(new URL('start.html',location.href).href,'door');return}c.textContent=left;c.style.animation='none';void c.offsetWidth;c.style.animation='';},1000);},IDLE_NOTE);}
+ idleT=setTimeout(()=>{let left=IDLE_GO;const n=$('idle'),c=n.querySelector('span'),say=k=>c.textContent=k+'초 뒤 처음으로 돌아가요!';say(left);n.classList.add('show');
+  idleIv=setInterval(()=>{left--;if(left<=0){clearInterval(idleIv);go(new URL('start.html',location.href).href,'door');return}say(left);c.style.animation='none';void c.offsetWidth;c.style.animation='';},1000);},IDLE_NOTE);}
 ['keydown','pointerdown'].forEach(ev=>document.addEventListener(ev,()=>{if(revealed&&!leaving)idleArm()},true));
 const go=(u,st)=>{if(leaving||(window.rbBusy&&rbBusy()))return;leaving=true;if(window.rbGo)rbGo(u,st,{});else location.assign(u)};
 function more(){if(!FROM_GAME||!Q.has('mode')){$('start').hidden=true;play();return}
