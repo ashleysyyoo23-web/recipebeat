@@ -217,8 +217,8 @@ if(FROM_GAME){const duo=Q.has('score2')||Q.get('mode')==='2p';
  /* 먼저 이 PC가 마지막으로 받아 둔 DB 값을 보여 주고, DB에서 새 값이 오면 그 값으로 바꾼다.
     이번 판 기록이 먼저 DB에 들어가 DB 값이 이번 점수와 같게 오면, 그건 이번 판 자신이라 이전 값을 유지한다 */
  DBB=cap(window.rbSheetBestCached?rbSheetBestCached():0);S.best=Math.max(DBB,TOP);
- if(window.rbSheetBest)rbSheetBest().then(v=>{if(v==null)return;v=cap(v);if(v!==TOP||v<DBB)DBB=v;S.best=Math.max(DBB,TOP);
-  if(typeof setDigits==='function'&&document.getElementById('bbd'))setDigits('bbd',String(bbShow()))});
+ if(window.rbSheetBest)rbSheetBest().then(v=>{if(v==null)return;v=cap(v);if(v!==TOP||v<DBB)DBB=v;S.best=Math.max(DBB,TOP);if(TOP>DBB)try{localStorage.setItem('rbSheetBest',String(TOP))}catch(e){}
+  if(typeof setDigits==='function'&&document.getElementById('bbd'))setDigits('bbd',bbStr(bbShow()))});
  history.replaceState(null,'',location.search+(duo?'#versus':'#solo'));
  /* 구글 시트에 이번 판 기록 한 줄 (record.js) */
  if(window.rbRecord){const NAME={croc:'붐붐',chick:'탭탭',frog:'멜롬이'},DISH={stew:'된장찌개',pork:'제육볶음',fish:'고등어구이'},g=k=>Q.get(k)??'';
@@ -231,6 +231,14 @@ if(FROM_GAME){const duo=Q.has('score2')||Q.get('mode')==='2p';
 const isNew=()=>FROM_GAME&&TOP>DBB;
 /* 갱신 연출 전까지 BEST 전광판에는 이번 판 전의 최고 점수를 보여 준다 */
 const bbShow=()=>FROM_GAME&&!nbShown?DBB:S.best;
+/* BEST 전광판은 자리를 0으로 채운다(기록이 없으면 00000) */
+const bbStr=v=>String(cap(v)).padStart(5,'0');
+/* BEST를 실시간으로: 이번 판이 새 최고면 이 PC에 바로 기억해 두고(다음 판에 곧장 보이게), 결과 화면에 있는 동안 10초마다 DB 최고 점수를 다시 받아 전광판에 반영 */
+if(FROM_GAME&&TOP>DBB)try{localStorage.setItem('rbSheetBest',String(TOP))}catch(e){}
+let nbBusy=false;
+setInterval(()=>{if(!window.rbSheetBest||nbBusy)return;rbSheetBest().then(v=>{if(v==null||nbBusy)return;v=cap(v);
+ if(FROM_GAME){if(v!==TOP||v<DBB)DBB=v;S.best=Math.max(DBB,TOP);if(TOP>DBB)try{localStorage.setItem('rbSheetBest',String(Math.max(v,TOP)))}catch(e){}}else{DBB=v;S.best=v}
+ if(document.getElementById('bbd'))setDigits('bbd',bbStr(bbShow()))})},10000);
 function scores(){if(FROM_GAME)return [S.p1,S.p2];return outcome==='p1'?[40650,35120]:outcome==='p2'?[35120,40650]:[38800,38800];}
 function render(){clearFX();
  if(mode==='solo'){boards.innerHTML=rods([815,1105],112)+rods([703,1217],290)+
@@ -246,7 +254,7 @@ function render(){clearFX();
   :`<button class="act big" id="aMore"><span><b class="cap">O</b>NE M<b class="cap">O</b>RE!</span><i class="key">A</i></button>`;
  $('aMore').onclick=()=>{blip();more();};
 
- ['bb','my','p1','p2'].forEach(i=>setDigits(i+'d','     '));setDigits('bbd',String(bbShow()));
+ ['bb','my','p1','p2'].forEach(i=>setDigits(i+'d','     '));setDigits('bbd',bbStr(bbShow()));
  const cam=$('cam');cam.classList.add('reset');cam.style.transform='none';void cam.offsetWidth;cam.classList.remove('reset');$('spot').className='spot';$('dim').style.background='none';$('drawbig').className='drawbig';}
 function toast(t){const d=document.createElement('div');d.className='chip';d.style.cssText='left:960px;top:980px;z-index:8';d.innerHTML=`<span>${t}</span>`;stage.appendChild(d);setTimeout(()=>d.remove(),1200);}
 // ---------- audio
@@ -292,8 +300,8 @@ function revealVs(){const[a,b]=scores();
  later(1100,()=>{lb.classList.add('lose');badge(lb,'l','LOSE','#8c94ad','#5c6380','#fff',48,-66);thud();snd('lose');stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake');});}
 // ---------- NEW BEST SCORE
 function newBest(ids){if(nbShown)return;nbShown=true;const bb=$('bb');if(!bb)return;
- flicker(['bbd'],620);
- later(650,()=>{setDigits('bbd',String(S.best));
+ nbBusy=true;flicker(['bbd'],620);
+ later(650,()=>{nbBusy=false;setDigits('bbd',bbStr(S.best));
   [bb,...ids.map($)].forEach(el=>{if(!el)return;el.classList.remove('nbHit');void el.offsetWidth;el.classList.add('nb','nbHit')});
   const x=960,y=mode==='solo'?640:630,fxEl=document.createElement('div');fxEl.className='nbfx';fxEl.style.cssText=`--x:${x}px;--y:${y}px`;
   const tw=Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2,r=380+(i%3)*90;return `<i class="tw" style="left:${x+Math.cos(a)*r*1.35}px;top:${y+Math.sin(a)*r*.55}px;--s:${26+(i%4)*14}px;--d:${(i%5)*.22}s"></i>`}).join('');
