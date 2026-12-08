@@ -26,7 +26,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0d0f22}
 .p2 .hit{left:900px;top:270px;width:783px;height:601px;clip-path:polygon(20.63% 5.57%,96.17% .08%,99.87% 86.86%,5.24% 93.76%)}
 .opt .card img{position:absolute;inset:0;width:100%;height:100%}
 .opt .card .on{opacity:0}.opt[aria-checked="true"] .card .on{opacity:1}
-.opt .grp{inset:0;transform-origin:50% 60%}
+.opt .grp{inset:0;transform:scale(var(--sz));transition:transform .28s cubic-bezier(.3,1.5,.5,1)}
+/* 고른 쪽 카드만 살짝 크게: 고르지 않은 카드는 같은 크기(둘이 카드 크기)로 맞추고, 고른 카드는 그보다 6% 크게 */
+.opt.p1{--sz:.94}.opt.p2{--sz:1}.opt.p1[aria-checked="true"]{--sz:1}.opt.p2[aria-checked="true"]{--sz:1.06}
+.p1 .grp{transform-origin:598px 607px}.p2 .grp{transform-origin:1291px 570px}
+.opt[aria-checked="true"]{z-index:1}
 .opt.chosen .grp{animation:chosen .22s cubic-bezier(.3,1.6,.5,1) both}
 .p1 .card{left:182px;top:286px;width:832.5px;height:642px}
 .p2 .card{left:900px;top:270px;width:783px;height:601px}
@@ -44,7 +48,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0d0f22}
 .p1 .lab{left:555.29px;top:716.99px;width:217.853px;height:86.828px;--st:#eb0462}
 .p2 .lab{left:1268.53px;top:675.9px;width:318.695px;height:92.466px;--st:#116aad}
 #fade{position:fixed;inset:0;background:#fff6e5;opacity:0;pointer-events:none;transition:opacity .4s}#fade.on{opacity:1}
-@keyframes chosen{45%{transform:scale(.96)}}
+@keyframes chosen{45%{transform:scale(calc(var(--sz)*.96))}}
 @keyframes drop{from{opacity:0;transform:translateY(-60px)}}
 @keyframes rise{from{opacity:0;transform:translateY(60px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
