@@ -8,12 +8,16 @@
  * - 같은 기록ID가 다시 오면(인터넷이 끊겼다 다시 보낸 경우) 두 번 쓰지 않는다
  */
 const SHEET_NAME = '기록';
+// 관리자 페이지(admin.html) 비밀번호. 따옴표 안에 정해서 넣고 배포한다. 비어 있으면 관리자 기능(기록 보기·지우기)이 꺼진다.
+// ※ GitHub에 올라가는 이 파일에는 비워 두고, Apps Script 편집기에 붙여넣은 쪽에만 넣는다.
+const ADMIN_PW = '';
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     const data = JSON.parse(e.postData.contents);
+    if (data && !Array.isArray(data) && data.admin) return out_(admin_(data));
     const rows = Array.isArray(data) ? data : [data];
     const sh = getSheet_();
     for (const r of rows) writeRow_(sh, r);
@@ -29,7 +33,8 @@ function doPost(e) {
 // 주소 뒤에 ?best=1 을 붙이면 지금까지 기록 중 최고 점수를 돌려준다(게임 결과 화면의 BEST SCORE용)
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (p.best) return out_({ok: true, best: bestScore_(p.game || 'RECIPE BEAT')});
+  if (p.v) return out_({ok: true, v: 2});                          // 관리자 페이지가 새 코드인지 확인하는 용도
+  if (p.best) return out_({ok: true, best: bestScore_(p.game || 'RECIPE BEAT'), resetAt: bestResetAt_()});
   return out_({ok: true, msg: 'RECIPE BEAT 기록 서버 연결됨'});
 }
 
@@ -37,14 +42,48 @@ function doGet(e) {
 function bestScore_(game) {
   const sh = getSheet_();
   if (sh.getLastRow() < 2) return 0;
-  const v = sh.getDataRange().getValues(), head = v[0], gi = head.indexOf('게임');
+  const v = sh.getDataRange().getValues(), head = v[0], gi = head.indexOf('게임'), ti = head.indexOf('받은 시간');
   const cols = head.map((k, i) => (/ 점수$/.test(String(k)) ? i : -1)).filter(i => i >= 0);
+  const since = bestResetAt_() ? new Date(bestResetAt_()).getTime() : 0;   // 관리자 페이지에서 BEST 초기화한 뒤의 기록만
   let best = 0;
   for (let r = 1; r < v.length; r++) {
     if (gi >= 0 && String(v[r][gi]) !== game) continue;
+    if (since && ti >= 0 && v[r][ti] instanceof Date && v[r][ti].getTime() < since) continue;
     for (const c of cols) best = Math.max(best, Number(v[r][c]) || 0);
   }
   return best;
+}
+
+function bestResetAt_() {
+  return PropertiesService.getScriptProperties().getProperty('BEST_RESET_AT') || '';
+}
+
+// 관리자 페이지 요청: {admin:'list'|'delete'|'resetBest', pw, ids}
+function admin_(d) {
+  if (!ADMIN_PW) return {ok: false, error: 'nopw'};
+  if (String(d.pw || '') !== ADMIN_PW) { Utilities.sleep(1500); return {ok: false, error: 'pw'}; }
+  const sh = getSheet_(), ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (d.admin === 'list') {
+    const v = sh.getDataRange().getDisplayValues(), gi = v[0].indexOf('게임'), bests = {};
+    if (gi >= 0) for (const r of v.slice(1)) if (r[gi] && !(r[gi] in bests)) bests[r[gi]] = bestScore_(r[gi]);
+    return {ok: true, head: v[0], rows: v.slice(1), bests: bests, sheetUrl: ss.getUrl(), resetAt: bestResetAt_()};
+  }
+  if (d.admin === 'delete') {
+    const ids = new Set((d.ids || []).map(String));
+    if (!ids.size || sh.getLastRow() < 2) return {ok: true, n: 0};
+    const col = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+    let n = 0;
+    for (let i = col.length - 1; i >= 0; i--) {                      // 아래에서부터 지워야 줄 번호가 안 밀린다
+      if (ids.has(String(col[i][0]))) { sh.deleteRow(i + 2); n++; }
+    }
+    return {ok: true, n: n};
+  }
+  if (d.admin === 'resetBest') {
+    const t = new Date().toISOString();
+    PropertiesService.getScriptProperties().setProperty('BEST_RESET_AT', t);
+    return {ok: true, resetAt: t};
+  }
+  return {ok: false, error: 'unknown'};
 }
 
 function getSheet_() {

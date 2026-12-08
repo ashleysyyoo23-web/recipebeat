@@ -36,6 +36,7 @@
     return r;
   };
   window.rbRecordFlush = flush;
+  window.rbSheetUrl = SHEET_URL;      // 관리자 페이지(admin.html)가 같은 주소를 쓴다
   // 시트에 쌓인 기록 중 최고 점수(전시 전체 BEST). 받은 값은 이 브라우저에 기억해 두고, 인터넷이 안 되면 기억한 값을 쓴다
   const BEST_KEY = 'rbSheetBest';
   window.rbSheetBestCached = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch (e) { return 0; } };
@@ -46,6 +47,8 @@
       .then(r => r.json()).then(j => {
         clearTimeout(to);
         if (!j || typeof j.best !== 'number') return null;          // 시트 쪽 코드가 아직 예전 버전이면 null
+        // 관리자 페이지에서 BEST를 초기화했으면 이 PC에 기억한 최고점수도 지운다
+        try { if (j.resetAt && j.resetAt !== localStorage.getItem('rbBestResetAt')) { localStorage.removeItem('rbBest'); localStorage.removeItem(BEST_KEY); localStorage.setItem('rbBestResetAt', j.resetAt); } } catch (e) {}
         try { localStorage.setItem(BEST_KEY, String(Math.max(j.best, window.rbSheetBestCached()))); } catch (e) {}
         return j.best;
       }).catch(() => { clearTimeout(to); return null; });

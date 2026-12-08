@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>RECIPE BEAT 관리자</title>
+<style>
+:root{--bg:#14110f;--panel:#1f1a17;--line:#3a312b;--txt:#f3ece4;--dim:#a99a8c;--acc:#ffb547;--red:#ff6b5a;--grn:#8fd17a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:18px;margin:0;letter-spacing:.02em}
+header h1 b{color:var(--acc)}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;color:var(--dim);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:var(--panel);color:var(--txt);font-weight:600}
+header .sp{flex:1}
+main{padding:20px 24px 60px;max-width:1400px;margin:0 auto}
+.btn{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:7px 14px;border-radius:8px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--dim)}
+.btn.pri{background:var(--acc);color:#1b1408;border-color:var(--acc);font-weight:600}
+.btn.dan{color:var(--red);border-color:#6b3029}
+.btn:disabled{opacity:.4;cursor:default}
+input,select{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:7px 10px;border-radius:8px;font:inherit}
+.muted{color:var(--dim)}
+.msg{padding:10px 14px;border-radius:8px;background:#2a211b;border:1px solid var(--line);margin:0 0 16px}
+.msg.err{border-color:#6b3029;color:#ffb4aa}
+#login{max-width:360px;margin:12vh auto;text-align:center}
+#login h1{font-size:22px}
+#login form{display:flex;gap:8px;margin-top:20px}
+#login input{flex:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card .k{color:var(--dim);font-size:12px}
+.card .v{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.card .s{color:var(--dim);font-size:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+section.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+section.box h2{font-size:14px;margin:0 0 10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--dim);font-weight:500;font-size:12px}
+td.n,th.n{text-align:right}
+.bar{height:8px;background:var(--acc);border-radius:4px;min-width:2px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tbl{overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;max-height:70vh}
+.tbl table th{position:sticky;top:0;background:var(--panel)}
+.tbl tr.sel td{background:#33261a}
+.tbl tbody tr:hover td{background:#2a221d}
+.hide{display:none!important}
+</style>
+</head><body>
+
+<div id="login">
+ <h1>RECIPE BEAT <span style="color:var(--acc)">관리자</span></h1>
+ <p class="muted">구글 시트에 쌓인 플레이 기록을 보고 관리합니다.</p>
+ <form id="lf"><input id="pw" type="password" placeholder="관리자 비밀번호" autocomplete="current-password" autofocus><button class="btn pri">들어가기</button></form>
+ <p id="lmsg" class="muted"></p>
+ <p><button class="btn" id="localOnly" type="button">비밀번호 없이 이 PC 상태만 보기</button></p>
+</div>
+
+<div id="app" class="hide">
+<header>
+ <h1>RECIPE BEAT <b>관리자</b></h1>
+ <nav><button data-t="sum" class="on">통계 요약</button><button data-t="rec">기록 목록</button><button data-t="pc">이 PC 상태</button></nav>
+ <span class="sp"></span>
+ <span id="upd" class="muted"></span>
+ <button class="btn" id="reload">새로고침</button>
+ <a class="btn hide" id="sheetLink" target="_blank" rel="noopener">구글 시트 열기</a>
+ <button class="btn" id="logout">나가기</button>
+</header>
+<main>
+ <div id="gmsg" class="msg hide"></div>
+
+ <div id="t-sum">
+  <div class="tools"><label class="muted">게임</label><select id="sGame"></select>
+   <label class="muted">기간</label><input type="date" id="sFrom"> ~ <input type="date" id="sTo"><button class="btn" id="sAll">전체 기간</button><button class="btn" id="sToday">오늘</button></div>
+  <div class="cards" id="cards"></div>
+  <div class="grid2">
+   <section class="box"><h2>날짜별</h2><table id="byDay"></table></section>
+   <section class="box"><h2>메뉴별</h2><table id="byDish"></table></section>
+   <section class="box"><h2>셰프별 (1P·2P 모두)</h2><table id="byChef"></table></section>
+   <section class="box"><h2>등급 분포</h2><table id="byRank"></table></section>
+   <section class="box"><h2>점수 TOP 10</h2><table id="top"></table></section>
+   <section class="box"><h2>전체 BEST 관리</h2>
+    <p class="muted" id="bestInfo"></p>
+    <p class="muted">초기화하면 그 시각 이후 기록만으로 BEST를 다시 셉니다. 기록은 지워지지 않습니다. 전시 PC들은 다음 판 결과 화면부터 새 BEST를 씁니다.</p>
+    <button class="btn dan" id="resetBest">전체 BEST 초기화</button></section>
+  </div>
+ </div>
+
+ <div id="t-rec" class="hide">
+  <div class="tools">
+   <select id="fGame"></select><select id="fDish"></select><select id="fMode"><option value="">인원 전체</option><option>1P</option><option>2P</option></select>
+   <input type="date" id="fFrom"> ~ <input type="date" id="fTo">
+   <input id="fQ" placeholder="검색 (셰프·등급·기록ID…)" size="22">
+   <span class="sp" style="flex:1"></span>
+   <span id="fCount" class="muted"></span>
+   <button class="btn dan" id="delSel" disabled>선택한 기록 삭제</button>
+  </div>
+  <div class="tbl"><table id="recs"></table></div>
+ </div>
+
+ <div id="t-pc" class="hide">
+  <div class="cards" id="pcCards"></div>
+  <div class="grid2">
+   <section class="box"><h2>아직 시트로 못 보낸 기록</h2>
+    <p class="muted">인터넷이 끊겼을 때 이 PC에 쌓아 둔 기록입니다. 연결되면 1분마다 자동으로 보냅니다.</p>
+    <p><button class="btn pri" id="flush">지금 보내기</button> <span id="flushMsg" class="muted"></span></p>
+    <div class="tbl" style="max-height:40vh"><table id="queue"></table></div></section>
+   <section class="box"><h2>이 PC 최고점수</h2>
+    <p class="muted">결과 화면의 BEST SCORE는 "시트 전체 BEST"와 "이 PC 최고점수" 중 큰 값입니다. 이 PC 값만 지웁니다(시트 기록은 그대로).</p>
+    <table id="pcBest"></table>
+    <p><button class="btn dan" id="resetPc">이 PC 최고점수 초기화</button></p></section>
+  </div>
+ </div>
+</main>
+</div>
+
+<script src="record.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const URL_=window.rbSheetUrl||'';
+let PW='',D=null;            // D = {head, rows, sheetUrl, resetAt}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+
+let fresh=false;      // 시트 Apps Script가 관리자 기능이 있는 새 코드인지(예전 코드에 보내면 기록 한 줄로 써 버리므로 먼저 확인)
+async function api(body){
+ if(!URL_)throw new Error('record.js에 시트 주소(SHEET_URL)가 없습니다.');
+ if(!fresh){let v=null;
+  try{v=await (await fetch(URL_+'?v=1')).json()}catch(e){throw new Error('시트에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.')}
+  if(!v||v.v!==2)throw new Error('시트의 Apps Script가 예전 버전입니다. sheet/apps-script.gs 새 코드에 비밀번호를 넣어 다시 배포해 주세요(sheet/README.md 참고).');
+  fresh=true;}
+ let r;
+ try{r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pw:PW},body))});}
+ catch(e){throw new Error('시트에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.');}
+ let j;try{j=await r.json();}catch(e){j=null;}
+ if(!j)throw new Error('시트 응답을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+ if(!j.ok){
+  if(j.error==='pw')throw Object.assign(new Error('비밀번호가 맞지 않습니다.'),{pw:1});
+  if(j.error==='nopw')throw new Error('Apps Script에 관리자 비밀번호(ADMIN_PW)가 아직 없습니다. 넣고 다시 배포해 주세요.');
+  throw new Error('시트 오류: '+(j.error||'알 수 없음'));
+ }
+ return j;
+}
+
+/* ---------- 데이터 다루기 ---------- */
+const col=k=>D?D.head.indexOf(k):-1;
+const val=(row,k)=>{const i=col(k);return i<0?'':row[i]};
+const num=v=>{const n=+String(v).replace(/[,%\s]/g,'');return isFinite(n)?n:0};
+function dayOf(row){                       // 'YYYY-MM-DD' (게임 PC 시간 우선, 없으면 받은 시간)
+ const t=String(val(row,'시간')||val(row,'받은 시간'));
+ const m=t.match(/(\d{4})[-.\/]\s*(\d{1,2})[-.\/]\s*(\d{1,2})/);
+ return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:'';
+}
+const scoreCols=()=>D.head.map((k,i)=>/ 점수$/.test(k)?i:-1).filter(i=>i>=0);
+function games(){return [...new Set(D.rows.map(r=>val(r,'게임')||'(없음)'))]}
+function fillGameSel(sel,withAll){
+ const g=games(),cur=sel.value;
+ sel.innerHTML=(withAll?'<option value="">게임 전체</option>':'')+g.map(x=>`<option>${esc(x)}</option>`).join('');
+ if(g.includes(cur)||(withAll&&cur===''))sel.value=cur;else if(g.includes('RECIPE BEAT'))sel.value='RECIPE BEAT';
+}
+function inRange(row,from,to){const d=dayOf(row);if(from&&d<from)return false;if(to&&d>to)return false;return true}
+function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+
+/* ---------- 통계 요약 ---------- */
+function renderSum(){
+ fillGameSel($('sGame'),false);
+ const g=$('sGame').value,from=$('sFrom').value,to=$('sTo').value;
+ const rows=D.rows.filter(r=>(val(r,'게임')||'(없음)')===g&&inRange(r,from,to));
+ const sc=scoreCols();
+ const people=rows.reduce((a,r)=>a+(num(val(r,'체험인원'))||(val(r,'인원')==='2P'?2:1)),0);
+ const duo=rows.filter(r=>val(r,'인원')==='2P').length;
+ const t=today(),todayRows=D.rows.filter(r=>(val(r,'게임')||'(없음)')===g&&dayOf(r)===t);
+ const todayPeople=todayRows.reduce((a,r)=>a+(num(val(r,'체험인원'))||1),0);
+ // 전체 BEST: 시트가 계산한 값(초기화 이후 받은 기록 중 최고, 결과 화면과 같은 값). 기간 선택과 무관
+ const best=(D.bests&&D.bests[g])||0;
+ let bestRow=null;if(best)for(let k=D.rows.length-1;k>=0&&!bestRow;k--){const r=D.rows[k];if((val(r,'게임')||'(없음)')===g&&sc.some(i=>num(r[i])===best))bestRow=r}
+ const allScores=[];for(const r of rows)for(const i of sc){if(String(r[i]).trim()!=='')allScores.push(num(r[i]))}
+ const avg=allScores.length?allScores.reduce((a,b)=>a+b,0)/allScores.length:0;
+ $('cards').innerHTML=[
+  ['총 체험 인원',fmt(people)+'명',`판 ${fmt(rows.length)} (2인 ${fmt(duo)})`],
+  ['오늘 체험 인원',fmt(todayPeople)+'명',`오늘 판 ${fmt(todayRows.length)}`],
+  ['전체 BEST',fmt(best),bestRow?esc((val(bestRow,'메뉴')||'')+' · '+dayOf(bestRow)):best?'결과 화면 BEST와 같은 값':(D.resetAt?'초기화 후 기록 없음':'기록 없음')],
+  ['평균 점수',fmt(avg),`점수 ${fmt(allScores.length)}개 기준`]
+ ].map(([k,v,s])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+ $('bestInfo').textContent=D.resetAt?`마지막 초기화: ${new Date(D.resetAt).toLocaleString('ko-KR')}`:'아직 초기화한 적 없음 (모든 기록 기준)';
+
+ const group=(keyFn)=>{const m=new Map();for(const r of rows){for(const k of [].concat(keyFn(r))){if(!k)continue;m.set(k,(m.get(k)||[]).concat([r]))}}return m};
+ const table=(el,head,data)=>{el.innerHTML=`<tr>${head.map(h=>`<th class="${h[1]||''}">${h[0]}</th>`).join('')}</tr>`+(data.length?data.map(r=>`<tr>${r.map((c,i)=>`<td class="${head[i][1]||''}">${c}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${head.length}" class="muted">기록 없음</td></tr>`)};
+ const bar=(v,max)=>`<div class="bar" style="width:${max?Math.round(v/max*160):0}px"></div>`;
+
+ const days=[...group(dayOf).entries()].sort((a,b)=>b[0].localeCompare(a[0]));
+ const dmax=Math.max(0,...days.map(([,rs])=>rs.reduce((a,r)=>a+(num(val(r,'체험인원'))||1),0)));
+ table($('byDay'),[['날짜'],['판','n'],['인원','n'],['']],days.map(([d,rs])=>{const p=rs.reduce((a,r)=>a+(num(val(r,'체험인원'))||1),0);return [d,fmt(rs.length),fmt(p),bar(p,dmax)]}));
+
+ const scoresOf=rs=>{const a=[];for(const r of rs)for(const i of sc)if(String(r[i]).trim()!=='')a.push(num(r[i]));return a};
+ const dish=[...group(r=>val(r,'메뉴')).entries()].sort((a,b)=>b[1].length-a[1].length);
+ const xmax=Math.max(0,...dish.map(([,rs])=>rs.length));
+ table($('byDish'),[['메뉴'],['판','n'],['평균 점수','n'],['최고','n'],['']],dish.map(([k,rs])=>{const a=scoresOf(rs);return [esc(k),fmt(rs.length),fmt(a.reduce((x,y)=>x+y,0)/(a.length||1)),fmt(Math.max(0,...a)),bar(rs.length,xmax)]}));
+
+ // 셰프별: P1 셰프 + P2 셰프, 점수는 같은 P의 점수
+ const chef=new Map();
+ for(const r of rows)for(const p of ['P1','P2']){const c=val(r,p+' 셰프');if(!c)continue;const e=chef.get(c)||{n:0,s:[]};e.n++;const s=val(r,p+' 점수');if(String(s).trim()!=='')e.s.push(num(s));chef.set(c,e)}
+ const chefs=[...chef.entries()].sort((a,b)=>b[1].n-a[1].n),cmax=Math.max(0,...chefs.map(([,e])=>e.n));
+ table($('byChef'),[['셰프'],['선택','n'],['평균 점수','n'],['최고','n'],['']],chefs.map(([k,e])=>[esc(k),fmt(e.n),fmt(e.s.reduce((x,y)=>x+y,0)/(e.s.length||1)),fmt(Math.max(0,...e.s)),bar(e.n,cmax)]));
+
+ const rank=new Map();for(const r of rows)for(const p of ['P1','P2']){const k=val(r,p+' 등급');if(k)rank.set(k,(rank.get(k)||0)+1)}
+ const order=['S+','S','A+','A','B+','B','C+','C','D','F'];
+ const ranks=[...rank.entries()].sort((a,b)=>{const ia=order.indexOf(a[0]),ib=order.indexOf(b[0]);return (ia<0?99:ia)-(ib<0?99:ib)||a[0].localeCompare(b[0])});
+ const rmax=Math.max(0,...ranks.map(x=>x[1]));
+ table($('byRank'),[['등급'],['횟수','n'],['']],ranks.map(([k,n])=>[esc(k),fmt(n),bar(n,rmax)]));
+
+ const tops=[];for(const r of rows)for(const p of ['P1','P2']){const s=val(r,p+' 점수');if(String(s).trim()==='')continue;tops.push({s:num(s),c:val(r,p+' 셰프'),d:val(r,'메뉴'),t:String(val(r,'시간')||val(r,'받은 시간')),g:val(r,p+' 등급')})}
+ tops.sort((a,b)=>b.s-a.s);
+ table($('top'),[['#'],['점수','n'],['등급'],['셰프'],['메뉴'],['시간']],tops.slice(0,10).map((x,i)=>[i+1,fmt(x.s),esc(x.g),esc(x.c),esc(x.d),esc(x.t)]));
+}
+
+/* ---------- 기록 목록 ---------- */
+const sel=new Set();
+function renderRec(){
+ fillGameSel($('fGame'),true);
+ const dishes=[...new Set(D.rows.map(r=>val(r,'메뉴')).filter(Boolean))],cur=$('fDish').value;
+ $('fDish').innerHTML='<option value="">메뉴 전체</option>'+dishes.map(x=>`<option>${esc(x)}</option>`).join('');
+ if(dishes.includes(cur))$('fDish').value=cur;
+ const g=$('fGame').value,dsh=$('fDish').value,md=$('fMode').value,q=$('fQ').value.trim().toLowerCase(),from=$('fFrom').value,to=$('fTo').value;
+ const idI=col('기록ID');
+ const rows=D.rows.map((r,i)=>({r,i})).filter(({r})=>(!g||(val(r,'게임')||'(없음)')===g)&&(!dsh||val(r,'메뉴')===dsh)&&(!md||val(r,'인원')===md)&&inRange(r,from,to)&&(!q||r.join(' ').toLowerCase().includes(q))).reverse();   // 최신이 위
+ for(const id of [...sel])if(!D.rows.some(r=>r[idI]===id))sel.delete(id);
+ const show=D.head.map((h,i)=>i).filter(i=>D.rows.some(r=>String(r[i]).trim()!==''));   // 전부 빈 열은 숨김
+ const numCol=i=>/점수|콤보|체험인원/.test(D.head[i]);
+ $('recs').innerHTML=`<thead><tr><th><input type="checkbox" id="chkAll"></th>${show.map(i=>`<th class="${numCol(i)?'n':''}">${esc(D.head[i])}</th>`).join('')}</tr></thead><tbody>`+
+  (rows.length?rows.map(({r})=>`<tr data-id="${esc(r[idI])}" class="${sel.has(r[idI])?'sel':''}"><td><input type="checkbox" ${sel.has(r[idI])?'checked':''}></td>${show.map(i=>`<td class="${numCol(i)?'n':''}">${esc(r[i])}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${show.length+1}" class="muted">조건에 맞는 기록이 없습니다.</td></tr>`)+'</tbody>';
+ $('fCount').textContent=`${fmt(rows.length)}건${sel.size?` · ${fmt(sel.size)}건 선택`:''}`;
+ $('delSel').disabled=!sel.size;
+ const all=$('chkAll');all.checked=rows.length>0&&rows.every(({r})=>sel.has(r[idI]));
+ all.onchange=()=>{for(const {r} of rows)all.checked?sel.add(r[idI]):sel.delete(r[idI]);renderRec()};
+}
+$('recs').addEventListener('click',e=>{const tr=e.target.closest('tbody tr[data-id]');if(!tr)return;const id=tr.dataset.id;
+ if(e.target.type!=='checkbox'&&getSelection().toString())return;
+ sel.has(id)?sel.delete(id):sel.add(id);renderRec()});
+['fGame','fDish','fMode','fFrom','fTo'].forEach(id=>$(id).addEventListener('change',renderRec));
+$('fQ').addEventListener('input',renderRec);
+$('delSel').onclick=async()=>{
+ const n=sel.size;if(!n)return;
+ if(!confirm(`선택한 기록 ${n}건을 구글 시트에서 지울까요?\n지운 줄은 되돌릴 수 없습니다(구글 시트의 "버전 기록"으로만 복구 가능).`))return;
+ $('delSel').disabled=true;
+ try{const j=await api({admin:'delete',ids:[...sel]});sel.clear();note(`${j.n}건을 지웠습니다.`);await load();}
+ catch(e){note(e.message,true);$('delSel').disabled=false;}
+};
+
+/* ---------- 이 PC 상태 ---------- */
+const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+function renderPc(){
+ let q=[];try{q=JSON.parse(ls('rbRecQ')||'[]')}catch(e){}
+ $('pcCards').innerHTML=[
+  ['못 보낸 기록',fmt(q.length)+'건',navigator.onLine?'인터넷 연결됨':'인터넷 끊김'],
+  ['이 PC 최고점수',fmt(+ls('rbBest')||0),'이 PC에서 나온 최고 점수'],
+  ['기억해 둔 시트 BEST',fmt(+ls('rbSheetBest')||0),'인터넷이 끊겼을 때 쓰는 값'],
+  ['시트 연결',URL_?'설정됨':'없음',URL_?'record.js에 주소 있음':'record.js에 SHEET_URL을 넣어야 함']
+ ].map(([k,v,s])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+ const keys=[...new Set(q.flatMap(r=>Object.keys(r)))].filter(k=>/시간|메뉴|셰프|점수|인원$/.test(k));
+ $('queue').innerHTML=q.length?`<tr>${keys.map(k=>`<th>${esc(k)}</th>`).join('')}</tr>`+q.slice().reverse().map(r=>`<tr>${keys.map(k=>`<td>${esc(r[k])}</td>`).join('')}</tr>`).join(''):'<tr><td class="muted">모두 보냈습니다.</td></tr>';
+ $('pcBest').innerHTML=`<tr><th>이 PC 최고점수</th><td class="n">${fmt(+ls('rbBest')||0)}</td></tr><tr><th>기억해 둔 시트 BEST</th><td class="n">${fmt(+ls('rbSheetBest')||0)}</td></tr>`;
+}
+$('flush').onclick=async()=>{
+ $('flushMsg').textContent='보내는 중…';
+ if(window.rbRecordFlush)await rbRecordFlush();
+ renderPc();let q=[];try{q=JSON.parse(ls('rbRecQ')||'[]')}catch(e){}
+ $('flushMsg').textContent=q.length?`아직 ${q.length}건 남음 (인터넷 연결을 확인해 주세요)`:'다 보냈습니다.';
+ if(PW&&!q.length)load();
+};
+$('resetPc').onclick=()=>{
+ if(!confirm('이 PC의 최고점수와 기억해 둔 시트 BEST를 지울까요? (시트 기록은 그대로)'))return;
+ try{localStorage.removeItem('rbBest');localStorage.removeItem('rbSheetBest')}catch(e){}
+ renderPc();note('이 PC 최고점수를 지웠습니다.');
+};
+addEventListener('online',()=>{if(!$('t-pc').classList.contains('hide'))renderPc()});
+addEventListener('offline',()=>{if(!$('t-pc').classList.contains('hide'))renderPc()});
+
+/* ---------- 공통 ---------- */
+function note(t,err){const m=$('gmsg');m.textContent=t;m.className='msg'+(err?' err':'');clearTimeout(note.t);if(!err)note.t=setTimeout(()=>m.classList.add('hide'),5000)}
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ ['sum','rec','pc'].forEach(k=>$('t-'+k).classList.toggle('hide',k!==t));
+ if(t==='pc')renderPc();else if(D)(t==='sum'?renderSum:renderRec)();
+ try{sessionStorage.setItem('rbAdminTab',t)}catch(e){}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(!PW&&b.dataset.t!=='pc')return showLogin();tab(b.dataset.t)});
+['sGame','sFrom','sTo'].forEach(id=>$(id).addEventListener('change',renderSum));
+$('sAll').onclick=()=>{$('sFrom').value=$('sTo').value='';renderSum()};
+$('sToday').onclick=()=>{$('sFrom').value=$('sTo').value=today();renderSum()};
+$('resetBest').onclick=async()=>{
+ if(!confirm('전체 BEST를 초기화할까요?\n지금 이후의 기록만으로 BEST를 다시 셉니다(기록은 지워지지 않음).'))return;
+ try{await api({admin:'resetBest'});note('전체 BEST를 초기화했습니다.');await load();}catch(e){note(e.message,true)}
+};
+
+async function load(){
+ $('reload').disabled=true;$('upd').textContent='불러오는 중…';
+ try{
+  D=await api({admin:'list'});D.head=D.head||[];D.rows=D.rows||[];
+  if(D.sheetUrl){$('sheetLink').href=D.sheetUrl;$('sheetLink').classList.remove('hide')}
+  $('upd').textContent=`${new Date().toLocaleTimeString('ko-KR')} 기준 · 기록 ${fmt(D.rows.length)}줄`;
+  const cur=[...document.querySelectorAll('nav button')].find(b=>b.classList.contains('on')).dataset.t;
+  tab(cur);return true;
+ }catch(e){$('upd').textContent='';if(e.pw){PW='';try{sessionStorage.removeItem('rbAdminPw')}catch(_){}showLogin(e.message);}else note(e.message,true);return false}
+ finally{$('reload').disabled=false}
+}
+function showLogin(m){$('app').classList.add('hide');$('login').classList.remove('hide');$('lmsg').textContent=m||'';$('pw').focus()}
+function showApp(){$('login').classList.add('hide');$('app').classList.remove('hide')}
+$('lf').onsubmit=async e=>{e.preventDefault();PW=$('pw').value;if(!PW)return;$('lmsg').textContent='확인 중…';
+ try{D=await api({admin:'list'});}catch(err){PW='';$('lmsg').textContent=err.message;return}
+ try{sessionStorage.setItem('rbAdminPw',PW)}catch(_){}
+ $('pw').value='';showApp();let t='sum';try{t=sessionStorage.getItem('rbAdminTab')||'sum'}catch(_){}
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));load();};
+$('localOnly').onclick=()=>{PW='';D=null;showApp();$('reload').classList.add('hide');tab('pc')};
+$('reload').onclick=()=>PW?load():renderPc();
+$('logout').onclick=()=>{PW='';D=null;sel.clear();try{sessionStorage.removeItem('rbAdminPw')}catch(_){}$('reload').classList.remove('hide');$('sheetLink').classList.add('hide');showLogin()};
+// 같은 탭에서 새로고침하면 다시 묻지 않음(탭을 닫으면 잊음)
+try{const p=sessionStorage.getItem('rbAdminPw');if(p){PW=p;showApp();const t=sessionStorage.getItem('rbAdminTab')||'sum';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));load()}}catch(_){}
+if(!URL_)$('lmsg').textContent='record.js에 시트 주소(SHEET_URL)가 비어 있어 시트 기록은 볼 수 없습니다.';
+</script>
+</body></html>
