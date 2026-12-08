@@ -229,8 +229,8 @@ if(FROM_GAME){const duo=Q.has('score2')||Q.get('mode')==='2p';
   row['최고점수(이 PC)']=S.best;
   rbRecord(row);}}
 const isNew=()=>FROM_GAME&&TOP>DBB;
-/* 갱신 연출 전까지 BEST 전광판에는 이번 판 전의 최고 점수를 보여 준다 */
-const bbShow=()=>FROM_GAME&&!nbShown?DBB:S.best;
+/* BEST 전광판은 처음부터 최고 점수(이번 판이 새 최고면 이번 점수)를 보여 준다 */
+const bbShow=()=>S.best;
 /* BEST 전광판은 자리를 0으로 채운다(기록이 없으면 00000) */
 const bbStr=v=>String(cap(v)).padStart(5,'0');
 /* BEST를 실시간으로: 이번 판이 새 최고면 이 PC에 바로 기억해 두고(다음 판에 곧장 보이게), 결과 화면에 있는 동안 10초마다 DB 최고 점수를 다시 받아 전광판에 반영 */
@@ -300,8 +300,7 @@ function revealVs(){const[a,b]=scores();
  later(1100,()=>{lb.classList.add('lose');badge(lb,'l','LOSE','#8c94ad','#5c6380','#fff',48,-66);thud();snd('lose');stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake');});}
 // ---------- NEW BEST SCORE
 function newBest(ids){if(nbShown)return;nbShown=true;const bb=$('bb');if(!bb)return;
- nbBusy=true;flicker(['bbd'],620);
- later(650,()=>{nbBusy=false;setDigits('bbd',bbStr(S.best));
+ later(650,()=>{setDigits('bbd',bbStr(S.best));
   [bb,...ids.map($)].forEach(el=>{if(!el)return;el.classList.remove('nbHit');void el.offsetWidth;el.classList.add('nb','nbHit')});
   const x=960,y=mode==='solo'?640:630,fxEl=document.createElement('div');fxEl.className='nbfx';fxEl.style.cssText=`--x:${x}px;--y:${y}px`;
   const tw=Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2,r=380+(i%3)*90;return `<i class="tw" style="left:${x+Math.cos(a)*r*1.35}px;top:${y+Math.sin(a)*r*.55}px;--s:${26+(i%4)*14}px;--d:${(i%5)*.22}s"></i>`}).join('');
