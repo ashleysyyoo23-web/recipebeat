@@ -172,7 +172,7 @@ function countUp(el, to, delay, dur, fmt) {
       → 등급 카드: 점수 차오르는 소리, 판정 수 '틱' 소리. 배경은 메뉴 곡을 작게(틀이 틀어 줌) ── */
 const SND = (...a) => { if (window.rbSfx) rbSfx(...a); };
 if (window.rbBgm) rbBgm('menu', .16);
-if (window.rbSfxLoad) rbSfxLoad(['drumroll', 'cheer', 'ok4', 'ok5', 'ok6', 'pick', 'score1', 'tick1', 'tick2', 'tick3', 'tick4', 'miss']);
+if (window.rbSfxLoad) rbSfxLoad(['drumroll', 'cheer', 'ok4', 'ok5', 'ok6', 'pick', 'pick2', 'score1', 'score2', 'tick1', 'tick2', 'tick3', 'tick4', 'miss']);
 const chefOf = n => query.get('ch' + n) || query.get(n ? 'c2' : 'c1') || null;
 const cookOf = n => n ? cook2Key : cookKey;
 const SERVE_CUES = [
@@ -258,6 +258,80 @@ function showResult() {
   });
   // 결과 연출(숫자 차오르기·버튼 등장 ≈2.7초)이 다 끝나고 2초 뒤 자동으로 전광판 결과 화면으로
   setTimeout(back, 4700);
+  box.querySelector('.cta .retry')?.addEventListener('click', e => { e.stopPropagation(); retry(); });
+}
+
+/* ── 결과 화면 v2 (Figma '결과화면 UI' 275:453) ─────────────────────────────
+   별 3개(회색) → 성적만큼 하나씩 '띵' 채워짐 → 별이 빙글 돌며 가운데로 모여 알파벳 등급(S·A·B·C)으로 바뀜.
+   별이 뜨는 순간 접시 둘레로 푸른 빛줄기가 확 퍼지고, 왼쪽에는 고른 셰프가 기뻐하거나(S·A) 시무룩해한다(B·C).
+   별 개수: S 3개 · A 2개 · B 1개 · C 0개 */
+const V2 = !DUO || query.get('ui2p') === 'v2';
+const STARS_OF = {S: 3, A: 2, B: 1, C: 0};
+function showResultV2() {
+  resultAt = performance.now();
+  if (resultShown) return; resultShown = true;
+  const box = document.getElementById('result');
+  document.body.classList.add('nr');
+  const scores = [+query.get('score') || 0, +query.get('score2') || 0];
+  const win = !DUO ? 0 : scores[0] === scores[1] ? -1 : scores[0] > scores[1] ? 1 : 2;
+  const R = 'ui/figma/res2/';
+  const side = (cook, n, who) => {
+    const rank = ((query.get('rank' + n) || 'C').toUpperCase().replace(/[^SABC]/g, '') || 'C')[0];
+    const stars = STARS_OF[rank];
+    const chef = CHEF[chefOf(n)] || null;
+    const happy = rank === 'S' || rank === 'A';
+    const star = (k, on, off, flip) => `<div class="st st${k}${flip ? ' fl' : ''}" data-on="${k < stars ? 1 : 0}"><img class="off" src="${R + off}" alt=""><img class="on" src="${R + on}" alt=""><i class="pop"></i></div>`;
+    const mate = chef ? `<div class="mate2 ${happy ? 'happy' : 'sad'}" style="--s:${chef.size};--a:${chef.a.toFixed(4)}"><div class="body"><img src="select/sprites/${chef.sp}_idle.webp" alt="${chef.name}"></div>${happy ? '' : '<div class="gloom"><i></i><i></i><i></i></div>'}</div>` : '';
+    const label = DUO ? `${who}<b class="bhs">${chef ? chef.name : ''}</b>` : 'Score';
+    const winTag = !DUO ? '' : win === -1 ? '<p class="win2 draw lg">DRAW</p>' : win === (n ? 2 : 1) ? '<p class="win2 lg">WIN!</p>' : '';
+    const wl = !DUO || win === -1 ? '' : win === (n ? 2 : 1) ? ' winner' : ' loser';
+    return `<div class="side r-${cook}${wl}" data-sp="${chef ? chef.sp : ''}" data-stars="${stars}"><div class="r1080">
+      <div class="rays"><div class="glow"></div><img class="fan" src="${R}rays.svg" alt=""><div class="cr"><img src="${R}ray_center.svg" alt=""></div></div>
+      ${mate}
+      <div class="score"><img class="bg" src="ui/figma/score_tag.svg" alt=""><p class="lg">${label}<b class="lg sc" data-score="${+query.get('score' + n) || 0}">0</b></p><img class="note" src="ui/figma/score_note.svg" alt=""></div>
+      <div class="stars">${star(0, 'star_side.webp', 'star_side_off.webp')}${star(1, 'star_c.webp', 'star_c_off.webp')}${star(2, 'star_side.webp', 'star_side_off.webp', 1)}
+        <i class="whirl"></i><div class="rank rk-${rank.toLowerCase()}" role="img" aria-label="등급 ${rank}"><img src="${R}rank_${rank.toLowerCase()}.svg" alt=""></div></div>
+      ${winTag}</div></div>`;
+  };
+  box.innerHTML = DUO ? side(cookKey, '', '1P') + side(cook2Key, '2', '2P') : side(cookKey, '', '');
+  const canRetry = query.has('mode');
+  box.insertAdjacentHTML('beforeend', `<div class="cta bhs">${canRetry ? '<button type="button" class="retry"><kbd class="lg">R</kbd>다시 하기</button>' : ''}</div>`);
+  box.hidden = false; document.body.classList.add('result');
+  const fit = () => { for (const el of box.querySelectorAll('.side')) el.style.setProperty('--k', Math.min(el.clientWidth / (DUO ? 960 : 1920), el.clientHeight / 1080)); };
+  addEventListener('resize', fit); fit();
+
+  // ── 타임라인(초, 뚜껑이 열린 순간부터) ──
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const T0 = .35, FILL = 1.0, STEP = .42;          // 별 등장 · 첫 별 채움 · 별 사이 간격
+  const most = Math.max(...[...box.querySelectorAll('.side')].map(s => +s.dataset.stars));
+  const SPIN = FILL + most * STEP + .35;            // 별이 돌기 시작
+  const RANK = SPIN + .62;                          // 등급 등장
+  const at = (sec, f) => setTimeout(f, (reduce ? 0 : sec) * 1000);
+  const sides = [...box.querySelectorAll('.side')];
+  at(T0, () => { sides.forEach(s => s.classList.add('go')); });
+  at(T0, () => sides.forEach(s => s.querySelectorAll('.sc').forEach(el => countUp(el, +el.dataset.score, 0, 1.1, v => Math.round(v).toLocaleString()))));
+  for (let k = 0; k < 3; k++) at(FILL + k * STEP, () => {
+    let any = false;
+    sides.forEach(s => { const st = s.querySelector('.st' + k); if (st && st.dataset.on === '1') { st.classList.add('lit'); any = true; } });
+    if (any) SND('ok4', .55, 1 + k * .12);          // 띵 · 띵 · 띵 (점점 높게)
+  });
+  at(SPIN, () => { sides.forEach(s => s.classList.add('spin')); SND('pick2', .5); });
+  at(RANK, () => {
+    sides.forEach(s => s.classList.add('ranked'));
+    SND('ok6', .6); SND('score2', .35, 1, .05);
+    const anyHappy = sides.some(s => s.querySelector('.mate2.happy'));
+    sides.forEach(s => { const b = s.querySelector('.mate2.happy .body'); if (b && s.dataset.sp) playPick(b, s.dataset.sp); });
+    if (!anyHappy && sides.some(s => s.querySelector('.mate2.sad'))) SND('miss', .35, .85, .1);
+  });
+  // 처음으로 → 주방 문 전환, 다시 하기 → 짧은 접시 와이프 후 바로 게임(인원·셰프·메뉴 그대로)
+  let leaving = false;
+  const go = (u, style) => { if (leaving || (window.rbBusy && rbBusy())) return; leaving = true; if (window.rbGo) rbGo(u, style, {}); else location.assign(u); };
+  const back = () => { const u = new URL('result.html', location.href); u.search = location.search; go(u.href, 'fade'); };
+  const retry = () => { const u = new URL('game.html', location.href); u.searchParams.set('dish', dishKey); for (const k of ['mode', 'c1', 'c2']) if (query.get(k)) u.searchParams.set(k, query.get(k)); go(u.href, 'plate'); };
+  addEventListener('keydown', e => { if (canRetry && e.code === 'KeyR' && !e.repeat) { e.preventDefault(); retry(); } });
+  box.querySelector('.cta').style.animationDelay = (reduce ? 0 : RANK + .5) + 's';
+  // 등급이 뜨고 셰프가 반응한 뒤 3초 있다가 전광판 결과 화면으로
+  if (query.get('stay') !== '1') at(RANK + 3.2, back);
   box.querySelector('.cta .retry')?.addEventListener('click', e => { e.stopPropagation(); retry(); });
 }
 
@@ -567,7 +641,7 @@ async function run() {
     }
     camera.lookAt(target);
     // 1인 결과: Figma '이걸로' 구도 — 장면을 왼쪽으로 286.6px(1920 기준) 옮겨 오른쪽에 기록 카드 자리를 낸다
-    const rk = !DUO && resultAt ? smooth(Math.min(1, (performance.now() - resultAt) / 1000)) : 0;
+    const rk = !DUO && !V2 && resultAt ? smooth(Math.min(1, (performance.now() - resultAt) / 1000)) : 0;
     if (rk > 0) camera.setViewOffset(1920, 1080, 286.6 * rk, 0, 1920, 1080);
     else camera.clearViewOffset();
     // 구운 색 → 실시간: 카메라가 막 기울기 시작할 때(탑뷰에서 크게 벗어나기 전)에 넘긴다
@@ -638,7 +712,7 @@ async function run() {
     }
     // 뚜껑이 열리는 그 순간: 화면 빛 터짐 + 컨페티, 게임에서 왔으면 등급 카드도 같이
     if (t < TL.pop) celebrated = false;
-    else if (!celebrated) { celebrated = true; celebration.fire(dishScreens); if (FROM_GAME) showResult(); }
+    else if (!celebrated) { celebrated = true; celebration.fire(dishScreens); if (FROM_GAME) (V2 ? showResultV2 : showResult)(); }
     if (!status.hidden) { status.hidden = true; document.documentElement.dataset.rendered = 'move'; }
     if (!readySent && window.rbReady) { readySent = true; rbReady(() => { hold = false; last = performance.now(); }); }
   });
