@@ -49,7 +49,7 @@
         if (!j || typeof j.best !== 'number') return null;          // 시트 쪽 코드가 아직 예전 버전이면 null
         // 관리자 페이지에서 BEST를 초기화했으면 이 PC에 기억한 최고점수도 지운다
         try { if (j.resetAt && j.resetAt !== localStorage.getItem('rbBestResetAt')) { localStorage.removeItem('rbBest'); localStorage.removeItem(BEST_KEY); localStorage.setItem('rbBestResetAt', j.resetAt); } } catch (e) {}
-        try { localStorage.setItem(BEST_KEY, String(Math.max(j.best, window.rbSheetBestCached()))); } catch (e) {}
+        try { localStorage.setItem(BEST_KEY, String(j.best)); } catch (e) {}   // DB 값 그대로(기록이 지워져 낮아져도 따라간다)
         return j.best;
       }).catch(() => { clearTimeout(to); return null; });
   };

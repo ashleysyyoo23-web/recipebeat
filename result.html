@@ -204,20 +204,22 @@ function board(o){const{id,x,y,w,h,pad,dW,dH,dT,gap,col,tag,tagBg,tagSh,tagInk}=
 const rods=(xs,len)=>xs.map(x=>`<div class="rod" style="left:${x-7}px;height:${len+40}px"></div><div class="brk" style="left:${x-20}px;top:${len-14}px"></div>`).join('');
 let mode='solo',outcome='p1',c1='boom',c2='tap',timers=[],running=false;
 const S={solo:40650,best:52300,p1:40650,p2:35120};
-/* NEW BEST: 이번 판 전에 알던 최고 점수(PREV)보다 이번 판 점수(TOP)가 크면 갱신. 시트에서 더 큰 점수가 오면 갱신 아님 */
-let PREV=0,TOP=0,sheetTop=null,nbShown=false;
+/* BEST SCORE = 구글 시트(DB)에 기록된 최고 점수(DBB). 이번 판 점수(TOP)가 그보다 크면 NEW BEST(이번 판도 DB에 기록된다) */
+let DBB=0,TOP=0,nbShown=false;
 /* 게임에서 받은 결과(serve.html 주소 그대로): score/score2, mode, c1/c2(ch/ch2) */
 const Q=new URLSearchParams(location.search),FROM_GAME=Q.has('score');
 const CHK={croc:'boom',chick:'tap',frog:'mel'},cap=v=>Math.max(0,Math.min(99999,Math.round(+v||0)));
 if(FROM_GAME){const duo=Q.has('score2')||Q.get('mode')==='2p';
  S.solo=S.p1=cap(Q.get('score'));S.p2=cap(Q.get('score2'));
  c1=CHK[Q.get('ch')||Q.get('c1')]||c1;c2=CHK[Q.get('ch2')||Q.get('c2')]||c2;
- let b=0;try{b=+localStorage.getItem('rbBest')||0}catch(e){}
- PREV=cap(Math.max(b,window.rbSheetBestCached?rbSheetBestCached():0));TOP=Math.max(S.p1,duo?S.p2:0);
- b=Math.max(b,S.p1,duo?S.p2:0);try{localStorage.setItem('rbBest',b)}catch(e){}
- /* BEST SCORE = 구글 시트에 쌓인 전체 기록 중 최고 점수(전시 기간 BEST)와 이 PC 기록 중 큰 값. 시트 값은 받아 오는 대로 전광판을 바꾼다 */
- if(window.rbSheetBestCached)b=Math.max(b,rbSheetBestCached());S.best=cap(b);
- if(window.rbSheetBest)rbSheetBest().then(v=>{if(v==null)return;sheetTop=cap(v);const nb=cap(Math.max(S.best,v));if(nb!==S.best){S.best=nb;if(typeof setDigits==='function'&&document.getElementById('bbd'))setDigits('bbd',String(bbShow()))}});
+ TOP=Math.max(S.p1,duo?S.p2:0);
+ /* 이 PC 최고점수는 관리자 페이지 참고용으로만 남긴다(전광판에는 안 씀) */
+ try{localStorage.setItem('rbBest',Math.max(+localStorage.getItem('rbBest')||0,TOP))}catch(e){}
+ /* 먼저 이 PC가 마지막으로 받아 둔 DB 값을 보여 주고, DB에서 새 값이 오면 그 값으로 바꾼다.
+    이번 판 기록이 먼저 DB에 들어가 DB 값이 이번 점수와 같게 오면, 그건 이번 판 자신이라 이전 값을 유지한다 */
+ DBB=cap(window.rbSheetBestCached?rbSheetBestCached():0);S.best=Math.max(DBB,TOP);
+ if(window.rbSheetBest)rbSheetBest().then(v=>{if(v==null)return;v=cap(v);if(v!==TOP||v<DBB)DBB=v;S.best=Math.max(DBB,TOP);
+  if(typeof setDigits==='function'&&document.getElementById('bbd'))setDigits('bbd',String(bbShow()))});
  history.replaceState(null,'',location.search+(duo?'#versus':'#solo'));
  /* 구글 시트에 이번 판 기록 한 줄 (record.js) */
  if(window.rbRecord){const NAME={croc:'붐붐',chick:'탭탭',frog:'멜롬이'},DISH={stew:'된장찌개',pork:'제육볶음',fish:'고등어구이'},g=k=>Q.get(k)??'';
@@ -227,9 +229,9 @@ if(FROM_GAME){const duo=Q.has('score2')||Q.get('mode')==='2p';
    '승자':S.p1>S.p2?'P1':S.p2>S.p1?'P2':'무승부'});
   row['최고점수(이 PC)']=S.best;
   rbRecord(row);}}
-const isNew=()=>FROM_GAME&&TOP>PREV&&!(sheetTop!=null&&sheetTop>TOP);
+const isNew=()=>FROM_GAME&&TOP>DBB;
 /* 갱신 연출 전까지 BEST 전광판에는 이번 판 전의 최고 점수를 보여 준다 */
-const bbShow=()=>FROM_GAME&&!nbShown&&isNew()?Math.max(PREV,sheetTop!=null&&sheetTop>TOP?sheetTop:0):S.best;
+const bbShow=()=>FROM_GAME&&!nbShown?DBB:S.best;
 function scores(){if(FROM_GAME)return [S.p1,S.p2];return outcome==='p1'?[40650,35120]:outcome==='p2'?[35120,40650]:[38800,38800];}
 function render(){clearFX();
  if(mode==='solo'){boards.innerHTML=rods([815,1105],112)+rods([703,1217],290)+
