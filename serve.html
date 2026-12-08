@@ -241,13 +241,14 @@ body.nr .ranked .mate2.sad .gloom i:nth-child(2){animation-delay:.93s}body.nr .r
 @keyframes nrRain{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(110px)}}
 body.nr .ranked .mate2.happy .body{animation:rPop .01s both,nrHop .5s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes nrHop{0%{opacity:1;transform:none}40%{opacity:1;transform:translateY(-30px) scale(1.04,.98)}100%{opacity:1;transform:none}}
-/* ── 2인(시안: ?ui2p=v2) — 반쪽(960 판)마다 같은 구성을 줄여서 ── */
+/* ── 2인 — 반쪽(960 판)마다 같은 구성을 줄여서 ── */
 body.nr.duo .r1080 .stars{transform-origin:0 0;transform:translate(-115px,18px) scale(.62)}
 body.nr.duo .rays{left:480px;transform-origin:0 0}
 body.nr.duo .go .rays{animation-name:nrRayIn2,nrRaySway2}
 @keyframes nrRayIn2{0%{opacity:0;transform:scale(.03) rotate(-14deg)}25%{opacity:1}100%{opacity:1;transform:scale(.62)}}
 @keyframes nrRaySway2{from{transform:scale(.62) rotate(-1.2deg)}to{transform:scale(.62) rotate(1.6deg)}}
 body.nr.duo .mate2{left:14px;top:1062px;transform:scale(.7);transform-origin:0 100%}
+body.nr #result .cta{z-index:7}
 body.nr.duo .r1080 .score{left:36px;top:30px}
 body.nr.duo .r1080 .score p{font-size:32px}
 body.nr.duo .r1080 .score p b.bhs{margin-left:10px;font-size:28px}

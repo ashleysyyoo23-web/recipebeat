@@ -265,7 +265,7 @@ function showResult() {
    별 3개(회색) → 성적만큼 하나씩 '띵' 채워짐 → 별이 빙글 돌며 가운데로 모여 알파벳 등급(S·A·B·C)으로 바뀜.
    별이 뜨는 순간 접시 둘레로 푸른 빛줄기가 확 퍼지고, 왼쪽에는 고른 셰프가 기뻐하거나(S·A) 시무룩해한다(B·C).
    별 개수: S 3개 · A 2개 · B 1개 · C 0개 */
-const V2 = !DUO || query.get('ui2p') === 'v2';
+const V2 = query.get('ui2p') !== 'old';   // 1인·2인 모두 새 화면 (?ui2p=old 로 예전 2인 화면)
 const STARS_OF = {S: 3, A: 2, B: 1, C: 0};
 function showResultV2() {
   resultAt = performance.now();
