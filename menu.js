@@ -46,7 +46,11 @@ const PAD_HALF = .34;
 const FOOD_LOOK_BASE = {gain: 1.15, gamma: .9, saturation: 1.15, glow: .05};
 // ── 악어 ──────────────────────────────────────────────────────
 const CROC_URL = 'models/croc_menu.json';
-const CROC = {height: 1.0, speed: 2.6, radius: .24, spawn: [0, 1.6], reach: .92};
+const CROC = {height: 1.0, speed: 3.4, radius: .24, spawn: [0, 1.6], reach: .92};
+// 벽 충돌용 악어 몸 윤곽(키 1m 기준, 바라보는 방향 기준): 주둥이 끝·꼬리 끝·양팔(밀대). radius는 받침대(Pad) 충돌용 몸통
+const BODY = [[0, .46], [0, -.44], [.3, .05], [-.3, .05], [.2, .32], [-.2, .32]];
+// 실제 벽 면: 양옆 찬장 문(x ±2.34)·위 상판 끝을 조금 안쪽으로, 뒤는 냉장고 문(z -1.68)
+const WALL = {minX: -2.3, maxX: 2.3, minZ: -1.66, maxZ: 2.62};
 const WALK = {minX: -2.37, maxX: 2.37, minZ: -1.6, maxZ: 2.62};   // 뒤쪽은 냉장고 문(z -1.68) 앞에서 주둥이가 안 박히게
 const FLOOR_Y = .05;   // 타일(볼록한 유약 타일) 윗면
 // ── 골랐을 때 연출 ─────────────────────────────────────────────
@@ -710,12 +714,25 @@ async function main() {
 
   // ── 이동·충돌 ────────────────────────────────────────────────
   const blockPads = Object.values(pads);
-  const isFree = (x, z) => {
+  // 몸 윤곽 점이 하나라도 벽 밖이면 막힘 (예전엔 몸통 원만 봐서 주둥이·꼬리가 찬장·냉장고를 뚫었다)
+  const wallOver = (x, z, yaw) => {
+    const sn = Math.sin(yaw), cs = Math.cos(yaw);
+    let ox = 0, oz = 0;
+    for (const [bx, bz] of BODY) {
+      const px = x + bx * cs + bz * sn, pz = z - bx * sn + bz * cs;
+      if (px < WALL.minX) ox = Math.max(ox, WALL.minX - px); else if (px > WALL.maxX) ox = Math.min(ox, WALL.maxX - px);
+      if (pz < WALL.minZ) oz = Math.max(oz, WALL.minZ - pz); else if (pz > WALL.maxZ) oz = Math.min(oz, WALL.maxZ - pz);
+    }
+    return [ox, oz];
+  };
+  const padFree = (x, z) => blockPads.every(p => {
+    const dx = Math.max(0, Math.abs(x - p.center.x) - PAD_HALF), dz = Math.max(0, Math.abs(z - p.center.z) - PAD_HALF);
+    return dx * dx + dz * dz >= CROC.radius * CROC.radius;
+  });
+  const isFree = (x, z, yaw = player.rotation.y) => {
     if (x < WALK.minX + CROC.radius || x > WALK.maxX - CROC.radius || z < WALK.minZ + CROC.radius || z > WALK.maxZ - CROC.radius) return false;
-    return blockPads.every(p => {
-      const dx = Math.max(0, Math.abs(x - p.center.x) - PAD_HALF), dz = Math.max(0, Math.abs(z - p.center.z) - PAD_HALF);
-      return dx * dx + dz * dz >= CROC.radius * CROC.radius;
-    });
+    const [ox, oz] = wallOver(x, z, yaw);
+    return Math.abs(ox) < 1e-6 && Math.abs(oz) < 1e-6 && padFree(x, z);
   };
   const down = (a, b) => Number(held.has(a) || held.has(b));
   let phase = 0, walk = 0, idle = 0, moved = true, stepN = 0;
@@ -723,11 +740,14 @@ async function main() {
     const kx = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), kz = down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp');
     const len = Math.hypot(kx, kz), p = player.position, x0 = p.x, z0 = p.z;
     if (len && !leaving) {
-      const step = dt * CROC.speed / len;
+      // 먼저 돌고: 벽 앞에서 돌다가 주둥이·꼬리가 벽에 박히면 몸을 그만큼 안쪽으로 밀어낸다(밀 자리가 받침대면 돌지 않음)
+      const yaw = Math.atan2(kx, kz), y0 = player.rotation.y;
+      const y1 = y0 + Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0)) * (1 - Math.exp(-16 * dt));
+      const [ox, oz] = wallOver(p.x, p.z, y1);
+      if (padFree(p.x + ox, p.z + oz)) { player.rotation.y = y1; p.x += ox; p.z += oz; }
+      const step = Math.min(dt, .05) * CROC.speed / len;   // 프레임이 끊겨도 한 번에 멀리 건너뛰지 않게
       if (isFree(p.x + kx * step, p.z)) p.x += kx * step;
       if (isFree(p.x, p.z + kz * step)) p.z += kz * step;
-      const yaw = Math.atan2(kx, kz);
-      player.rotation.y += Math.atan2(Math.sin(yaw - player.rotation.y), Math.cos(yaw - player.rotation.y)) * (1 - Math.exp(-16 * dt));
     }
     const dist = Math.hypot(p.x - x0, p.z - z0);
     phase += dist * 11; walk = THREE.MathUtils.damp(walk, dist > 1e-4 ? 1 : 0, 14, dt); idle += dt;
