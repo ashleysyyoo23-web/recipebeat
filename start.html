@@ -76,11 +76,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0d0f22}
 const opts=[document.querySelector('.opt.p1'),document.querySelector('.opt.p2')];let cur=0,leaving=false;
 const fit=()=>document.documentElement.style.setProperty('--k',Math.min(innerWidth/1920,innerHeight/1080));addEventListener('resize',fit);fit();
 /* 소리: 고르는 칸이 바뀌면 '톡', 확정하면 '선택!' + 완료음. BGM(인원·캐릭터 선택)은 틀이 셰프 고르기까지 이어서 튼다 */
-rbBgm('select');
-function pick(i,quiet){const n=(i+opts.length)%opts.length;if(n!==cur&&!quiet)rbSfx('pick2',.5);cur=n;opts.forEach((b,j)=>b.setAttribute('aria-checked',j===cur))}
+rbBgm('select',.3);
+function pick(i,quiet){const n=(i+opts.length)%opts.length;if(n!==cur&&!quiet)rbSfx('pick2',.8);cur=n;opts.forEach((b,j)=>b.setAttribute('aria-checked',j===cur))}
 /* 고르면: 판이 꾹 눌리는 확정 동작 → 주방 문 전환으로 셰프 고르기 */
 function go(){if(leaving||rbBusy())return;leaving=true;const mode=opts[cur].dataset.mode,u=new URL('select/index.html',location.href);u.searchParams.set('mode',mode);
-  opts[cur].classList.add('chosen');rbSfx('pick',.7);rbSfx('ok4',.5,1,.05);
+  opts[cur].classList.add('chosen');rbSfx('pick',1);rbSfx('ok4',.75,1,.05);
   if(rbInFrame)setTimeout(()=>rbGo(u.href,'door',{mode}),170);
   else{document.getElementById('fade').classList.add('on');setTimeout(()=>location.assign(u.href),380)}}
 /* 지난번에 고른 인원을 기억해 둔다(처음으로 돌아왔을 때) */
