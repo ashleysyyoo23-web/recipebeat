@@ -304,7 +304,7 @@ function showResultV2() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const T0 = .35, FILL = 1.0, STEP = .42;          // 별 등장 · 첫 별 채움 · 별 사이 간격
   const most = Math.max(...[...box.querySelectorAll('.side')].map(s => +s.dataset.stars));
-  const SPIN = FILL + most * STEP + .35;            // 별이 돌기 시작
+  const SPIN = FILL + most * STEP + .6;               // 별이 돌기 시작
   const RANK = SPIN + .62;                          // 등급 등장
   const at = (sec, f) => setTimeout(f, (reduce ? 0 : sec) * 1000);
   const sides = [...box.querySelectorAll('.side')];
