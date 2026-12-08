@@ -2953,7 +2953,7 @@ function finish(){
   playing=false;stopSong();rampL=0;endBurst();
   if(MODE==='2p'){finishDuo();return}
   const total=noteTotal(stats),acc=total?(stats.PERFECT+stats.GOOD*.6)/total*100:0;
-  $('rk').textContent=acc>=95?'S':acc>=85?'A':acc>=70?'B':'C';
+  $('rk').textContent=acc>=90?'S':acc>=75?'A':acc>=55?'B':'C';
   $('rs').textContent=`점수 ${score.toLocaleString()} · 정확도 ${acc.toFixed(1)}%`;
   $('rp').textContent=stats.PERFECT;$('rg').textContent=stats.GOOD;$('rm').textContent=stats.MISS;
   $('rc').textContent=`최대 콤보 ${maxCombo} / ${realCount()}`;
@@ -2961,7 +2961,7 @@ function finish(){
   toServe([{acc,score,rank:$('rk').textContent,st:stats,mc:maxCombo,ch:charId}]);
 }
 /* 결과 카드를 잠깐 보여 준 뒤 서빙 화면(serve.html)으로: 등급 S·A → 알맞게, B → 덜 익음, C → 탐 */
-const cookOf=acc=>acc>=85?'good':acc>=70?'raw':'burnt',rankOf=acc=>acc>=95?'S':acc>=85?'A':acc>=70?'B':'C';
+const cookOf=acc=>acc>=75?'good':acc>=55?'raw':'burnt',rankOf=acc=>acc>=90?'S':acc>=75?'A':acc>=55?'B':'C';
 let serveTimer=0,serveUrl='';
 function endBurst(){ // 곡이 끝나는 순간: 셰프 둘레로 재료 조각·별이 튀고 환호
   // 끝 음성·환호(cheer)는 넣지 않음 → 다음 화면 담당
