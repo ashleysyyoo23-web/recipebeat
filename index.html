@@ -96,31 +96,70 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fi
 #tx.ticket.in .bk{animation:tkB .28s ease-out both}
 #tx.ticket.out .bk{animation:tkO .42s cubic-bezier(.7,0,.3,1) .12s both}
 @keyframes tkB{from{opacity:0}}@keyframes tkO{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(50% 0 50% 0)}}
-.ticket .slip{left:680px;top:150px;width:560px;height:720px;transform-origin:50% -60px}
-.ticket .paper{position:absolute;inset:0;background:#fffdf5;border:7px solid var(--ink);border-bottom:0;box-shadow:16px 18px 0 rgba(3,4,5,.55);
-  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/40px 51% repeat-x,linear-gradient(#000 0 0) top/100% 51% no-repeat;
-  mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/40px 51% repeat-x,linear-gradient(#000 0 0) top/100% 51% no-repeat}
-.ticket .pin{position:absolute;left:50%;top:-34px;width:56px;height:56px;margin-left:-28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 18%,var(--pink) 20%);border:6px solid var(--ink);z-index:2}
-.ticket .slip p{position:absolute;left:0;right:0;text-align:center}
-.ticket .t1{top:52px;font-size:58px;color:var(--navy);letter-spacing:6px}
-.ticket .t2{top:128px;font-size:28px;color:#5d628a;letter-spacing:3px}
-.ticket .rule{position:absolute;left:44px;right:44px;height:0;border-top:5px dashed #c9c4b4}
-.ticket .r1{top:186px}.ticket .r2{top:470px}
-.ticket .t3{top:226px;font-size:86px;color:var(--ink)}
-.ticket .t4{top:346px;font-size:36px;color:var(--pink)}
-.ticket .t4 i{display:inline-block;width:30px;height:30px;margin:0 4px;border-radius:50%;background:var(--pink);border:4px solid var(--ink);vertical-align:-3px}
-.ticket .t4 i.off{background:#e8e3d4}
-.ticket .chefs{position:absolute;left:0;right:0;top:500px;display:flex;justify-content:center;gap:28px;align-items:center}
-.ticket .chefs img{width:120px;height:120px;object-fit:contain;filter:drop-shadow(5px 6px 0 rgba(3,4,5,.85))}
-.ticket .chefs b{font:400 44px 'Luckiest Guy',sans-serif;color:var(--pink);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
-.ticket .t5{top:640px;font-size:30px;color:var(--navy)}
-.ticket .stamp{left:330px;top:250px;padding:6px 22px 2px;border:7px solid var(--pink);border-radius:14px;color:var(--pink);font-size:54px;transform:rotate(-14deg);opacity:0}
-#tx.ticket.in .slip{animation:tkIn .55s cubic-bezier(.25,1.4,.45,1) both}
-#tx.ticket.wait .stamp,#tx.ticket.out .stamp{animation:stp .3s cubic-bezier(.2,1.6,.4,1) both}
-#tx.ticket.out .slip{animation:tkUp .34s cubic-bezier(.6,0,.8,.4) both}
-@keyframes tkIn{0%{transform:translateY(-1150px) rotate(-10deg)}70%{transform:translateY(0) rotate(3deg)}100%{transform:rotate(-1.5deg)}}
-@keyframes tkUp{from{transform:rotate(-1.5deg)}to{transform:translateY(-1200px) rotate(6deg)}}
-@keyframes stp{from{opacity:0;transform:rotate(-14deg) scale(2.2)}to{opacity:1;transform:rotate(-14deg)}}
+/* 피그마 '영수증'(ui/figma/receipt.svg) — 종이가 위에서 팔랑이며 떨어져 판에 착 붙고, 압정이 꽂힌 뒤 살짝 흔들리다 멈춘다.
+   그림자는 종이와 따로 움직인다: 높이 떠 있을 땐 멀고 흐리고, 닿는 순간 짧고 진해진다(종이가 '와서 붙는' 느낌의 핵심) */
+.ticket .st{perspective:1700px}
+.ticket .rshd,.ticket .rbox{left:674px;top:122px;width:572px;height:790px;transform-origin:286px 16px}
+.ticket .rshd img{width:100%;height:100%;filter:brightness(0);display:block}
+.ticket .rbox{transform-style:preserve-3d}
+.ticket .rcp{position:absolute;left:0;top:0;width:794px;height:1097px;transform:scale(.72);transform-origin:0 0}
+.ticket .rcp>img{position:absolute;left:0;top:0;width:794px;height:1097px}
+.ticket .shade{position:absolute;left:27px;top:19px;width:739px;height:1058px;background:linear-gradient(170deg,rgba(255,255,255,.75),rgba(255,255,255,0) 45%,rgba(28,33,82,.28));opacity:0;pointer-events:none}
+.ticket .rcp p{position:absolute;left:0;width:794px;text-align:center}
+.ticket .t1{top:168px;font-size:86px;line-height:92px;color:#e8195f;letter-spacing:3.3px}
+.ticket .t2{top:286px;font-size:34.4px;line-height:38px;color:#8e6fd6;letter-spacing:1.6px}
+.ticket .t3{top:388px;font-size:123px;line-height:158px;color:#111}
+.ticket .t4{top:620px;font-size:52.5px;line-height:66px;color:#e8195f;display:flex;justify-content:center;align-items:center;gap:10px}
+.ticket .t4 i{display:inline-block;width:57px;height:57px;box-sizing:border-box;border-radius:50%;background:#e8195f;border:4.9px solid #111}
+.ticket .t4 i:first-of-type{margin-left:26px}
+.ticket .t4 i.off{background:#f4eee2}
+.ticket .chefs{position:absolute;left:0;width:794px;top:735px;height:170px;display:flex;justify-content:center;align-items:center;gap:22px}
+.ticket .chefs img{width:170px;height:170px;object-fit:contain}
+.ticket .chefs.two img{width:138px;height:138px}
+.ticket .chefs b{font:400 56px 'Luckiest Guy',sans-serif;color:#e8195f;-webkit-text-stroke:7px #111;paint-order:stroke fill}
+.ticket .t5{top:898px;font-size:47.5px;line-height:62px;color:#1c2152}
+.ticket .pin{position:absolute;left:349px;top:-25px;width:95px;height:95px;box-sizing:border-box;border-radius:50%;background:#f03e6a;border:6.6px solid #111;opacity:0}
+.ticket .pin::after{content:'';position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:50%;background:#fff}
+.ticket .stamp{position:absolute;left:399px;top:520px;width:0;height:0;opacity:0;transform:rotate(-14deg)}
+.ticket .stamp i{position:absolute;left:-694px;top:-95px;width:1389px;height:191px;box-sizing:border-box;border:14.5px solid #c8003f;border-radius:30px;background:rgba(255,255,255,.56)}
+.ticket .stamp i+i{left:-668px;top:-71px;width:1337px;height:142px;border-width:6.5px;border-radius:18px;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(7.6px);backdrop-filter:blur(7.6px)}
+.ticket .stamp b{position:absolute;left:-200px;top:-68px;width:400px;text-align:center;font:400 129px/140px 'Luckiest Guy',sans-serif;color:#c8003f}
+#tx.ticket.in .rbox{animation:rcIn .9s cubic-bezier(.3,.05,.3,1) both}
+#tx.ticket.in .rshd{animation:rcShd .9s cubic-bezier(.3,.05,.3,1) both}
+#tx.ticket.in .shade{animation:rcShade .9s ease-out both}
+#tx.ticket.in .pin{animation:rcPin .9s cubic-bezier(.3,.6,.4,1) both}
+#tx.ticket.go .stamp{animation:rcStamp .3s cubic-bezier(.2,1.5,.4,1) both}
+#tx.ticket.go .rbox{animation:rcThud .3s ease-out both}
+#tx.ticket.out .rbox{animation:rcOut .5s cubic-bezier(.55,0,.75,.35) both}
+#tx.ticket.out .rshd{animation:rcShdOut .3s ease-in both}
+#tx.ticket.out .stamp{opacity:1}
+#tx.ticket.out .pin{opacity:1;animation:rcPinOff .22s ease-in both}
+/* 떨어짐(0~60%): 비스듬히 누운 종이가 공기를 타며 좌우로 팔랑 → 닿음(62%): 아래로 살짝 눌림 → 압정(78%) → 흔들림이 잦아들며 멈춤 */
+@keyframes rcIn{
+ 0%{transform:translate3d(160px,-1250px,0) rotateX(62deg) rotateY(-20deg) rotateZ(-18deg)}
+ 28%{transform:translate3d(-70px,-640px,0) rotateX(-22deg) rotateY(14deg) rotateZ(9deg)}
+ 46%{transform:translate3d(36px,-190px,0) rotateX(18deg) rotateY(-8deg) rotateZ(-6deg)}
+ 60%{transform:translate3d(0,10px,0) rotateX(-3deg) rotateY(2deg) rotateZ(1deg)}
+ 66%{transform:translate3d(0,0,0) scale(1.012,.985) rotateZ(-1deg)}
+ 74%{transform:rotateZ(-1.8deg)}
+ 80%{transform:translateY(5px) scale(.996) rotateZ(-1.5deg)}
+ 87%{transform:rotateZ(-3.4deg)}
+ 94%{transform:rotateZ(-.6deg)}
+ 100%{transform:rotateZ(-1.5deg)}}
+@keyframes rcShd{
+ 0%{transform:translate(260px,60px) scale(.62) rotateZ(-18deg);opacity:0;filter:blur(40px)}
+ 46%{transform:translate(90px,60px) scale(.86) rotateZ(-6deg);opacity:.16;filter:blur(22px)}
+ 62%{transform:translate(18px,20px) scale(.99) rotateZ(1deg);opacity:.42;filter:blur(5px)}
+ 74%,100%{transform:translate(13px,15px) rotateZ(-1.5deg);opacity:.5;filter:blur(0)}
+ 87%{transform:translate(13px,15px) rotateZ(-3.4deg)}
+ 94%{transform:translate(13px,15px) rotateZ(-.6deg)}}
+@keyframes rcShade{0%{opacity:.9}55%{opacity:.35}66%,100%{opacity:0}}
+@keyframes rcPin{0%,64%{opacity:0;transform:translateY(-120px) scale(2)}79%{opacity:1;transform:translateY(0) scale(.9)}86%{transform:scale(1.07)}100%{opacity:1;transform:none}}
+@keyframes rcStamp{from{opacity:0;transform:rotate(-14deg) scale(2.3)}65%{opacity:1;transform:rotate(-14deg) scale(.95)}to{opacity:1;transform:rotate(-14deg)}}
+@keyframes rcThud{0%,30%{transform:rotateZ(-1.5deg)}45%{transform:translateY(6px) scale(.99) rotateZ(-1.5deg)}70%{transform:translateY(-2px) rotateZ(-1.2deg)}100%{transform:rotateZ(-1.5deg)}}
+@keyframes rcOut{0%{transform:rotateZ(-1.5deg)}22%{transform:translateY(14px) rotateX(-10deg) rotateZ(-2deg)}100%{transform:translate3d(-90px,-1320px,0) rotateX(38deg) rotateZ(12deg);opacity:.9}}
+@keyframes rcShdOut{from{transform:translate(13px,15px) rotateZ(-1.5deg);opacity:.5}to{transform:translate(60px,-60px) rotateZ(-1.5deg);opacity:0;filter:blur(20px)}}
+@keyframes rcPinOff{to{opacity:0;transform:translateY(-90px) scale(1.4)}}
 
 /* 4) ORDER UP!: 노란 셔터가 쾅 닫히고 종이 울린 뒤 위아래로 열린다 */
 #tx.orderup>.orderup{display:block}
@@ -170,9 +209,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fi
   <div class="fade"><div class="bg"></div><div class="st"><p class="logo lg">RECIPE BEAT</p><p class="press bhs"><kbd>Enter</kbd>또는 클릭해서 시작</p></div></div>
   <div class="door"><i class="glow"></i><i class="rays"></i><div class="leaf l"><i class="pan"></i><i class="win"></i><i class="push"></i><i class="kick"></i><div class="sign"><i></i><b>RECIPE BEAT</b><i></i></div></div><div class="leaf r"><i class="pan"></i><i class="win"></i><i class="push"></i><i class="kick"></i><div class="sign"><i></i><b>RECIPE BEAT</b><i></i></div></div><i class="hit"></i></div>
   <div class="slash"><div class="pane"><div class="st"><div class="heads"></div></div></div><div class="blade"></div></div>
-  <div class="ticket"><div class="bk"></div><div class="st"><div class="slip"><div class="paper"></div><i class="pin"></i>
-    <p class="t1 lg">ORDER</p><p class="t2 lg">#000 · RECIPE BEAT</p><i class="rule r1"></i><p class="t3 bhs">요리</p><p class="t4 bhs"></p><i class="rule r2"></i>
-    <div class="chefs"></div><p class="t5 bhs">주방 준비 중…</p><p class="stamp lg">GO!</p></div></div></div>
+  <div class="ticket"><div class="bk"></div><div class="st"><div class="rshd"><img src="ui/figma/receipt.svg" alt=""></div><div class="rbox"><div class="rcp"><img src="ui/figma/receipt.svg" alt="">
+    <p class="t1 lg">ORDER</p><p class="t2 lg">#000 · 1P SOLO</p><p class="t3 bhs">요리</p><p class="t4 bhs"></p>
+    <div class="chefs"></div><p class="t5 bhs">주방 준비 중···</p><i class="shade"></i><i class="pin"></i><div class="stamp"><i></i><i></i><b>GO!</b></div></div></div></div></div>
   <div class="orderup"><div class="sh top"></div><div class="sh bot"></div><div class="st"><i class="bell"></i><p class="word lg">ORDER UP!</p></div></div>
   <div class="plate"><div class="disc"></div><div class="st"><p class="word lg">ONE MORE!</p></div></div>
   <div class="st"><div class="load"><i></i><i></i><i></i></div></div>
@@ -225,12 +264,12 @@ const zs = (...a) => { try { RB.sfx(...a); } catch (e) {} };
 const SOUND = {
   door: {in: () => { zs('trans1', .5); snd('swish', .3, .9); snd('clack', .6, .7, .19); }, out: () => { zs('trans3', .35, 1.1); snd('swipe', .4, .85); snd('swish', .25, 1.2, .06); }},
   slash: {in: () => { zs('trans2', .55); snd('swipe', .45, 1); }, out: () => snd('swish', .3, 1.3)},
-  ticket: {in: () => { zs('trans3', .45); snd('swish', .3, .9); snd('clack', .5, 1, .38); }, wait: () => { snd('pep', .45, 1.2); zs('ok5', .45); }, out: () => snd('swipe', .35, 1.2)},
+  ticket: {in: () => { zs('trans3', .45); snd('swish', .3, .9); snd('clack', .5, .9, .56); snd('clack', .4, 1.5, .7); }, wait: () => { snd('pep', .45, 1.2); zs('ok5', .45); }, out: () => snd('swipe', .35, 1.2)},
   orderup: {in: () => { snd('clack', .6, .7, .2); bell(); zs('orderup', .8, 1, .32); }, out: () => snd('swish', .35, 1)},
   plate: {in: () => { zs('trans2', .4, 1.15); snd('clack', .5, 1.3, .1); }, out: () => snd('swish', .3, 1.4)},
   fade: {in: () => zs('trans1', .28, 1.2)}
 };
-const DUR = {door: [300, 400], slash: [400, 420], ticket: [560, 540], orderup: [480, 450], plate: [380, 360], fade: [300, 400]};
+const DUR = {door: [300, 400], slash: [400, 420], ticket: [900, 500], orderup: [480, 450], plate: [380, 360], fade: [300, 400]};
 
 // ── 선택 상태(인원·셰프·메뉴): 다시 하기·처음으로 돌아가도 유지 ──
 const state = (() => { try { return JSON.parse(sessionStorage.getItem('rb-state')) || {}; } catch (e) { return {}; } })();
@@ -320,17 +359,18 @@ function fillTx(style, o) {
     const q = s => tx.querySelector('.ticket ' + s);
     q('.t2').textContent = `#${String(o.no || 1).padStart(3, '0')} · ${o.mode === '2p' ? '2P BATTLE' : '1P SOLO'}`;
     q('.t3').textContent = o.dish || '오늘의 요리';
-    q('.t4').innerHTML = '난이도 ' + [1, 2, 3].map(i => `<i class="${i <= (o.level || 1) ? '' : 'off'}"></i>`).join('');
+    q('.t4').innerHTML = '난이도' + [1, 2, 3].map(i => `<i class="${i <= (o.level || 1) ? '' : 'off'}"></i>`).join('');
     q('.chefs').innerHTML = heads.map((h, i) => (i ? '<b>VS</b>' : '') + `<img src="${h}" alt="">`).join('');
-    q('.t5').textContent = '주방 준비 중…';
+    q('.chefs').classList.toggle('two', heads.length > 1);
+    q('.t5').textContent = '주방 준비 중···';
   }
 }
 async function reveal(style) {
   tx.classList.remove('wait');
-  if (style === 'ticket') { tx.querySelector('.ticket .t5').textContent = '요리 시작!'; SOUND.ticket.wait(); tx.classList.add('wait'); await wait(380); tx.classList.remove('wait'); }
+  if (style === 'ticket') { tx.querySelector('.ticket .t5').textContent = '요리 시작!'; SOUND.ticket.wait(); tx.classList.add('go'); await wait(330); }
   tx.classList.remove('in'); void tx.offsetWidth; tx.classList.add('out');
   (SOUND[style].out || (() => {}))();
-  await wait(DUR[style][1] + (style === 'ticket' ? 140 : 0));
+  await wait(DUR[style][1] + (style === 'ticket' ? 40 : 0));
   tx.className = ''; RB.busy = false; phase = 'idle';
   try { f.contentWindow.focus(); f.contentWindow.postMessage({type: 'SCENE_SHOWN'}, '*'); } catch (e) {}
 }
@@ -348,6 +388,12 @@ async function run(url, style, o) {
   fillTx(style, o);
   setStyle(style); void tx.offsetWidth; tx.classList.add('in');
   (SOUND[style].in || (() => {}))();
+  // 영수증은 0.9초짜리라, 배경이 화면을 다 덮는 순간(0.32초)부터 다음 화면을 미리 불러 전체 전환이 2초 안에 끝나게 한다
+  if (style === 'ticket') {
+    await wait(320); const ready = waitReady(20000); f.src = url;
+    await wait(DUR[style][0] + 40 - 320); tx.classList.add('wait');
+    await ready; await reveal(style); return;
+  }
   await wait(DUR[style][0] + 40);
   const ready = waitReady(20000);
   f.src = url;
