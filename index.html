@@ -6,7 +6,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
 /* 인트로 영상: 게임을 처음 켤 때 한 번만, 맨 앞에서 튼다. 그동안 뒤에서 첫 화면(인원 고르기)을 불러 둔다 */
 /* 처음 켤 때: Figma 'thumbnail'(253:18) 3초 → 어두워지며 인트로 영상으로 */
-#thumb{position:fixed;inset:0;z-index:31;background:#efe3cf url('ui/mode/thumbnail.jpg') center/cover no-repeat;display:none}
+#thumb{position:fixed;inset:0;z-index:31;background:#efe3cf url('ui/mode/thumbnail.jpg?v=2') center/cover no-repeat;display:none}
 #thumb.on{display:block}#thumb::after{content:'';position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s ease}#thumb.dark::after{opacity:1}
 #intro{position:fixed;inset:0;z-index:30;background:#000;opacity:0;transition:opacity .3s;pointer-events:none}
 #intro.on{opacity:1;pointer-events:auto}#intro.out{opacity:0;transition:opacity .45s ease}
