@@ -89,6 +89,37 @@ canvas#fx{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:no
 .chip{position:absolute;left:50%;transform:translateX(-50%) skewX(-13.6deg);background:var(--navy);border:3px solid #fff;border-radius:5px;padding:4px 22px 2px;font:26px "Black Han Sans";color:#fff;white-space:nowrap;box-shadow:6px 10px 0 #0d0f30aa}
 .chip span{display:inline-block;transform:skewX(13.6deg)}
 .chip b{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:10px;vertical-align:1px;border:2px solid #fff}
+/* NEW BEST SCORE: 최고 점수를 넘었을 때만 */
+.board.nb .case{box-shadow:inset 0 5px 0 #ffffff38,0 0 0 6px #ff3d8b,0 0 60px 18px #ff5fa2cc,0 14px 0 #0d0f3066;animation:nbGlow .5s ease-in-out infinite alternate}
+@keyframes nbGlow{to{box-shadow:inset 0 5px 0 #ffffff38,0 0 0 9px #ffe500,0 0 110px 34px #ffd400,0 14px 0 #0d0f3066}}
+.board.nbHit{animation:nbHit .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes nbHit{0%{transform:scale(1)}35%{transform:scale(1.16) rotate(-2deg)}70%{transform:scale(.97)}100%{transform:scale(1)}}
+.nbfx{position:absolute;inset:0;pointer-events:none;z-index:6}
+.nbfx .flash{position:absolute;inset:0;background:#fff;opacity:0;animation:nbFlash .7s ease-out forwards}
+@keyframes nbFlash{0%{opacity:.85}100%{opacity:0}}
+.nbfx .rays{position:absolute;left:var(--x);top:var(--y);width:1900px;height:1900px;margin:-950px 0 0 -950px;border-radius:50%;opacity:0;
+ background:repeating-conic-gradient(from 0deg,#fff27acc 0 7deg,#ffffff00 7deg 18deg);-webkit-mask:radial-gradient(circle,#000 0 12%,#0008 30%,transparent 62%);mask:radial-gradient(circle,#000 0 12%,#0008 30%,transparent 62%);
+ animation:nbRaysIn .5s ease-out forwards,nbSpin 9s linear infinite}
+@keyframes nbRaysIn{from{opacity:0;transform:scale(.3)}to{opacity:.9;transform:scale(1)}}
+@keyframes nbSpin{to{rotate:360deg}}
+.nbfx .ban{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%) scale(0) rotate(-14deg);white-space:nowrap;font:118px/1 "Luckiest Guy";letter-spacing:3px;color:#fff;
+ -webkit-text-stroke:14px #1c2152;paint-order:stroke fill;text-shadow:0 10px 0 #1c2152,10px 20px 0 #0d0f30aa;animation:nbBan .6s cubic-bezier(.2,1.8,.4,1) forwards,nbBob 1.1s ease-in-out .6s infinite alternate}
+.nbfx .ban b{font-weight:inherit;background:linear-gradient(180deg,#fff7a8 0 30%,#ffd400 55%,#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:0;text-shadow:none}
+.nbfx .ban em{position:absolute;inset:0;font-style:normal;-webkit-text-stroke:14px #1c2152;color:transparent;z-index:-1}
+@keyframes nbBan{to{transform:translate(-50%,-50%) scale(1) rotate(-6deg)}}
+@keyframes nbBob{from{transform:translate(-50%,-50%) scale(1) rotate(-6deg)}to{transform:translate(-50%,-54%) scale(1.06) rotate(-3deg)}}
+.nbfx .tw{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);background:#fff;opacity:0;
+ clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 10px #ffe14a);animation:nbTw 1.2s ease-in-out var(--d) infinite}
+@keyframes nbTw{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(90deg)}}
+/* 결과가 나오고 3초 동안 아무 조작이 없으면: 첫 화면으로 간다는 안내 + 남은 초 */
+.idle{position:absolute;left:50%;bottom:58px;z-index:7;display:flex;align-items:center;gap:18px;padding:12px 18px 12px 36px;border-radius:6px;background:var(--navy);border:4px solid #fff;
+ color:#fff;font:36px/1.2 "Black Han Sans";white-space:nowrap;box-shadow:8px 12px 0 #0d0f30aa;transform:translate(-50%,40px) skewX(-13.6deg);opacity:0;transition:opacity .35s,transform .45s cubic-bezier(.2,1.5,.4,1);pointer-events:none}
+.idle.show{opacity:1;transform:translate(-50%,0) skewX(-13.6deg)}
+.idle span{display:inline-block;transform:skewX(13.6deg)}
+.idle i{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--yel);color:var(--navy);font:34px/1 "Luckiest Guy";font-style:normal;padding-top:4px;box-sizing:border-box;transform:skewX(13.6deg)}
+.idle.show i{animation:idleTick 1s ease-out infinite}
+@keyframes idleTick{0%{transform:skewX(13.6deg) scale(1.25)}40%{transform:skewX(13.6deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){.nbfx .rays,.nbfx .ban,.nbfx .tw,.board.nb .case,.idle.show i{animation-duration:.01s!important;animation-iteration-count:1!important}}
 .shake{animation:shake .45s linear}
 @keyframes shake{20%{transform:translate(-10px,6px)}40%{transform:translate(9px,-7px)}60%{transform:translate(-6px,4px)}80%{transform:translate(4px,-2px)}}
 .drawbig{position:absolute;left:960px;top:560px;transform:translate(-50%,-50%) scale(0);font-size:120px;color:#fff;-webkit-text-stroke:10px var(--navy);paint-order:stroke fill;letter-spacing:6px;text-shadow:0 12px 0 var(--navy)}
@@ -173,6 +204,8 @@ function board(o){const{id,x,y,w,h,pad,dW,dH,dT,gap,col,tag,tagBg,tagSh,tagInk}=
 const rods=(xs,len)=>xs.map(x=>`<div class="rod" style="left:${x-7}px;height:${len+40}px"></div><div class="brk" style="left:${x-20}px;top:${len-14}px"></div>`).join('');
 let mode='solo',outcome='p1',c1='boom',c2='tap',timers=[],running=false;
 const S={solo:40650,best:52300,p1:40650,p2:35120};
+/* NEW BEST: 이번 판 전에 알던 최고 점수(PREV)보다 이번 판 점수(TOP)가 크면 갱신. 시트에서 더 큰 점수가 오면 갱신 아님 */
+let PREV=0,TOP=0,sheetTop=null,nbShown=false;
 /* 게임에서 받은 결과(serve.html 주소 그대로): score/score2, mode, c1/c2(ch/ch2) */
 const Q=new URLSearchParams(location.search),FROM_GAME=Q.has('score');
 const CHK={croc:'boom',chick:'tap',frog:'mel'},cap=v=>Math.max(0,Math.min(99999,Math.round(+v||0)));
@@ -180,10 +213,11 @@ if(FROM_GAME){const duo=Q.has('score2')||Q.get('mode')==='2p';
  S.solo=S.p1=cap(Q.get('score'));S.p2=cap(Q.get('score2'));
  c1=CHK[Q.get('ch')||Q.get('c1')]||c1;c2=CHK[Q.get('ch2')||Q.get('c2')]||c2;
  let b=0;try{b=+localStorage.getItem('rbBest')||0}catch(e){}
+ PREV=cap(Math.max(b,window.rbSheetBestCached?rbSheetBestCached():0));TOP=Math.max(S.p1,duo?S.p2:0);
  b=Math.max(b,S.p1,duo?S.p2:0);try{localStorage.setItem('rbBest',b)}catch(e){}
  /* BEST SCORE = 구글 시트에 쌓인 전체 기록 중 최고 점수(전시 기간 BEST)와 이 PC 기록 중 큰 값. 시트 값은 받아 오는 대로 전광판을 바꾼다 */
  if(window.rbSheetBestCached)b=Math.max(b,rbSheetBestCached());S.best=cap(b);
- if(window.rbSheetBest)rbSheetBest().then(v=>{if(v==null)return;const nb=cap(Math.max(S.best,v));if(nb!==S.best){S.best=nb;if(typeof setDigits==='function'&&document.getElementById('bbd'))setDigits('bbd',String(S.best))}});
+ if(window.rbSheetBest)rbSheetBest().then(v=>{if(v==null)return;sheetTop=cap(v);const nb=cap(Math.max(S.best,v));if(nb!==S.best){S.best=nb;if(typeof setDigits==='function'&&document.getElementById('bbd'))setDigits('bbd',String(bbShow()))}});
  history.replaceState(null,'',location.search+(duo?'#versus':'#solo'));
  /* 구글 시트에 이번 판 기록 한 줄 (record.js) */
  if(window.rbRecord){const NAME={croc:'붐붐',chick:'탭탭',frog:'멜롬이'},DISH={stew:'된장찌개',pork:'제육볶음',fish:'고등어구이'},g=k=>Q.get(k)??'';
@@ -193,6 +227,9 @@ if(FROM_GAME){const duo=Q.has('score2')||Q.get('mode')==='2p';
    '승자':S.p1>S.p2?'P1':S.p2>S.p1?'P2':'무승부'});
   row['최고점수(이 PC)']=S.best;
   rbRecord(row);}}
+const isNew=()=>FROM_GAME&&TOP>PREV&&!(sheetTop!=null&&sheetTop>TOP);
+/* 갱신 연출 전까지 BEST 전광판에는 이번 판 전의 최고 점수를 보여 준다 */
+const bbShow=()=>FROM_GAME&&!nbShown&&isNew()?Math.max(PREV,sheetTop!=null&&sheetTop>TOP?sheetTop:0):S.best;
 function scores(){if(FROM_GAME)return [S.p1,S.p2];return outcome==='p1'?[40650,35120]:outcome==='p2'?[35120,40650]:[38800,38800];}
 function render(){clearFX();
  if(mode==='solo'){boards.innerHTML=rods([815,1105],112)+rods([703,1217],290)+
@@ -208,7 +245,7 @@ function render(){clearFX();
   :`<button class="act big" id="aMore"><span><b class="cap">O</b>NE M<b class="cap">O</b>RE!</span><i class="key">A</i></button>`;
  $('aMore').onclick=()=>{blip();more();};
 
- ['bb','my','p1','p2'].forEach(i=>setDigits(i+'d','     '));setDigits('bbd',String(S.best));
+ ['bb','my','p1','p2'].forEach(i=>setDigits(i+'d','     '));setDigits('bbd',String(bbShow()));
  const cam=$('cam');cam.classList.add('reset');cam.style.transform='none';void cam.offsetWidth;cam.classList.remove('reset');$('spot').className='spot';$('dim').style.background='none';$('drawbig').className='drawbig';}
 function toast(t){const d=document.createElement('div');d.className='chip';d.style.cssText='left:960px;top:980px;z-index:8';d.innerHTML=`<span>${t}</span>`;stage.appendChild(d);setTimeout(()=>d.remove(),1200);}
 // ---------- audio
@@ -237,12 +274,13 @@ function play(){bgPlay();timers.forEach(t=>t.iv?clearInterval(t.iv):clearTimeout
  const ids=mode==='solo'?['myd']:['p1d','p2d'];
  snd('drum');flicker(ids,2900);
  later(3000,()=>{snd('count');if(mode==='solo')countUp('myd',S.solo,1900);else{const[a,b]=scores();countUp('p1d',a,1900);countUp('p2d',b,1900);}});
- later(5000,()=>mode==='solo'?revealSolo():revealVs());}
+ later(5000,()=>{mode==='solo'?revealSolo():revealVs();if(FROM_GAME){revealed=true;idleArm()}});}
 function focusCam(el,k){const cx=960+(el.offsetLeft+el.offsetWidth/2-960)*.82,cy=(el.offsetTop+el.offsetHeight/2)*.82;const c=$('cam');c.style.transformOrigin=`${cx}px ${cy}px`;c.style.transform=`scale(${k})`;return [cx,cy];}
-function revealSolo(){snd('cheer');confetti(960);vo('',['S','A','B'].includes((Q.get('rank')||'').toUpperCase())?'happy':'sad',450);const m=$('my');m.animate([{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:380,easing:'ease-out'});}
+function revealSolo(){if(isNew())later(1100,()=>newBest(['my']));snd('cheer');confetti(960);vo('',['S','A','B'].includes((Q.get('rank')||'').toUpperCase())?'happy':'sad',450);const m=$('my');m.animate([{transform:'scale(1)'},{transform:'scale(1.05)'},{transform:'scale(1)'}],{duration:380,easing:'ease-out'});}
 function badge(el,cls,label,bg,sh,ink,size,top){const b=document.createElement('div');b.className='badge '+cls;b.style.cssText=`top:${top}px;background:${bg};--bsh:${sh};color:${ink};font-size:${size}px`;b.innerHTML=`<span>${label}</span>`;el.appendChild(b);requestAnimationFrame(()=>b.classList.add('show'));}
 const CROWN=`<svg class="crown" viewBox="0 0 120 84" style="top:-150px"><path d="M8 76 0 18l32 26L60 0l28 44 32-26-8 58Z" fill="#ffd21a" stroke="#1c2152" stroke-width="6" stroke-linejoin="round"/><rect x="8" y="66" width="104" height="14" rx="3" fill="#ffb300" stroke="#1c2152" stroke-width="6"/><circle cx="60" cy="40" r="7" fill="#ff0f63" stroke="#1c2152" stroke-width="3"/><path d="M28 30l4-6" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`;
 function revealVs(){const[a,b]=scores();
+ if(isNew())later(a===b?900:1900,()=>newBest([a>=b&&'p1',b>=a&&'p2'].filter(Boolean)));
  if(a===b){['p1','p2'].forEach(i=>$(i).classList.add('draw'));focusCam($('bb'),1.04);$('drawbig').classList.add('show');snd('draw');return;}
  const W=a>b?'p1':'p2',L=a>b?'p2':'p1',wb=$(W),lb=$(L);
  wb.classList.add('win');wb.insertAdjacentHTML('beforeend',CROWN);requestAnimationFrame(()=>wb.querySelector('.crown').classList.add('show'));
@@ -251,6 +289,23 @@ function revealVs(){const[a,b]=scores();
  $('dim').style.background=`linear-gradient(90deg,${L==='p1'?'#0d0f3088,#0d0f3000 55%':'#0d0f3000 45%,#0d0f3088'})`;
  snd('cheer');snd('win');confetti(fcx);vo(W==='p1'?'':'2','happy',350);vo(L==='p1'?'':'2','sad',1450);vo(W==='p1'?'':'2','tease',3300);
  later(1100,()=>{lb.classList.add('lose');badge(lb,'l','LOSE','#8c94ad','#5c6380','#fff',48,-66);thud();snd('lose');stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake');});}
+// ---------- NEW BEST SCORE
+function newBest(ids){if(nbShown)return;nbShown=true;const bb=$('bb');if(!bb)return;
+ flicker(['bbd'],620);
+ later(650,()=>{setDigits('bbd',String(S.best));
+  [bb,...ids.map($)].forEach(el=>{if(!el)return;el.classList.remove('nbHit');void el.offsetWidth;el.classList.add('nb','nbHit')});
+  const x=960,y=mode==='solo'?640:630,fxEl=document.createElement('div');fxEl.className='nbfx';fxEl.style.cssText=`--x:${x}px;--y:${y}px`;
+  const tw=Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2,r=380+(i%3)*90;return `<i class="tw" style="left:${x+Math.cos(a)*r*1.35}px;top:${y+Math.sin(a)*r*.55}px;--s:${26+(i%4)*14}px;--d:${(i%5)*.22}s"></i>`}).join('');
+  fxEl.innerHTML=`<div class="flash"></div><div class="rays"></div>${tw}<div class="ban"><em>NEW BEST SCORE!</em><b>NEW BEST SCORE!</b></div>`;
+  stage.appendChild(fxEl);
+  winSting();snd('win');later(250,()=>snd('cheer'));
+  const bx=bb.offsetLeft+bb.offsetWidth/2,by=bb.offsetTop+bb.offsetHeight/2;
+  firework(bx,by,'#ff5fa2');confetti(960);
+  [[360,260,'#ffe500'],[1560,260,'#2ea3ff'],[560,520,'#72c64a'],[1360,520,'#ff8a00'],[960,180,'#ffffff'],[260,620,'#ff0f63'],[1660,620,'#ffe500']].forEach(([fx_,fy,c],i)=>later(260+i*230,()=>{firework(fx_,fy,c);tone(900+i*80,300,.35,'triangle',.12)}));
+  later(1700,()=>confetti(480));later(2100,()=>confetti(1440));});}
+function firework(x,y,c){const cols=[c,'#fff','#ffe500'];for(let i=0;i<70;i++){const a=i/70*Math.PI*2,v=7+Math.random()*7;
+ parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:0,vr:0,s:3+Math.random()*4,c:cols[i%3],k:'spark',life:1,dl:.012+Math.random()*.01,g:.12,dr:.96})}
+ if(!raf)raf=requestAnimationFrame(tick);}
 // ---------- confetti
 let parts=[],raf=0;
 function clearFX(){parts=[];cancelAnimationFrame(raf);raf=0;ctx.clearRect(0,0,1920,1080);}
@@ -260,8 +315,9 @@ function confetti(cx){const cols=['#ffe500','#ff0f63','#2ea3ff','#72c64a','#fff'
  later(700,()=>{for(let i=0;i<120;i++)parts.push({x:Math.random()*1920,y:-30,vx:(Math.random()-.5)*4,vy:Math.random()*4+2,r:0,vr:(Math.random()-.5)*.2,s:10+Math.random()*12,c:cols[i%6],k:kinds[i%4],life:1})});}
 function star(s){ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?s*.45:s;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}ctx.closePath();}
 function tick(){ctx.clearRect(0,0,1920,1080);parts=parts.filter(p=>p.y<1120&&p.life>0);
- for(const p of parts){p.vy+=.55;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.strokeStyle='#1c2152';ctx.lineWidth=2.5;
-  if(p.k==='rect'){ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2)}else if(p.k==='star'){star(p.s*.7);ctx.fill();ctx.stroke()}
+ for(const p of parts){p.vy+=p.g??.55;p.vx*=p.dr??.985;if(p.dr)p.vy*=p.dr;if(p.dl)p.life-=p.dl;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.strokeStyle='#1c2152';ctx.lineWidth=2.5;
+  if(p.k==='spark'){ctx.globalAlpha=Math.max(0,p.life);ctx.shadowColor=p.c;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(0,0,p.s,0,7);ctx.fill()}
+  else if(p.k==='rect'){ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2)}else if(p.k==='star'){star(p.s*.7);ctx.fill();ctx.stroke()}
   else if(p.k==='pan'){ctx.beginPath();ctx.arc(0,0,p.s*.5,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#1c2152';ctx.fillRect(p.s*.45,-2.5,p.s*.6,5)}
   else{ctx.beginPath();ctx.ellipse(0,-p.s*.3,p.s*.22,p.s*.32,0,0,7);ctx.fill();ctx.stroke();ctx.fillRect(-2,0,4,p.s*.7)}ctx.restore();}
  raf=parts.length?requestAnimationFrame(tick):0;}
@@ -273,7 +329,15 @@ $('outc').onclick=e=>{const b=e.target.closest('button');if(!b)return;outcome=b.
 $('c1').onchange=e=>{c1=e.target.value;if(mode==='versus')play()};$('c2').onchange=e=>{c2=e.target.value;if(mode==='versus')play()};
 $('replay').onclick=()=>{$('start').hidden=true;play()};
 $('start').onclick=()=>{$('start').hidden=true;A();play()};
-let leaving=false;
+let leaving=false,revealed=false,idleT=0,idleIv=0;
+/* 결과가 나오고 3초 동안 조작이 없으면 안내를 띄우고, 10초 더 없으면 첫 화면으로. 키·클릭이 있으면 처음부터 다시 센다 */
+const IDLE_NOTE=3000,IDLE_GO=10;
+stage.insertAdjacentHTML('beforeend','<div class="idle" id="idle" role="status"><span>별도 조작이 없으면 첫 화면으로 넘어가요!</span><i>10</i></div>');
+function idleStop(){clearTimeout(idleT);clearInterval(idleIv);$('idle').classList.remove('show');}
+function idleArm(){idleStop();if(!FROM_GAME||leaving)return;
+ idleT=setTimeout(()=>{let left=IDLE_GO;const n=$('idle'),c=n.querySelector('i');c.textContent=left;n.classList.add('show');
+  idleIv=setInterval(()=>{left--;if(left<=0){clearInterval(idleIv);go(new URL('start.html',location.href).href,'door');return}c.textContent=left;c.style.animation='none';void c.offsetWidth;c.style.animation='';},1000);},IDLE_NOTE);}
+['keydown','pointerdown'].forEach(ev=>document.addEventListener(ev,()=>{if(revealed&&!leaving)idleArm()},true));
 const go=(u,st)=>{if(leaving||(window.rbBusy&&rbBusy()))return;leaving=true;if(window.rbGo)rbGo(u,st,{});else location.assign(u)};
 function more(){if(!FROM_GAME||!Q.has('mode')){$('start').hidden=true;play();return}
  const u=new URL('game.html',location.href);u.searchParams.set('dish',Q.get('dish'));for(const k of['mode','c1','c2'])if(Q.get(k))u.searchParams.set(k,Q.get(k));go(u.href,'plate');}
