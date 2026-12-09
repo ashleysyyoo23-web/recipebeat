@@ -344,8 +344,10 @@ stage.insertAdjacentHTML('beforeend','<div class="idle" id="idle" role="status">
 function idleStop(){clearTimeout(idleT);clearInterval(idleIv);$('idle').classList.remove('show');}
 function idleArm(){idleStop();if(!FROM_GAME||leaving)return;
  idleT=setTimeout(()=>{let left=IDLE_GO;const n=$('idle'),c=n.querySelector('span'),say=k=>c.textContent=k+'초 뒤 처음으로 돌아가요!';say(left);n.classList.add('show');
-  idleIv=setInterval(()=>{left--;if(left<=0){clearInterval(idleIv);go(new URL('start.html',location.href).href,'door');return}say(left);c.style.animation='none';void c.offsetWidth;c.style.animation='';},1000);},IDLE_NOTE);}
+  idleIv=setInterval(()=>{left--;if(left<=0){clearInterval(idleIv);toTop();return}say(left);c.style.animation='none';void c.offsetWidth;c.style.animation='';},1000);},IDLE_NOTE);}
 ['keydown','pointerdown'].forEach(ev=>document.addEventListener(ev,()=>{if(revealed&&!leaving)idleArm()},true));
+/* 맨 처음(썸네일·인트로)부터: '인트로 봤음' 기억을 지우고 틀(index.html)째 새로 연다 (조이콘 HOME 꾹과 같은 동작) */
+function toTop(){if(leaving)return;leaving=true;try{sessionStorage.removeItem('rb-state')}catch(e){}(window.rbInFrame?parent:window).location.href=new URL('index.html',location.href).href}
 const go=(u,st)=>{if(leaving||(window.rbBusy&&rbBusy()))return;leaving=true;if(window.rbGo)rbGo(u,st,{});else location.assign(u)};
 function more(){if(!FROM_GAME||!Q.has('mode')){$('start').hidden=true;play();return}
  const u=new URL('game.html',location.href);u.searchParams.set('dish',Q.get('dish'));for(const k of['mode','c1','c2'])if(Q.get(k))u.searchParams.set(k,Q.get(k));go(u.href,'plate');}
