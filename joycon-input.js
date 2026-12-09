@@ -94,7 +94,8 @@
   function onButton(jc, name, down) {
     if (name === 'home') {
       clearTimeout(homeTimer);
-      if (down) homeTimer = setTimeout(() => { location.href = location.pathname; }, HOME_HOLD_MS);   // 맨 처음(썸네일·인트로)부터
+      // 맨 처음(썸네일·인트로)부터: '인트로 봤음' 기억을 지워야 새로고침 뒤 썸네일·인트로가 다시 나온다
+      if (down) homeTimer = setTimeout(() => { try { sessionStorage.removeItem('rb-state'); } catch (e) {} location.href = location.pathname; }, HOME_HOLD_MS);
       return;
     }
     if (name === 'A' && down) {
