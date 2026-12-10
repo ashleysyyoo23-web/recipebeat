@@ -389,6 +389,25 @@ function prefetchSelect() {
     for (const k of j.order || []) for (const a of ['spin', 'pick']) for (const pg of (j[k] && j[k][a] && j[k][a].pages) || []) get('select/sprites/' + pg);
   }).catch(() => {});
 }
+/* 애셋 미리 불러오기(2026-12-11): 켜자마자(썸네일·인트로를 보는 동안) preload.json에 적힌 영상·이미지를 차례로 받아 둔다.
+   받은 파일은 브라우저 캐시에 남아 다음 화면이 뜰 때 디스크·네트워크를 다시 기다리지 않는다(serve.js가 ETag로 '안 바뀜(304)' 응답).
+   화면 그림(ui/·select/ui/)은 그림으로 풀어(decode) 들고 있어 처음 보일 때 '턱' 멈추는 일을 줄인다.
+   preload.json은 tools/mkpreload.py로 다시 만든다(폴더에 그림을 더했을 때). 한 번에 4개씩, 낮은 우선순위 */
+const preloadKeep = [];
+(function preloadAssets() {
+  fetch('preload.json').then(r => r.ok ? r.json() : []).then(list => {
+    let i = 0;
+    const one = () => {
+      if (i >= list.length) return;
+      const u = list[i++], img = /\.(png|jpe?g|webp|gif|svg)$/i.test(u) && /^(ui|select\/ui)\//.test(u);
+      let p;
+      if (img) { const im = new Image(); im.src = u; preloadKeep.push(im); p = im.decode ? im.decode() : Promise.resolve(); }
+      else p = fetch(u, {priority: 'low'}).then(r => r.ok ? r.blob() : null);
+      p.catch(() => {}).then(one);
+    };
+    for (let k = 0; k < 4; k++) one();
+  }).catch(() => {});
+})();
 function fillTx(style, o) {
   const heads = (o.heads || []).filter(Boolean).map(c => `ui/${c}-head.png`);
   if (style === 'slash') tx.querySelector('.slash .heads').innerHTML = heads.map((h, i) => (i ? '<span class="lg">VS</span>' : '') + `<img src="${h}" alt="">`).join('');
@@ -472,6 +491,8 @@ function pressStart() {
     iv.preload = 'auto';
     phase = 'thumb';
     await wait(3000);
+    // 인트로 영상이 끝까지 끊김 없이 나올 만큼 받아질 때까지 썸네일에서 조금 더 기다린다(최대 5초)
+    if (iv.readyState < 4) await Promise.race([new Promise(r => iv.addEventListener('canplaythrough', r, {once: true})), wait(5000)]);
     thumb.classList.add('dark'); await wait(650);
     state.introSeen = 1; saveState();
     phase = 'boot';
@@ -501,6 +522,7 @@ window.__rbPlayIntro = next => RB.go(next, 'slash');
 
 // ── 입력: 전환·영상 중에는 잠그고, 영상 중 Enter·Space·Esc는 건너뛰기 (처음 안내에서는 시작) ──
 const gate = e => {
+  if (e.code === ((window.RB_CONFIG && RB_CONFIG.debugKey) || 'F9')) return false;   // JCDEBUG: 디버그 화면 켜기/끄기 키(rb-config.js debugKey)는 잠그지 않음
   if (phase === 'thumb') { if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); return true; }
   if (phase === 'press') {                              // 처음 '시작' 안내: Enter·Space·클릭으로 시작
     if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation();
@@ -532,5 +554,6 @@ for (const t of ['keydown', 'keyup']) addEventListener(t, e => {
 });
 addEventListener('pointerdown', () => { try { f.contentWindow.focus(); } catch (e) {} });
 </script>
+<script src="rb-config.js"></script>
 <script src="joycon-input.js"></script>
 </body></html>

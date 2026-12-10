@@ -26,7 +26,10 @@
   else new MutationObserver((m, o) => { if (root.hasAttribute('data-ready')) { o.disconnect(); setTimeout(sig, 120); } }).observe(root, {attributes: true});
 
   addEventListener('chef:picks', e => {
+    const before = picks.length;
     picks = (e.detail && e.detail.picks) || [];
+    // 셰프를 고른 직후 잠깐 A 잠금(rb-config.js aLockMs): A를 두 번 눌러 '고르기→바로 취소'가 되거나 2P 칸까지 한 번에 넘어가지 않게
+    if (picks.length > before) try { if (parent !== window && parent.rbScreen) parent.rbScreen(); } catch (err) {}
     if (picks.length !== NEED) { clearTimeout(timer); timer = 0; }   // 취소하면 기다리던 이동도 취소
   });
   // 1인용은 1명, 2인용은 P2까지 고르고 착지하면 START! 없이 바로 메뉴로

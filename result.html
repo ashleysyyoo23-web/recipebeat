@@ -26,6 +26,7 @@ html,body{height:100%;overflow:hidden}body{background:#0d0f30}
 .wrap{max-width:none!important;margin:0!important;padding:0!important;height:100%}
 .view{width:100%!important;height:100%!important;aspect-ratio:auto!important;border-radius:0!important;box-shadow:none!important;background:#0d0f30!important}
 #panel{display:none}</style>
+<script src="rb-config.js"></script>
 <script src="rb-nav.js"></script>
 <script src="record.js"></script>
 </head>
@@ -340,19 +341,23 @@ $('start').onclick=()=>{$('start').hidden=true;A();play()};
 let leaving=false,revealed=false,idleT=0,idleIv=0;
 /* 결과가 나오고 3초 동안 조작이 없으면 안내를 띄우고, 10초 더 없으면 첫 화면으로. 키·클릭이 있으면 처음부터 다시 센다 */
 const IDLE_NOTE=3000,IDLE_GO=10;
-stage.insertAdjacentHTML('beforeend','<div class="idle" id="idle" role="status"><svg width="818" height="149" viewBox="0 0 818 149" aria-hidden="true"><path d="M39.33 0H807.37L768.04 134.5H0Z" transform="translate(10.35 13.8)" fill="#000"/><path d="M39.33 0H807.37L768.04 134.5H0Z" fill="#FDE815"/></svg><span>10초 뒤 처음으로 돌아가요!</span></div>');
+stage.insertAdjacentHTML('beforeend','<div class="idle" id="idle" role="status"><svg width="818" height="149" viewBox="0 0 818 149" aria-hidden="true"><path d="M39.33 0H807.37L768.04 134.5H0Z" transform="translate(10.35 13.8)" fill="#000"/><path d="M39.33 0H807.37L768.04 134.5H0Z" fill="#FDE815"/></svg><span>10초 뒤 게임 고르기로 돌아가요!</span></div>');
 function idleStop(){clearTimeout(idleT);clearInterval(idleIv);$('idle').classList.remove('show');}
 function idleArm(){idleStop();if(!FROM_GAME||leaving)return;
- idleT=setTimeout(()=>{let left=IDLE_GO;const n=$('idle'),c=n.querySelector('span'),say=k=>c.textContent=k+'초 뒤 처음으로 돌아가요!';say(left);n.classList.add('show');
+ idleT=setTimeout(()=>{let left=IDLE_GO;const n=$('idle'),c=n.querySelector('span'),say=k=>c.textContent=k+'초 뒤 게임 고르기로 돌아가요!';say(left);n.classList.add('show');
   idleIv=setInterval(()=>{left--;if(left<=0){clearInterval(idleIv);toTop();return}say(left);c.style.animation='none';void c.offsetWidth;c.style.animation='';},1000);},IDLE_NOTE);}
 ['keydown','pointerdown'].forEach(ev=>document.addEventListener(ev,()=>{if(revealed&&!leaving)idleArm()},true));
 /* 맨 처음(썸네일·인트로)부터: '인트로 봤음' 기억을 지우고 틀(index.html)째 새로 연다 (조이콘 HOME 꾹과 같은 동작) */
-function toTop(){if(leaving)return;leaving=true;try{sessionStorage.removeItem('rb-state')}catch(e){}(window.rbInFrame?parent:window).location.href=new URL('index.html',location.href).href}
+/* 게임이 끝나면(결과 화면에서 Enter·10초 방치) 두 게임 공통 오프닝(게임 고르기) 화면으로 돌아간다 */
+/* 돌아갈 곳은 rb-config.js의 openingUrl. 비어 있으면 RecipeBeat 첫 화면(썸네일·인트로) */
+const OPENING_URL=(window.RB_CONFIG&&typeof RB_CONFIG.openingUrl==='string')?RB_CONFIG.openingUrl:'';
+function toTop(){if(leaving)return;leaving=true;try{sessionStorage.removeItem('rb-state')}catch(e){}(window.rbInFrame?parent:window).location.href=new URL(OPENING_URL||'index.html',location.href).href}
 const go=(u,st)=>{if(leaving||(window.rbBusy&&rbBusy()))return;leaving=true;if(window.rbGo)rbGo(u,st,{});else location.assign(u)};
 function more(){if(!FROM_GAME||!Q.has('mode')){$('start').hidden=true;play();return}
- const u=new URL('game.html',location.href);u.searchParams.set('dish',Q.get('dish'));for(const k of['mode','c1','c2'])if(Q.get(k))u.searchParams.set(k,Q.get(k));go(u.href,'plate');}
+ /* ONE MORE: 같은 판을 바로 다시 하지 않고, 인트로 영상 바로 다음 화면(인원 고르기)부터 다시 */
+ go(new URL('start.html',location.href).href,'door');}
 document.addEventListener('keydown',e=>{if(e.target.closest('select,input'))return;if(e.key==='a'||e.key==='A'){if(e.repeat)return;blip();more()}
- if(FROM_GAME){if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();go(new URL('start.html',location.href).href,'door')}return}
+ if(FROM_GAME){if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();toTop()}return}
  if(e.key==='1')setMode('solo');if(e.key==='2')setMode('versus')});
 window.addEventListener('hashchange',()=>{const m=location.hash==='#versus'?'versus':'solo';if(m!==mode)setMode(m)});
 setMode(location.hash==='#versus'?'versus':'solo',true);fit();

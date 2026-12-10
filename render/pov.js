@@ -224,8 +224,8 @@ function showResult() {
       <div class="badge" role="img" aria-label="등급 ${rank}">${badge}</div>${winTag}</div>${stats}</div></div>`;
   };
   box.innerHTML = DUO ? side(cookKey, '', '1P') + side(cook2Key, '2', '2P') : side(cookKey, '', '');
-  const canRetry = query.has('mode');
-  box.insertAdjacentHTML('beforeend', `<div class="cta bhs">${canRetry ? '<button type="button" class="retry"><kbd class="lg">R</kbd>다시 하기</button>' : ''}</div>`);
+  // 서빙 화면은 요리와 등급만 보여 주고 자동으로 넘어간다(R 다시 하기 없음)
+  box.insertAdjacentHTML('beforeend', '<div class="cta bhs"></div>');
   box.hidden = false; document.body.classList.add('result');
   const fit = () => {
     for (const el of box.querySelectorAll('.side')) {
@@ -247,18 +247,13 @@ function showResult() {
   box.querySelectorAll('.cv b').forEach(el => countUp(el, +el.dataset.n, 1.95, .6, v => Math.round(v)));
   // 성공(S·A)이면 셰프가 폴짝 뛰며 기뻐한다
   box.querySelectorAll('.side.r-good').forEach(el => { const b = el.querySelector('.mate .body'); if (b && el.dataset.sp) setTimeout(() => playPick(b, el.dataset.sp), 900); });
-  // 처음으로 → 주방 문 전환, 다시 하기 → 짧은 접시 와이프 후 바로 게임(인원·셰프·메뉴 그대로)
+  // 다음 화면(전광판 결과)으로 넘어가기
   let leaving = false;
   const go = (u, style) => { if (leaving || (window.rbBusy && rbBusy())) return; leaving = true; if (window.rbGo) rbGo(u, style, {}); else location.assign(u); };
   // 다음 → 전광판 결과 화면(result.html)에 같은 결과를 넘긴다
   const back = () => { const u = new URL('result.html', location.href); u.search = location.search; go(u.href, 'fade'); };
-  const retry = () => { const u = new URL('game.html', location.href); u.searchParams.set('dish', dishKey); for (const k of ['mode', 'c1', 'c2']) if (query.get(k)) u.searchParams.set(k, query.get(k)); go(u.href, 'plate'); };
-  addEventListener('keydown', e => {
-    if (canRetry && e.code === 'KeyR' && !e.repeat) { e.preventDefault(); retry(); }
-  });
   // 결과 연출(숫자 차오르기·버튼 등장 ≈2.7초)이 다 끝나고 2초 뒤 자동으로 전광판 결과 화면으로
   setTimeout(back, 4700);
-  box.querySelector('.cta .retry')?.addEventListener('click', e => { e.stopPropagation(); retry(); });
 }
 
 /* ── 결과 화면 v2 (Figma '결과화면 UI' 275:453) ─────────────────────────────
@@ -294,8 +289,8 @@ function showResultV2() {
       ${winTag}</div></div>`;
   };
   box.innerHTML = DUO ? side(cookKey, '', '1P') + side(cook2Key, '2', '2P') : side(cookKey, '', '');
-  const canRetry = query.has('mode');
-  box.insertAdjacentHTML('beforeend', `<div class="cta bhs">${canRetry ? '<button type="button" class="retry"><kbd class="lg">R</kbd>다시 하기</button>' : ''}</div>`);
+  // 서빙 화면은 요리와 등급만 보여 주고 자동으로 넘어간다(R 다시 하기 없음)
+  box.insertAdjacentHTML('beforeend', '<div class="cta bhs"></div>');
   box.hidden = false; document.body.classList.add('result');
   const fit = () => { for (const el of box.querySelectorAll('.side')) el.style.setProperty('--k', Math.min(el.clientWidth / (DUO ? 960 : 1920), el.clientHeight / 1080)); };
   addEventListener('resize', fit); fit();
@@ -323,16 +318,13 @@ function showResultV2() {
     sides.forEach(s => { const b = s.querySelector('.mate2.happy .body'); if (b && s.dataset.sp) playPick(b, s.dataset.sp); });
     if (!anyHappy && sides.some(s => s.querySelector('.mate2.sad'))) SND('miss', .35, .85, .1);
   });
-  // 처음으로 → 주방 문 전환, 다시 하기 → 짧은 접시 와이프 후 바로 게임(인원·셰프·메뉴 그대로)
+  // 다음 화면(전광판 결과)으로 넘어가기
   let leaving = false;
   const go = (u, style) => { if (leaving || (window.rbBusy && rbBusy())) return; leaving = true; if (window.rbGo) rbGo(u, style, {}); else location.assign(u); };
   const back = () => { const u = new URL('result.html', location.href); u.search = location.search; go(u.href, 'fade'); };
-  const retry = () => { const u = new URL('game.html', location.href); u.searchParams.set('dish', dishKey); for (const k of ['mode', 'c1', 'c2']) if (query.get(k)) u.searchParams.set(k, query.get(k)); go(u.href, 'plate'); };
-  addEventListener('keydown', e => { if (canRetry && e.code === 'KeyR' && !e.repeat) { e.preventDefault(); retry(); } });
   box.querySelector('.cta').style.animationDelay = (reduce ? 0 : RANK + .5) + 's';
   // 등급이 뜨고 셰프가 반응한 뒤 3초 있다가 전광판 결과 화면으로
   if (query.get('stay') !== '1') at(RANK + 3.2, back);
-  box.querySelector('.cta .retry')?.addEventListener('click', e => { e.stopPropagation(); retry(); });
 }
 
 async function run() {

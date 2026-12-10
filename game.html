@@ -485,47 +485,65 @@ body.duo #yuck1{left:25%;font-size:calc(100px*var(--s,1))}body.duo #yuck2{displa
 @keyframes yuck{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-10deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15,.85) rotate(4deg)}22%{transform:translate(-50%,-50%) scale(.9,1.12) rotate(-5deg)}34%{transform:translate(-50%,-50%) scale(1.05,.95) rotate(3deg)}46%{transform:translate(-50%,-50%) scale(.97,1.03) rotate(-2deg)}75%{opacity:1;transform:translate(-50%,-46%) scale(1) rotate(0)}100%{opacity:0;transform:translate(-50%,-30%) scale(.92,1.1) rotate(0)}}
 @media (prefers-reduced-motion:reduce){.yuck.go{animation:yuckR 1.4s linear forwards}@keyframes yuckR{0%,80%{opacity:1}100%{opacity:0}}}
 /* ---------- 10초 튜토리얼 ---------- */
-.tut{position:fixed;inset:0;z-index:8;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(20,26,60,.15),rgba(20,26,60,.62));animation:tutIn .35s ease-out}
+.tut{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:calc(118px*var(--s));gap:calc(16px*var(--s));pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,rgba(20,26,60,.15),rgba(20,26,60,.62));animation:tutIn .35s ease-out}
 .tut.hidden{display:none}
 @keyframes tutIn{from{opacity:0}to{opacity:1}}
-/* 튜토리얼 카드(Figma New_튜토리얼): 분홍 TUTORIAL 딱지 + 흰 제목 판 + 기울어진 흰 카드(빈 칸에 GIF) + 아래 단계 표시 */
-.tutCol{position:absolute;top:calc(177px*var(--s));left:calc(50% - calc(407px*var(--s)));width:calc(761px*var(--s));height:calc(610px*var(--s));animation:tutPop .45s cubic-bezier(.2,1.5,.4,1)}
-body.duo #tutP1{left:calc(50% - calc(887px*var(--s)))}body.duo #tutP2{left:calc(50% + calc(126px*var(--s)))}
+.tutTop{display:flex;align-items:center;gap:calc(14px*var(--s))}
+.tutTop .tk{font:400 calc(34px*var(--s))/1 'Luckiest Guy','Maplestory',sans-serif;color:var(--navy);background:#ffd23f;padding:calc(8px*var(--s)) calc(22px*var(--s)) calc(4px*var(--s));border:calc(5px*var(--s)) solid var(--navy);transform:skewX(-12deg);box-shadow:calc(6px*var(--s)) calc(6px*var(--s)) 0 var(--navy);letter-spacing:.04em}
+.tutTop b{font:400 calc(30px*var(--s))/1 'Luckiest Guy',sans-serif;color:#fff;-webkit-text-stroke:calc(6px*var(--s)) var(--navy);paint-order:stroke fill}
+.tutBody{display:flex;gap:calc(30px*var(--s));align-items:stretch}
+.tutCol{position:relative;width:calc(560px*var(--s));padding:calc(18px*var(--s)) calc(22px*var(--s)) calc(20px*var(--s));border-radius:calc(34px*var(--s));
+  background:radial-gradient(circle,rgba(255,150,110,.2) calc(3px*var(--s)),transparent calc(4px*var(--s))) 0 0/calc(22px*var(--s)) calc(22px*var(--s)),#fffaf0;
+  border:calc(6px*var(--s)) solid var(--navy);box-shadow:0 0 0 calc(7px*var(--s)) #fff,0 calc(14px*var(--s)) 0 calc(7px*var(--s)) var(--navy);text-align:center;animation:tutPop .45s cubic-bezier(.2,1.5,.4,1)}
 @keyframes tutPop{from{transform:scale(.6) rotate(-3deg);opacity:0}to{transform:none;opacity:1}}
 .tutCol[hidden]{display:none}
-.tcard{position:absolute;left:calc(133px*var(--s));top:calc(11px*var(--s));width:calc(576px*var(--s));height:calc(586px*var(--s));box-sizing:border-box;background:#fff;border:calc(5.3px*var(--s)) solid #030405;border-radius:calc(4.3px*var(--s));transform:skewX(-7.97deg);box-shadow:calc(10.66px*var(--s)) calc(12.79px*var(--s)) 0 #030405}
-.tutBadge,.tutTitle{position:absolute;filter:drop-shadow(calc(4px*var(--s)) calc(5.18px*var(--s)) 0 #000)}
-.tutBadge{left:0;top:calc(9px*var(--s));width:calc(179px*var(--s));height:calc(45.27px*var(--s))}
-.tutBadge i{position:absolute;inset:0;background:#ff0f63;clip-path:polygon(6.3% 0,100% 0,93.7% 100%,0 100%)}
-#tutP2 .tutBadge i{background:#2f8cff}
-.tutBadge b{position:absolute;inset:0;padding-right:calc(4px*var(--s));display:grid;place-items:center;font:400 calc(25.92px*var(--s))/1 'Luckiest Guy',sans-serif;color:#fff;padding-top:calc(8px*var(--s));letter-spacing:.01em}
-.tutTitle{left:calc(150.8px*var(--s));top:0;height:calc(63.7px*var(--s))}
-.tutTitle i{position:absolute;inset:0;background:#fff;clip-path:polygon(calc(15.9px*var(--s)) 0,100% 0,calc(100% - calc(15.9px*var(--s))) 100%,0 100%)}
-.tutT{position:relative;margin:0;padding:0 calc(50px*var(--s)) 0 calc(35.2px*var(--s));font:400 calc(39.74px*var(--s))/calc(63.7px*var(--s)) 'Black Han Sans',sans-serif;color:#1c2152;white-space:nowrap}
-.tutArt{position:absolute;left:calc(175px*var(--s));top:calc(78px*var(--s));width:calc(495px*var(--s));height:calc(418px*var(--s));display:grid;place-items:center}
-.tutArt .gif{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.tutArt .gif[hidden]{display:none}
+.tutPl{position:absolute;left:calc(-14px*var(--s));top:calc(-22px*var(--s));font:400 calc(28px*var(--s))/1 'Luckiest Guy',sans-serif;color:#fff;padding:calc(7px*var(--s)) calc(16px*var(--s)) calc(3px*var(--s));border:calc(4px*var(--s)) solid var(--navy);transform:skewX(-12deg);box-shadow:calc(4px*var(--s)) calc(4px*var(--s)) 0 var(--navy);background:#ff1166}
+#tutP2 .tutPl{background:#2f8cff}.tut.solo .tutPl{display:none}
+.tutArt{position:relative;height:calc(250px*var(--s));margin:calc(4px*var(--s)) 0 calc(6px*var(--s));display:grid;place-items:center;border-radius:calc(24px*var(--s));
+  background:radial-gradient(circle at 50% 60%,#fff3c4,#ffe08a 55%,#ffc95a);border:calc(4px*var(--s)) solid var(--navy);overflow:hidden}
+.tutArt::before{content:'';position:absolute;inset:-40%;background:repeating-conic-gradient(rgba(255,255,255,.35) 0 9deg,transparent 9deg 18deg);animation:tutRays 14s linear infinite}
+@keyframes tutRays{to{transform:rotate(360deg)}}
+.tutArt img{position:absolute;left:0;top:3%;width:100%;height:94%;object-fit:contain;filter:drop-shadow(0 calc(6px*var(--s)) 0 rgba(36,38,61,.18))}
+.tutArt .hl{position:absolute;top:6%;bottom:6%;width:40%;border-radius:calc(30px*var(--s));border:calc(6px*var(--s)) dashed #ff1166;background:rgba(255,17,102,.08);display:none;animation:hlPulse .6s ease-in-out infinite alternate}
+.tutArt.hlL .hl{display:block;left:10%}.tutArt.hlR .hl{display:block;right:10%;border-color:#2f8cff;background:rgba(47,140,255,.08)}
+@keyframes hlPulse{to{transform:scale(1.04);opacity:.65}}
+.tutArt .dim{position:absolute;top:0;bottom:0;width:50%;background:rgba(255,250,240,.62);display:none}
+.tutArt.hlL .dim{display:block;right:0}.tutArt.hlR .dim{display:block;left:0}
+.tutArt .zc{position:absolute;display:none;font:400 calc(28px*var(--s))/1 'Luckiest Guy',sans-serif;color:#fff;background:#ff5a4e;padding:calc(8px*var(--s)) calc(14px*var(--s)) calc(4px*var(--s));border:calc(4px*var(--s)) solid var(--navy);border-radius:calc(12px*var(--s));box-shadow:0 calc(4px*var(--s)) 0 var(--navy);animation:zcBob .5s ease-in-out infinite alternate}
+.tutArt .zc.l{left:22%;top:46%}.tutArt .zc.r{right:22%;top:46%}
+.tutArt.hlZ .zc{display:block}
+@keyframes zcBob{to{transform:translateY(calc(-8px*var(--s))) scale(1.06)}}
 .tutArt .rot{position:absolute;inset:0;display:none;place-items:center}
-.tutArt.rotten .rot{display:grid}
-.rot img{width:86%;height:auto;animation:rotBob 1s ease-in-out infinite alternate}
-@keyframes rotBob{to{transform:translateY(calc(-10px*var(--s))) rotate(2deg)}}
-.rot .x{position:absolute;right:6%;bottom:12%;width:calc(78px*var(--s));height:calc(78px*var(--s));border-radius:50%;background:#ff4b3e;border:calc(6px*var(--s)) solid #24263d;display:grid;place-items:center;font:400 calc(46px*var(--s))/1 'Luckiest Guy',sans-serif;color:#fff;padding-top:calc(6px*var(--s));box-sizing:border-box;transform:rotate(-8deg)}
-.tutDots{position:absolute;left:calc(160px*var(--s));width:calc(450px*var(--s));top:calc(505px*var(--s));display:flex;justify-content:center;gap:calc(10px*var(--s))}
-.tutDots i{width:calc(26px*var(--s));height:calc(26px*var(--s));border-radius:50%;border:calc(4px*var(--s)) solid #2a3764;background:#fff;box-sizing:border-box}
+.tutArt.rotten img{display:none}.tutArt.rotten .rot{display:grid}
+.rot svg{width:52%;height:auto;animation:rotBob 1s ease-in-out infinite alternate}
+@keyframes rotBob{to{transform:translateY(calc(-10px*var(--s))) rotate(4deg)}}
+.rot .ring{position:absolute;width:calc(210px*var(--s));height:calc(210px*var(--s))}
+.rot .ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.tutT{margin:calc(2px*var(--s)) 0 0;font:400 calc(48px*var(--s))/1.1 'Maplestory',sans-serif;color:#fff;-webkit-text-stroke:calc(10px*var(--s)) var(--navy);paint-order:stroke fill;text-shadow:0 calc(6px*var(--s)) 0 var(--navy)}
+.tutS{margin:calc(4px*var(--s)) 0 calc(8px*var(--s));font:400 calc(24px*var(--s))/1.3 'Maplestory',sans-serif;color:var(--navy)}
+.tutKey{display:flex;justify-content:center;gap:calc(10px*var(--s));align-items:center;font:400 calc(20px*var(--s))/1 'Maplestory',sans-serif;color:#7d84a8}
+.tutKey kbd{display:inline-block;min-width:calc(44px*var(--s));padding:calc(7px*var(--s)) calc(10px*var(--s)) calc(5px*var(--s));border-radius:calc(10px*var(--s));background:#fff;color:var(--navy);border:calc(3px*var(--s)) solid var(--navy);box-shadow:0 calc(4px*var(--s)) 0 var(--navy);font:400 calc(22px*var(--s))/1 'Maplestory',sans-serif}
+.tutKey kbd.on{background:#ffd23f;transform:translateY(calc(3px*var(--s)));box-shadow:0 calc(1px*var(--s)) 0 var(--navy)}
+.tutDots{display:flex;justify-content:center;gap:calc(10px*var(--s));margin-top:calc(12px*var(--s));min-height:calc(26px*var(--s))}
+.tutDots i{width:calc(26px*var(--s));height:calc(26px*var(--s));border-radius:50%;border:calc(4px*var(--s)) solid var(--navy);background:#fff}
 .tutDots i.L{background:#ff7aa8}.tutDots i.R{background:#ffe066}.tutDots i.done{animation:dotPop .3s cubic-bezier(.2,1.8,.4,1)}
 @keyframes dotPop{from{transform:scale(1.8)}}
-.tutPips{position:absolute;left:calc(385px*var(--s));transform:translateX(-50%);top:calc(553px*var(--s));display:flex;gap:calc(10px*var(--s))}
-.tutPips i{width:calc(46px*var(--s));height:calc(14px*var(--s));border-radius:99px;border:calc(3px*var(--s)) solid #2a3764;background:#fff;box-sizing:border-box}
-.tutPips i.on{background:#ffd23f}
-.tutOk{position:absolute;left:52%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);font:400 calc(84px*var(--s))/1 'Maplestory',sans-serif;color:#7ee05a;-webkit-text-stroke:calc(12px*var(--s)) var(--navy);paint-order:stroke fill;text-shadow:0 calc(7px*var(--s)) 0 var(--navy);opacity:0;pointer-events:none;white-space:nowrap}
+.tutOk{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-8deg);font:400 calc(84px*var(--s))/1 'Maplestory',sans-serif;color:#7ee05a;-webkit-text-stroke:calc(12px*var(--s)) var(--navy);paint-order:stroke fill;text-shadow:0 calc(7px*var(--s)) 0 var(--navy);opacity:0;pointer-events:none;white-space:nowrap}
 .tutOk.go{animation:okPop .8s cubic-bezier(.2,1.6,.4,1) forwards}
 @keyframes okPop{0%{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(2.2)}25%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(.92)}35%{transform:translate(-50%,-50%) rotate(-8deg) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) rotate(-8deg)}}
 .tutCol.nope{animation:nope .4s}
 @keyframes nope{20%,60%{transform:translateX(calc(-12px*var(--s)))}40%,80%{transform:translateX(calc(12px*var(--s)))}}
-.tutCol .check{position:absolute;left:calc(712px*var(--s));top:calc(-14px*var(--s));width:calc(58px*var(--s));height:calc(58px*var(--s));border-radius:50%;background:#7ee05a;border:calc(5px*var(--s)) solid var(--navy);display:none;place-items:center;font:400 calc(34px*var(--s))/1 'Luckiest Guy',sans-serif;color:#fff;-webkit-text-stroke:calc(5px*var(--s)) var(--navy);paint-order:stroke fill;box-sizing:border-box}
+.tutCol.done .tutArt{filter:saturate(1.2) brightness(1.05)}
+.tutCol .check{position:absolute;right:calc(-16px*var(--s));top:calc(-18px*var(--s));width:calc(58px*var(--s));height:calc(58px*var(--s));border-radius:50%;background:#7ee05a;border:calc(5px*var(--s)) solid var(--navy);display:none;place-items:center;font:400 calc(34px*var(--s))/1 'Luckiest Guy',sans-serif;color:#fff;-webkit-text-stroke:calc(5px*var(--s)) var(--navy);paint-order:stroke fill}
 .tutCol.done .check{display:grid;animation:dotPop .35s cubic-bezier(.2,1.8,.4,1)}
+.tutBar{display:flex;align-items:center;gap:calc(10px*var(--s))}
+.tutBar .pip{width:calc(46px*var(--s));height:calc(14px*var(--s));border-radius:99px;background:rgba(255,255,255,.35);border:calc(3px*var(--s)) solid var(--navy)}
+.tutBar .pip.on{background:#ffd23f}.tutBar .pip.done{background:#7ee05a}
+.tutBar .skip{margin-left:calc(14px*var(--s));font:400 calc(20px*var(--s))/1 'Maplestory',sans-serif;color:#fff;background:rgba(36,38,61,.7);padding:calc(7px*var(--s)) calc(14px*var(--s));border-radius:99px}
 .tutGo{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:400 calc(120px*var(--s))/1 'Maplestory',sans-serif;color:#ffd23f;-webkit-text-stroke:calc(16px*var(--s)) var(--navy);paint-order:stroke fill;text-shadow:calc(8px*var(--s)) calc(9px*var(--s)) 0 #ff1166;opacity:0;white-space:nowrap}
 .tutGo.go{animation:okPop 1.1s cubic-bezier(.2,1.6,.4,1) forwards}
+body.duo .tutCol{width:calc(520px*var(--s))}body.duo .tutBody{width:100%;justify-content:space-around}
 .menuTut{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 10px;font-size:16px;color:var(--ink);cursor:pointer}
 .menuTut input{width:20px;height:20px;accent-color:#ff5a4e}
 </style>
@@ -570,7 +588,7 @@ body.duo #tutP1{left:calc(50% - calc(887px*var(--s)))}body.duo #tutP2{left:calc(
       <div class="key"><span class="kc r">J</span><br>오른쪽 재료</div>
     </div>
     <label class="cal">싱크 보정
-      <input id="off" type="range" min="-150" max="150" step="10" value="0">
+      <input id="off" type="range" min="-400" max="400" step="10" value="300">
       <output id="offv">0ms</output>
     </label>
     <label class="menuTut"><input type="checkbox" id="tutChk" checked> 시작 전 튜토리얼 보기</label>
@@ -581,12 +599,16 @@ body.duo #tutP1{left:calc(50% - calc(887px*var(--s)))}body.duo #tutP2{left:calc(
 </div>
 
 <div id="tut" class="tut hidden">
-  <div class="tutCol" id="tutP1"><div class="tcard"></div><div class="tutBadge"><i></i><b>TUTORIAL</b></div><div class="tutTitle"><i></i><h3 class="tutT"></h3></div>
-    <div class="tutArt"><img class="gif" alt="" hidden><div class="rot"><img alt="" src="ui/tut/rotten.webp"><span class="x">X</span></div></div>
-    <div class="tutDots"></div><div class="tutPips"></div><span class="check">✓</span><div class="tutOk">좋아요!</div></div>
-  <div class="tutCol" id="tutP2"><div class="tcard"></div><div class="tutBadge"><i></i><b>TUTORIAL</b></div><div class="tutTitle"><i></i><h3 class="tutT"></h3></div>
-    <div class="tutArt"><img class="gif" alt="" hidden><div class="rot"><img alt="" src="ui/tut/rotten.webp"><span class="x">X</span></div></div>
-    <div class="tutDots"></div><div class="tutPips"></div><span class="check">✓</span><div class="tutOk">좋아요!</div></div>
+  <div class="tutTop"><span class="tk">TUTORIAL</span><b id="tutNum">1 / 6</b></div>
+  <div class="tutBody">
+    <div class="tutCol" id="tutP1"><span class="tutPl">1P</span><span class="check">✓</span>
+      <div class="tutArt"><img alt="" src="ui/tut/swing.webp"><i class="dim"></i><i class="hl"></i><span class="zc l">ZL</span><span class="zc r">ZR</span><div class="rot"></div></div>
+      <h3 class="tutT"></h3><p class="tutS"></p><div class="tutKey"></div><div class="tutDots"></div><div class="tutOk">좋아요!</div></div>
+    <div class="tutCol" id="tutP2"><span class="tutPl">2P</span><span class="check">✓</span>
+      <div class="tutArt"><img alt="" src="ui/tut/swing.webp"><i class="dim"></i><i class="hl"></i><span class="zc l">ZL</span><span class="zc r">ZR</span><div class="rot"></div></div>
+      <h3 class="tutT"></h3><p class="tutS"></p><div class="tutKey"></div><div class="tutDots"></div><div class="tutOk">좋아요!</div></div>
+  </div>
+  <div class="tutBar" id="tutBar"></div>
   <div class="tutGo" id="tutGo">요리 시작!</div>
 </div>
 <div id="result" class="panel hidden">
@@ -607,6 +629,7 @@ body.duo #tutP1{left:calc(50% - calc(887px*var(--s)))}body.duo #tutP2{left:calc(
   </div>
 </div>
 
+<script src="rb-config.js"></script>
 <script src="rb-nav.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
@@ -2260,9 +2283,11 @@ let perfStart=0,offsetMs=0;
 let score=0,combo=0,maxCombo=0,stats={PERFECT:0,GOOD:0,MISS:0};
 let swing={t:-9,dir:'L'},jumpAt=-9,hurt=0,stumble=0,shake=0,cues=0,flash=0,curZone='board';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-try{offsetMs=+localStorage.getItem('kc-off')||0}catch(e){}
+/* 싱크 보정 기본값 300ms(조이콘 기준으로 맞춤). 예전에 저장된 값(kc-off·kc-off2)은 쓰지 않고 새 이름(kc-off3)에 저장 */
+const SYNC_DEFAULT=(window.RB_CONFIG&&isFinite(+RB_CONFIG.syncOffsetMs))?+RB_CONFIG.syncOffsetMs:300;   // rb-config.js syncOffsetMsoffsetMs=SYNC_DEFAULT;
+try{const v=localStorage.getItem('kc-off3');if(v!==null&&v!==''&&isFinite(+v))offsetMs=+v}catch(e){}
 $('off').value=offsetMs;$('offv').textContent=offsetMs+'ms';
-$('off').addEventListener('input',e=>{offsetMs=+e.target.value;$('offv').textContent=offsetMs+'ms';try{localStorage.setItem('kc-off',offsetMs)}catch(err){}});
+$('off').addEventListener('input',e=>{offsetMs=+e.target.value;$('offv').textContent=offsetMs+'ms';try{localStorage.setItem('kc-off3',offsetMs)}catch(err){}});
 
 const gameTime=()=>(performance.now()-perfStart)/1000-offsetMs/1000;
 // 키를 누른 순간(이벤트 시각)으로 판정합니다. 프레임이 밀려도 입력 시각은 그대로예요.
@@ -2409,6 +2434,8 @@ function press(k,ts){
    const d=Math.abs(n.t-t);
     if(n.bad){if(d<=BADW&&d<bb){bb=d;bad=n}}else if(d<=GOOD&&d<bd){bd=d;best=n}}
   if(best)hit(best,bd<=PERF?'PERFECT':'GOOD',t-best.t,t);else if(bad)hitBad(bad,t);else if(k!=='J'){strike(k,null,'WHIFF');sfxWhiff()}
+  /* JCDEBUG: 조이콘 진단 표시(?jcdebug=1)가 켜져 있을 때만 판정 결과를 넘긴다. 가장 가까운 재료와의 차이(초, -면 일찍) */
+  try{if(parent!==window&&parent.__jcJudge){let nd=null;for(const n of chart){if(n.type!==k||n.bad)continue;const d=t-n.t;if(nd===null||Math.abs(d)<Math.abs(nd))nd=d}parent.__jcJudge(k,best?(bd<=PERF?'PERFECT':'GOOD'):bad?'BAD':k==='J'?'JUMP':'WHIFF',best?t-best.t:nd)}}catch(e){}
 }
 const BOWL_C={jjigae:'#c9762e',jeyuk:'#e2452e',godeungeo:'#c9a46a'},DROP_C=['#7ee05a','#ff8a3d','#fde815','#ff5fa8','#fff'];
 // 조리 단계 글자(V4: 메뉴마다 다르게) — 문턱값은 그대로
@@ -2795,35 +2822,50 @@ function resetPlayer(){
   const pc=$('pc'+ljSuf);if(pc)pc.classList.remove('on');$('fgTL').classList.remove('lead');$('fgTR').classList.remove('lead');
 }
 /* ---------- 10초 튜토리얼 ----------
-   시작 버튼을 누르면 인트로 전에 한 번: 번갈아 4번 → 밀대 점프(ZL·ZR) → 썩은 재료 참기 → 요리 시작!
-   한 단계는 해내면 바로 넘어가고, 7초 동안 아무것도 안 하면 저절로 넘어갑니다(전시장에서 멈춰 있지 않게). Enter로 건너뛰기.
-   2인 대결이면 두 사람 카드가 나란히 뜨고, 둘 다 해내야(또는 시간이 지나야) 다음으로. 메뉴의 '튜토리얼 보기'로 끌 수 있어요. */
+   시작 버튼을 누르면 인트로 전에 한 번: 조이콘 잡기 → 왼손 → 오른손 → 번갈아 4번 → 밀대 점프(ZL·ZR) → 썩은 재료 치지 말기 → 요리 시작!
+   (2026-12-11) 안내는 읽고 오른쪽 조이콘 A(키보드 Enter)로 한 장씩 넘긴다. 휘두르기·ZL·ZR로는 넘어가지 않고, 저절로 넘어가지도 않는다.
+   새 장이 뜨면 잠깐(rb-config.js의 aLockMs, 기본 0.8초) A를 받지 않는다(틀의 joycon-input.js가 막음). Esc는 건너뛰기.
+   2인 대결이면 두 사람 카드가 나란히 뜬다. 메뉴의 '튜토리얼 보기'로 끌 수 있어요. */
+const ROT_SVG=`<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="176" rx="58" ry="12" fill="rgba(36,38,61,.18)"/>
+<g stroke="#24263d" stroke-width="7" stroke-linejoin="round"><path d="M100 30c-8 14-6 22 0 30M90 36c6 8 10 14 10 24" fill="none" stroke-linecap="round"/>
+<path d="M100 58c46 0 66 34 62 64-4 34-30 50-62 50s-58-16-62-50c-4-30 16-64 62-64z" fill="#8b6aa8"/>
+<path d="M70 86c-6 14-6 34 2 50M130 86c6 14 6 34-2 50" fill="none" stroke-width="5" opacity=".45"/></g>
+<circle cx="80" cy="104" r="9" fill="#6f9a3c"/><circle cx="126" cy="128" r="12" fill="#6f9a3c"/><circle cx="104" cy="146" r="7" fill="#6f9a3c"/>
+<g fill="none" stroke="#9be15d" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M60 48c-8-8 4-14-4-22"/><path d="M146 46c8-8-4-14 4-22"/></g>
+<g transform="translate(150 150) rotate(-8)"><circle r="26" fill="#ff4b3e" stroke="#24263d" stroke-width="6"/><path d="M-10-10L10 10M10-10L-10 10" stroke="#fff" stroke-width="7" stroke-linecap="round"/></g></svg>`;
 const TUT_STEPS=[
-  {id:'LR',art:'swing',t:'번갈아 탁탁탁탁! 휘둘러요!',s:'재료가 날아오면 왼쪽·오른쪽 번갈아!',need:'alt',count:4},
+  {id:'ready',art:'ready',t:'조이콘 두 개를 북채처럼!',s:'양손에 하나씩 꼭 쥐고 준비~',need:'any',auto:2.4},
+  {id:'L',art:'swing',hl:'L',t:'왼손으로 탁!',s:'왼쪽(분홍) 조이콘을 아래로 휘둘러요',need:'L'},
+  {id:'R',art:'swing',hl:'R',t:'오른손으로 탁!',s:'오른쪽(노랑) 조이콘을 휘둘러요',need:'R'},
+  {id:'LR',art:'swing',t:'번갈아 탁탁탁탁!',s:'재료가 날아오면 왼쪽·오른쪽 번갈아!',need:'alt',count:4},
   {id:'J',art:'ready',hl:'Z',t:'밀대가 오면 점프!',s:'조이콘 뒤쪽 ZL · ZR 버튼을 꾹',need:'J'},
-  {id:'hold',art:'rotten',t:'썩은 재료는 치지 마세요!',s:'빨간 X 재료는 치지 말아요',need:'show',show:2.6}
+  {id:'hold',art:'rotten',t:'썩은 재료는 치지 말기!',s:'빨간 X 재료는 치지 말고 2초만 버텨요',need:'hold',hold:2}
 ];
 function tutKeys(p){return MODE!=='2p'?{L:'F',R:'J',J:'Space'}:p?{L:'←',R:'→',J:'↑'}:{L:'A',R:'D',J:'W'}}
 function tutOn(){try{return localStorage.getItem('rb-tut')!=='0'}catch(e){return true}}
 const TUT={on:false,step:0,ps:[],timer:0,t0:0,resolve:null,raf:0};
 function tutRender(){
   const st=TUT_STEPS[TUT.step],duo=MODE==='2p';$('tut').classList.toggle('solo',!duo);$('tutP2').hidden=!duo;
-  for(let p=0;p<(duo?2:1);p++){const col=$('tutP'+(p+1)),ps=TUT.ps[p],art=col.querySelector('.tutArt');
+  $('tutNum').textContent=`${TUT.step+1} / ${TUT_STEPS.length}`;
+  $('tutBar').innerHTML=TUT_STEPS.map((s,i)=>`<i class="pip${i<TUT.step?' done':i===TUT.step?' on':''}"></i>`).join('')+'<span class="skip">다음 A</span>';
+  for(let p=0;p<(duo?2:1);p++){const col=$('tutP'+(p+1)),ps=TUT.ps[p],k=tutKeys(p),art=col.querySelector('.tutArt');
     col.classList.toggle('done',ps.done);col.style.animation='none';void col.offsetWidth;col.style.animation='';
-    col.querySelector('.tutBadge b').textContent=duo?(p?'2P':'1P'):'TUTORIAL';
-    art.className='tutArt'+(st.art==='rotten'?' rotten':'');
-    // 빈 칸: ui/tut/gif/<단계 id>.webp 를 넣으면 그 단계에 뜹니다(파일이 없으면 비워 둠). 썩은 재료 단계는 썩은 야채 그림
-    const gif=art.querySelector('.gif'),want=`ui/tut/gif/${st.id}.webp`;
-    if(st.art==='rotten'){gif.hidden=true;gif.removeAttribute('src')}else if(gif.dataset.want!==want){gif.dataset.want=want;gif.hidden=true;gif.onload=()=>{gif.hidden=false};gif.onerror=()=>{gif.hidden=true};gif.src=want}
-    col.querySelector('.tutT').textContent=st.t;
-    col.querySelector('.tutPips').innerHTML=TUT_STEPS.map((s,i)=>`<i class="${i===TUT.step?'on':''}"></i>`).join('');
+    art.className='tutArt'+(st.hl?' hl'+st.hl:'')+(st.art==='rotten'?' rotten':'');
+    const img=art.querySelector('img');const want=`ui/tut/${st.art==='rotten'?'ready':st.art}.webp`;if(!img.src.endsWith(want))img.src=want;
+    art.querySelector('.rot').innerHTML=st.art==='rotten'?ROT_SVG+'<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" stroke="rgba(36,38,61,.2)"/><circle class="rg" cx="50" cy="50" r="44" stroke="#7ee05a" stroke-dasharray="276.5" stroke-dashoffset="276.5" transform="rotate(-90 50 50)"/></svg>':'';
+    col.querySelector('.tutT').textContent=st.t;col.querySelector('.tutS').textContent=st.s;
+    const keys=st.need==='L'?[k.L]:st.need==='R'?[k.R]:st.need==='J'?[k.J]:st.need==='alt'?[k.L,k.R]:st.need==='hold'?[]:[k.L,k.R,k.J];
+    col.querySelector('.tutKey').innerHTML=keys.length?'키보드 '+keys.map(x=>`<kbd data-k="${x}">${x}</kbd>`).join(''):'<span>손을 멈추고 기다려요…</span>';
     col.querySelector('.tutDots').innerHTML=st.need==='alt'?Array.from({length:st.count},(_,i)=>`<i class="${ps.seq[i]||''}${ps.seq[i]?' done':''}"></i>`).join(''):''}
 }
 function tutStepStart(){
   const st=TUT_STEPS[TUT.step];TUT.t0=performance.now()/1000;TUT.ps=TUT.ps.map(()=>({done:false,seq:[],last:null,holdT:performance.now()/1000}));tutRender();
   document.querySelectorAll('#tut .tutOk').forEach(o=>{o.classList.remove('go');o.textContent='';o.style.color=''}); // 지난 판의 '잘 참았어요!'가 다시 뜨지 않게
-  if(TUT.step===0)play('pep',.5,1);
+  if(st.id==='ready')play('pep',.5,1);
+  try{if(parent!==window&&parent.rbScreen)parent.rbScreen()}catch(e){}   // 새 장: A 잠깐 잠금
 }
+/* A(Enter) → 다음 장. 마지막 장이면 요리 시작 */
+function tutPage(){if(!TUT.on)return;play('sparkle',.5,1.1);tutNext()}
 function tutPlayer(p,fn){if(p===1&&MODE==='2p')asP2(fn);else fn()}
 function tutGood(p,txt){const ps=TUT.ps[p];if(ps.done)return;ps.done=true;const col=$('tutP'+(p+1)),ok=col.querySelector('.tutOk');ok.textContent=txt||'좋아요!';
   ok.classList.remove('go');void ok.offsetWidth;ok.classList.add('go');col.classList.add('done');play('sparkle',.6,1.1);play('combo',.45,1.3,.04);tutPlayer(p,()=>react('joy'));
@@ -2835,17 +2877,18 @@ function tutInput(p,k){
   const kk=tutKeys(p)[k];const kb=col.querySelector(`kbd[data-k="${kk}"]`);if(kb){kb.classList.add('on');setTimeout(()=>kb.classList.remove('on'),120)}
   // 셰프도 같이 움직여요
   tutPlayer(p,()=>{if(k==='J'){jumpAt=performance.now()/1000;sfxJump()}else{strike(k,null,'PERFECT');play('swish',.5,1.1);play('chop',.55,1+Math.random()*.1)}});
+  return;   // 휘두르기·점프는 셰프만 움직이고 안내는 넘기지 않는다(A로만 넘김)
   if(ps.done)return;
   if(st.need==='any')tutGood(p,'준비 완료!');
   else if(st.need==='L'||st.need==='R'||st.need==='J'){if(k===st.need)tutGood(p,k==='J'?'점프!':'좋아요!')}
   else if(st.need==='alt'){if(k==='J')return;if(ps.last===k){tutNope(p,'번갈아!');ps.seq=[];ps.last=null}else{ps.seq.push(k);ps.last=k}
     col.querySelector('.tutDots').innerHTML=Array.from({length:st.count},(_,i)=>`<i class="${ps.seq[i]||''}${ps.seq[i]?' done':''}"></i>`).join('');if(ps.seq.length>=st.count)tutGood(p,'완벽해요!')}
+  else if(st.need==='hold'){if(k!=='J'){ps.holdT=performance.now()/1000;tutNope(p,'참아야 해!')}}
 }
 function tutTick(){
   if(!TUT.on)return;const st=TUT_STEPS[TUT.step],now=performance.now()/1000;
-  if(st.need==='show'&&now-TUT.t0>st.show){TUT.ps.forEach(ps=>ps.done=true);tutNext()}  // 썩은 재료는 보여 주기만 하고 넘어가요
-  if(st.auto&&now-TUT.t0>st.auto)TUT.ps.forEach((ps,p)=>{if(!ps.done)tutGood(p,'준비 완료!')});
-  if(now-TUT.t0>7&&!TUT.ps.every(x=>x.done)){TUT.ps.forEach(ps=>ps.done=true);tutNext()}
+  // 썩은 재료 장: 둘레 고리만 2초 동안 채워지는 그림(넘기기는 A로만)
+  if(st.need==='hold')TUT.ps.forEach((ps,p)=>{const f=Math.min(1,(now-ps.holdT)/st.hold),rg=$('tutP'+(p+1)).querySelector('.rg');if(rg)rg.style.strokeDashoffset=(276.5*(1-f)).toFixed(1)});
   TUT.raf=requestAnimationFrame(tutTick)}
 function tutNext(){if(!TUT.on)return;if(TUT.step+1<TUT_STEPS.length){TUT.step++;tutStepStart();return}tutEnd(true)}
 function tutEnd(full){
@@ -2970,7 +3013,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){p
 const KEYS={KeyF:'L',KeyD:'L',ArrowLeft:'L',KeyJ:'R',KeyK:'R',ArrowRight:'R',Space:'J',ArrowUp:'J',KeyW:'J',KeyA:'L',KeyS:'J',KeyL:'R',KeyI:'J',ArrowDown:'J'};
 const DUO_KEYS={KeyA:[0,'L'],KeyD:[0,'R'],KeyW:[0,'J'],KeyS:[0,'M'],KeyF:[0,'L'],KeyG:[0,'R'],ArrowLeft:[1,'L'],ArrowRight:[1,'R'],ArrowUp:[1,'J'],ArrowDown:[1,'M'],KeyK:[1,'M'],KeyJ:[1,'L'],KeyL:[1,'R'],KeyI:[1,'J']};
 addEventListener('keydown',e=>{const ts=e.timeStamp;
-  if(TUT.on){e.preventDefault();if(e.code==='Enter'||e.code==='Escape'){tutEnd(false);return}if(e.repeat)return;
+  if(TUT.on){e.preventDefault();if(e.code==='Escape'){tutEnd(false);return}if(e.repeat)return;if(e.code==='Enter'||e.code==='NumpadEnter'){tutPage();return}
     if(MODE==='2p'){const d=DUO_KEYS[e.code];if(d&&d[1]!=='M')tutInput(d[0],d[1])}else{const k=KEYS[e.code];if(k)tutInput(0,k)}return}if(e.code==='KeyR'&&!e.repeat&&$('menu').classList.contains('hidden')){startGame(true);return}const k=KEYS[e.code];if(!k)return;e.preventDefault();if(e.repeat)return;
   if(!playing&&e.code==='Space'&&!$('menu').classList.contains('hidden')&&!$('start').disabled){startGame(true,{tut:true});return}
   if(MODE==='2p'){const d=DUO_KEYS[e.code];if(!d)return;if(d[1]==='M'){if(d[0]===0)sendMold();else asP2(()=>sendMold());return}if(d[0]===0)press(d[1],ts);else asP2(()=>press(d[1],ts));return}
