@@ -66,7 +66,7 @@
 
 /* ── 오른쪽: 타입 칩 · 능력치 ── */
 #ui .type { width: 348px; height: 102px; }
-#ui .stat-bar { background: var(--navy); border: 1.87px solid #fff; }
+#ui .stat-bar { background: var(--navy); border: 1.44px solid #fff; }
 #ui .cell { background: rgba(69,79,128,.55); overflow: hidden; }
 #ui .cell i { position: absolute; inset: 0; opacity: 0; transform: scaleX(0); transform-origin: left;
   transition: transform .28s var(--bounce), opacity .15s; }
