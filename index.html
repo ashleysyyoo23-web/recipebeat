@@ -432,6 +432,13 @@ async function reveal(style) {
 }
 RB.go = (url, style = 'fade', o = {}) => {
   if (RB.busy && phase !== 'boot') return true;          // 중복 입력 무시(이미 전환 중)
+  // 'cut': 전환 막 없이 바로 다음 화면(등급 → 점수판). 새 화면이 준비될 때까지 지금 화면을 그대로 둔다
+  if (style === 'cut') {
+    RB.busy = true; phase = 'go'; saveState();
+    const ready = waitReady(20000); f.src = url;
+    ready.then(() => { RB.busy = false; phase = 'idle'; try { f.contentWindow.focus(); f.contentWindow.postMessage({type: 'SCENE_SHOWN'}, '*'); } catch (e) {} });
+    return true;
+  }
   if (!DUR[style]) style = 'fade';
   RB.busy = true; phase = 'go';
   if (/(^|\/)game\.html/.test(url)) RB.bgm(null);           // 게임으로 갈 때 화면 BGM 끄기(게임 곡이 나온다)

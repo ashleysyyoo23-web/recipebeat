@@ -251,7 +251,7 @@ function showResult() {
   let leaving = false;
   const go = (u, style) => { if (leaving || (window.rbBusy && rbBusy())) return; leaving = true; if (window.rbGo) rbGo(u, style, {}); else location.assign(u); };
   // 다음 → 전광판 결과 화면(result.html)에 같은 결과를 넘긴다
-  const back = () => { const u = new URL('result.html', location.href); u.search = location.search; go(u.href, 'fade'); };
+  const back = () => { const u = new URL('result.html', location.href); u.search = location.search; go(u.href, 'cut'); };
   // 결과 연출(숫자 차오르기·버튼 등장 ≈2.7초)이 다 끝나고 2초 뒤 자동으로 전광판 결과 화면으로
   setTimeout(back, 4700);
 }
@@ -321,7 +321,7 @@ function showResultV2() {
   // 다음 화면(전광판 결과)으로 넘어가기
   let leaving = false;
   const go = (u, style) => { if (leaving || (window.rbBusy && rbBusy())) return; leaving = true; if (window.rbGo) rbGo(u, style, {}); else location.assign(u); };
-  const back = () => { const u = new URL('result.html', location.href); u.search = location.search; go(u.href, 'fade'); };
+  const back = () => { const u = new URL('result.html', location.href); u.search = location.search; go(u.href, 'cut'); };
   box.querySelector('.cta').style.animationDelay = (reduce ? 0 : RANK + .5) + 's';
   // 등급이 뜨고 셰프가 반응한 뒤 3초 있다가 전광판 결과 화면으로
   if (query.get('stay') !== '1') at(RANK + 3.2, back);
