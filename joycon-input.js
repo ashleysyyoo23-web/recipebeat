@@ -87,7 +87,7 @@
   }
   const tap = (code, k) => { key('keydown', code, k); setTimeout(() => key('keyup', code, k), 60); };
   const K = {
-    KeyF: 'f', KeyJ: 'j', KeyA: 'a', KeyD: 'd', KeyW: 'w', Space: ' ', Enter: 'Enter',
+    KeyF: 'f', KeyJ: 'j', KeyA: 'a', KeyD: 'd', KeyW: 'w', KeyS: 's', Space: ' ', Enter: 'Enter',
     ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown',
   };
 
@@ -126,6 +126,19 @@
       setDir(pos, stickHeld[pos] ? v > STICK_OFF : v > STICK_ON);
     };
     upd('ArrowLeft', 'ArrowRight', x); upd('ArrowDown', 'ArrowUp', y);
+  }
+  /* 2인 대결 곰팡이 보내기: 게임 화면에서 왼쪽 조이콘 스틱을 아래로 밀면 한 번 보낸다(키보드 S / ↓ 와 같음).
+     1P 왼쪽 → S, 2P 왼쪽 → ↓. 스틱을 다시 가운데로 돌려야 다음 한 번을 받는다 */
+  function moldTick() {
+    const duo = onPage('game.html') && (innerQuery().get('mode') || '1p') === '2p';
+    for (const p of pads) if (p.ok && p.side === 'L') {
+      const y = p.sy || 0;
+      if (!duo) { p.moldDown = false; continue; }
+      if (!p.moldDown && y < -STICK_ON) {
+        p.moldDown = true; const code = playerOf(p) === 0 ? 'KeyS' : 'ArrowDown';
+        inputLog(`왼${playerOf(p) + 1}`, '스틱 ↓', '→ 곰팡이 보내기'); tap(code, K[code]);
+      } else if (p.moldDown && y > -STICK_OFF) p.moldDown = false;
+    }
   }
 
   // ── 버튼 ──
@@ -262,7 +275,7 @@
     const sig = sigNow(); if (sig !== screenSig) { const first = !screenSig; screenSig = sig; if (!first) markScreen('주소·단계 바뀜'); }
     while (btnQ.length) { const [jc, k, down] = btnQ.shift(); onButton(jc, k, down); }
     while (swingQ.length) { const jc = swingQ.shift(); if (DBG) inputLog(`${jc.side === 'L' ? '왼' : '오'}${playerOf(jc) + 1}`, '휘두르기', onPage('game.html') ? '→ 칼질' : '게임 화면 아님', true); onSwing(jc); }
-    stickTick();
+    stickTick(); moldTick();
     fpsN++; if (lastTick - fpsT >= 500) { fps = fpsN * 1000 / (lastTick - fpsT); fpsN = 0; fpsT = lastTick; }
   }
   const loop = t => { tick(t); requestAnimationFrame(loop); };
