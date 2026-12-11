@@ -237,7 +237,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fi
 #tx.press .logo{animation:lgb 1.1s ease-in-out infinite alternate}
 @keyframes prs{from{opacity:.45}to{opacity:1}}@keyframes lgb{to{transform:translate(-50%,-50%) scale(1.04)}}
 @media (prefers-reduced-motion:reduce){#tx *,#tx *::before,#intro,#intro video{animation-duration:.01s!important;transition:none!important}}
-</style></head>
+</style><style>/* 중간 화면(캐릭터 선택·메뉴·튜토리얼)에서 5초 동안 조작이 없으면: 결과 화면과 같은 '10sec after' 팝업, 10초 세고 처음으로 */
+#idleW{position:fixed;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform:scale(var(--ik,1));pointer-events:none;z-index:60}
+#idleW .idle{position:absolute;left:551px;top:770px;width:818px;height:149px;opacity:0;transform:scale(.6) rotate(-3deg);transition:opacity .2s,transform .4s cubic-bezier(.2,1.6,.4,1)}
+#idleW .idle.show{opacity:1;transform:none}
+#idleW svg{position:absolute;left:0;top:0}
+#idleW span{position:absolute;left:0;top:0;width:808px;height:135px;display:grid;place-items:center;font:48px/1 "Black Han Sans";color:#1c2152;white-space:nowrap}
+#idleW .idle.show span{animation:idleTick 1s ease-out infinite}
+@keyframes idleTick{0%{transform:scale(1.08)}35%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#idleW .idle.show span{animation:none}}
+</style>
+</head>
 <body>
 <!-- 모든 화면(인원 → 셰프 → 메뉴 → 게임 → 서빙)을 이 틀 안에서 차례로 연다.
      틀은 바뀌지 않으니 첫 화면에서 켠 소리 장치를 게임까지 이어 쓰고, 화면 전환도 이 틀이 맡는다. -->
@@ -575,6 +585,42 @@ for (const t of ['keydown', 'keyup']) addEventListener(t, e => {
 });
 addEventListener('pointerdown', () => { try { f.contentWindow.focus(); } catch (e) {} });
 </script>
+<div id="idleW" aria-live="polite"><div class="idle" id="idleN" role="status"><svg width="818" height="149" viewBox="0 0 818 149" aria-hidden="true"><path d="M39.33 0H807.37L768.04 134.5H0Z" transform="translate(10.35 13.8)" fill="#000"/><path d="M39.33 0H807.37L768.04 134.5H0Z" fill="#FDE815"/></svg><span></span></div></div>
 <script src="rb-config.js"></script>
 <script src="joycon-input.js"></script>
+<script>
+/* 조작 없음 감시: 캐릭터 선택·메뉴·게임 튜토리얼(곡이 나오기 전)에서 5초 동안 키·클릭이 없으면 팝업을 띄우고 10초를 센 뒤 처음으로.
+   그 사이 아무 키나 누르면 팝업이 사라지고 다시 센다. 첫 화면(인원 고르기)·서빙·결과(자체 안내 있음)·게임 플레이 중·전환 중에는 세지 않는다 */
+(() => {
+  const NOTE = 5000, GO = 10, W = document.getElementById('idleW'), N = document.getElementById('idleN'), C = N.querySelector('span');
+  const fit = () => W.style.setProperty('--ik', Math.min(innerWidth / 1920, innerHeight / 1080)); addEventListener('resize', fit); fit();
+  let last = performance.now(), left = 0, iv = 0, gone = false;
+  const page = () => { try { return f.contentWindow.location.pathname.split('/').pop() || ''; } catch (e) { return ''; } };
+  const watched = () => {
+    if (gone || phase !== 'idle' || introOn || RB.busy) return false;
+    const pg = page(), dir = (() => { try { return f.contentWindow.location.pathname; } catch (e) { return ''; } })();
+    if (/\/select\//.test(dir) || pg === 'menu.html') return true;
+    if (pg === 'game.html') { try { const G = f.contentWindow.__G; return !(G && G.playing); } catch (e) { return false; } }
+    return false;
+  };
+  const say = k => { C.textContent = k + '초 뒤 처음으로 돌아가요!'; C.style.animation = 'none'; void C.offsetWidth; C.style.animation = ''; };
+  const hide = () => { clearInterval(iv); iv = 0; N.classList.remove('show'); };
+  const poke = () => { last = performance.now(); if (iv) hide(); };
+  window.__rbIdlePoke = poke;
+  for (const t of ['keydown', 'pointerdown']) addEventListener(t, poke, true);
+  f.addEventListener('load', () => { try { for (const t of ['keydown', 'pointerdown', 'touchend']) f.contentWindow.addEventListener(t, poke, true); } catch (e) {} poke(); });
+  setInterval(() => {
+    if (!watched()) { if (iv) hide(); last = performance.now(); return; }
+    if (iv || performance.now() - last < NOTE) return;
+    left = GO; say(left); N.classList.add('show');
+    iv = setInterval(() => {
+      if (!watched()) { hide(); last = performance.now(); return; }
+      if (--left <= 0) { hide(); gone = true; try { sessionStorage.removeItem('rb-state'); } catch (e) {}
+        location.href = new URL((window.RB_CONFIG && typeof RB_CONFIG.openingUrl === 'string' && RB_CONFIG.openingUrl) || 'index.html', location.href).href; return; }
+      say(left);
+    }, 1000);
+  }, 250);
+})();
+</script>
+
 </body></html>

@@ -71,7 +71,7 @@
 #tag p{left:25.35px;top:9.19px;margin:0;font-size:24.192px;color:#fff}
 @media (prefers-reduced-motion:reduce){.card,.card.swap,#tag,#cardVeil{transition:opacity .15s;animation:none}}</style>
 <script type="importmap">{"imports":{"three":"./vendor3/three.module.js","three/addons/":"./vendor3/addons/","postprocessing":"./vendor3/postprocessing.js"}}</script>
-<style>/* 손목 스트랩 안내: 메뉴 화면에 들어올 때 한 번. 튜토리얼 카드와 같은 모양(Figma '1P 10 메뉴 선택' 12/11), A로 닫음 */
+<style>/* 손목 스트랩 안내: 메뉴 화면에 들어올 때 한 번. 튜토리얼 카드와 같은 모양(Figma '1P 10 메뉴 선택' 12/11), 2초 뒤 저절로 또는 A로 닫음 */
 @font-face{font-family:Jua;src:url('vendor/Jua-Regular.ttf') format('truetype');font-display:swap}
 @font-face{font-family:'Maplestory';src:url('vendor/Maplestory-Bold.ttf') format('truetype');font-weight:400 900;font-display:block}
 #strap{position:fixed;inset:0;z-index:40;pointer-events:none}
@@ -86,6 +86,8 @@
 #strap .s-img{left:828px;top:334px;width:263px;height:329px}
 #strap .s-tag{left:607px;top:238px;width:155px;height:47px;background:#ff0f63;box-shadow:4px 5.18px 0 #000;transform-origin:0 0;transform:skewX(-13.6deg)}
 #strap .s-tagT{left:620px;top:251px;font:400 25.92px/26px 'Luckiest Guy',sans-serif;letter-spacing:.69px;color:#fff}
+#strap .s-a{left:1236px;top:802px;width:64px;height:64px;box-sizing:border-box;border:5px solid #fff;border-radius:50%;background:#2a3764;box-shadow:4px 5px 0 #000;color:#fff;display:flex;align-items:center;justify-content:center;font:400 32px/1 'Luckiest Guy',sans-serif}
+#strap .s-a span{transform:translateY(3px)}
 #strap .s-t{left:945px;top:689px;transform:translateX(-50%);text-align:center;font:400 48px/60px Jua,'Maplestory',sans-serif;color:#fff;-webkit-text-stroke:10px #2a3764;paint-order:stroke fill;text-shadow:0 6px 0 #2a3764;white-space:nowrap}
 </style>
 </head>
@@ -109,10 +111,11 @@
 </div>
 <div id="tag" role="status" aria-live="polite"><div class="pin sk"><i></i></div><img class="tail" src="ui/figma/pin_tail.svg" alt=""><p class="bhs">선택 중</p><b hidden></b></div>
 <output id="status">주방을 준비하는 중…</output><p id="help" hidden><kbd>←↑↓→</kbd>/<kbd>WASD</kbd> 이동 · 메뉴 앞에서 <kbd>A</kbd></p><div id="fade"></div>
-<div id="strap" role="dialog" aria-label="안전 안내"><div class="tv2"><div class="s-card"></div><div class="s-art"></div><img class="s-img" src="ui/tut/v2/ready.webp" alt=""><div class="s-tag"></div><span class="s-tagT">TUTORIAL</span><p class="s-t">안전을 위해<br>손목 스트랩을 꼭 걸어주세요!</p></div></div>
+<div id="strap" role="dialog" aria-label="안전 안내"><div class="tv2"><div class="s-card"></div><div class="s-art"></div><img class="s-img" src="ui/tut/v2/ready.webp" alt=""><div class="s-tag"></div><span class="s-tagT">TUTORIAL</span><span class="s-a lg" aria-label="A 버튼으로 닫기"><span>A</span></span><p class="s-t">안전을 위해<br>손목 스트랩을 꼭 걸어주세요!</p></div></div>
 <script>/* 안내가 떠 있는 동안: A(Enter)는 안내 닫기에만 쓰고, 이동 키는 셰프에게 넘기지 않는다(menu.js보다 먼저 받음) */
 (()=>{const el=document.getElementById('strap'),t0=performance.now(),MV=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','Enter','NumpadEnter']);let open=true;
  const close=()=>{if(!open)return;open=false;el.classList.add('out');try{window.rbSfx&&rbSfx('ok6',.5)}catch(e){}setTimeout(()=>el.hidden=true,260)};
+ setTimeout(close,2000);   /* 2초 뒤 저절로 닫힘(그 전에 A로 닫아도 됨) */
  addEventListener('keydown',e=>{if(!open||!MV.has(e.code))return;e.preventDefault();e.stopImmediatePropagation();
    if((e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat&&performance.now()-t0>600&&!(window.rbBusy&&rbBusy()))close()},true);})();
 </script>
