@@ -34,12 +34,14 @@ function doPost(e) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.v) return out_({ok: true, v: 2});                          // 관리자 페이지가 새 코드인지 확인하는 용도
-  if (p.best) return out_({ok: true, best: bestScore_(p.game || 'RECIPE BEAT'), resetAt: bestResetAt_()});
+  if (p.best) return out_({ok: true, best: bestScore_(p.game || 'RECIPE BEAT', p.max), resetAt: bestResetAt_()});
   return out_({ok: true, msg: 'RECIPE BEAT 기록 서버 연결됨'});
 }
 
 // '게임' 칸이 같은 기록들의 'P1 점수'·'P2 점수'(이름이 '점수'로 끝나는 칸) 중 가장 큰 값
-function bestScore_(game) {
+// max를 주면(게임은 9999) 그보다 큰 옛 점수 방식 기록은 뺀다
+function bestScore_(game, max) {
+  const mx = Number(max) || 0;
   const sh = getSheet_();
   if (sh.getLastRow() < 2) return 0;
   const v = sh.getDataRange().getValues(), head = v[0], gi = head.indexOf('게임'), ti = head.indexOf('받은 시간');
@@ -49,7 +51,7 @@ function bestScore_(game) {
   for (let r = 1; r < v.length; r++) {
     if (gi >= 0 && String(v[r][gi]) !== game) continue;
     if (since && ti >= 0 && v[r][ti] instanceof Date && v[r][ti].getTime() < since) continue;
-    for (const c of cols) best = Math.max(best, Number(v[r][c]) || 0);
+    for (const c of cols) { const s = Number(v[r][c]) || 0; if (!mx || s <= mx) best = Math.max(best, s); }
   }
   return best;
 }

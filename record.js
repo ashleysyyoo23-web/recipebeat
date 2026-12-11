@@ -39,16 +39,19 @@
   window.rbSheetUrl = SHEET_URL;      // 관리자 페이지(admin.html)가 같은 주소를 쓴다
   // 시트에 쌓인 기록 중 최고 점수(전시 전체 BEST). 받은 값은 이 브라우저에 기억해 두고, 인터넷이 안 되면 기억한 값을 쓴다
   const BEST_KEY = 'rbSheetBest';
-  window.rbSheetBestCached = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch (e) { return 0; } };
+  // 점수 만점이 9999로 바뀌기 전(옛 점수 방식) 기록은 BEST 비교에서 뺀다. 시트 쪽이 아직 예전 코드라 9999보다 큰 값을 주면 이 PC의 새 방식 최고점(rbBestNew)을 쓴다
+  const MAX_SCORE = 9999, newBest = () => { try { return +localStorage.getItem('rbBestNew') || 0; } catch (e) { return 0; } };
+  window.rbSheetBestCached = () => { let v = 0; try { v = +localStorage.getItem(BEST_KEY) || 0; } catch (e) {} return v > MAX_SCORE ? newBest() : v; };
   window.rbSheetBest = () => {
     if (!SHEET_URL) return Promise.resolve(null);
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 6000);
-    return fetch(SHEET_URL + '?best=1&game=' + encodeURIComponent('RECIPE BEAT'), {signal: ctl.signal})
+    return fetch(SHEET_URL + '?best=1&max=' + MAX_SCORE + '&game=' + encodeURIComponent('RECIPE BEAT'), {signal: ctl.signal})
       .then(r => r.json()).then(j => {
         clearTimeout(to);
         if (!j || typeof j.best !== 'number') return null;          // 시트 쪽 코드가 아직 예전 버전이면 null
+        if (j.best > MAX_SCORE) j.best = newBest();
         // 관리자 페이지에서 BEST를 초기화했으면 이 PC에 기억한 최고점수도 지운다
-        try { if (j.resetAt && j.resetAt !== localStorage.getItem('rbBestResetAt')) { localStorage.removeItem('rbBest'); localStorage.removeItem(BEST_KEY); localStorage.setItem('rbBestResetAt', j.resetAt); } } catch (e) {}
+        try { if (j.resetAt && j.resetAt !== localStorage.getItem('rbBestResetAt')) { localStorage.removeItem('rbBest'); localStorage.removeItem('rbBestNew'); localStorage.removeItem(BEST_KEY); localStorage.setItem('rbBestResetAt', j.resetAt); } } catch (e) {}
         try { localStorage.setItem(BEST_KEY, String(j.best)); } catch (e) {}   // DB 값 그대로(기록이 지워져 낮아져도 따라간다)
         return j.best;
       }).catch(() => { clearTimeout(to); return null; });

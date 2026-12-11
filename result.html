@@ -215,6 +215,8 @@ if(FROM_GAME){const duo=Q.has('score2')||Q.get('mode')==='2p';
  TOP=Math.max(S.p1,duo?S.p2:0);
  /* 이 PC 최고점수는 관리자 페이지 참고용으로만 남긴다(전광판에는 안 씀) */
  try{localStorage.setItem('rbBest',Math.max(+localStorage.getItem('rbBest')||0,TOP))}catch(e){}
+ /* 만점 9999 방식 점수끼리만 비교하려고 새 방식 최고점을 따로 기억(record.js가 옛 기록 대신 씀) */
+ try{if(TOP<=9999)localStorage.setItem('rbBestNew',Math.max(+localStorage.getItem('rbBestNew')||0,TOP))}catch(e){}
  /* 먼저 이 PC가 마지막으로 받아 둔 DB 값을 보여 주고, DB에서 새 값이 오면 그 값으로 바꾼다.
     이번 판 기록이 먼저 DB에 들어가 DB 값이 이번 점수와 같게 오면, 그건 이번 판 자신이라 이전 값을 유지한다 */
  DBB=cap(window.rbSheetBestCached?rbSheetBestCached():0);S.best=Math.max(DBB,TOP);

@@ -558,13 +558,13 @@ body.duo .tutCol{width:calc(520px*var(--s))}body.duo .tutBody{width:100%;justify
 .tv2Img[data-a="swingL"]{left:652px;top:228px;width:616px;height:345px}
 .tv2Img[data-a="alt"]{left:651px;top:228px;width:617px;height:345px}
 .tv2Img[data-a="jump"]{left:652.8px;top:233.8px;width:630px;height:354.4px}
-.tv2Img[data-a="rotten"]{display:none}
+.tv2Img[data-a="rotten"],.tv2Img[data-a="gold"]{display:none}
 .tv2Rot{left:792px;top:240px;width:323px;height:323px;display:none}.tv2Rot svg{width:100%;height:100%}
 .tv2.rotten .tv2Rot{display:block}
 .tv2Tag{left:607px;top:148px;width:155px;height:47px;background:#ff0f63;box-shadow:4px 5.18px 0 #000;transform-origin:0 0;transform:skewX(-13.6deg)}
 .tv2TagT{left:620px;top:161px;width:117px;height:26px;font:400 25.92px/26px 'Luckiest Guy',sans-serif;letter-spacing:.69px;color:#fff;white-space:nowrap}
 .tv2T{left:928.5px;top:616px;transform:translateX(-50%);font:400 48px/60px Jua,'Maplestory',sans-serif;color:#fff;-webkit-text-stroke:10px #2a3764;paint-order:stroke fill;text-shadow:0 6px 0 #2a3764;white-space:nowrap}
-.tv2Pips{left:721px;top:708px;display:flex;gap:12.4px}
+.tv2Pips{left:928.5px;top:708px;transform:translateX(-50%);display:flex;gap:12.4px}
 .tv2Pips i{width:59px;height:14px;box-sizing:border-box;border-radius:99px;border:3px solid #2a3764;background:rgba(255,255,255,.35)}
 .tv2Pips i.on{background:#ffd23f}.tv2Pips i.done{background:#7ee05a}
 .menuTut{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 10px;font-size:16px;color:var(--ink);cursor:pointer}
@@ -2442,7 +2442,22 @@ function fgGrade(letter){
     d.style.position='absolute';d.style.right=(1920-xs[i]-59)+'px';
     d.innerHTML=`<img src="ui/grade-${g==='C'?'c':'a'}.png" alt=""><span class="lg">${g}</span>`;box.appendChild(d)});
 }
-function fgPoints(n){
+/* 점수 만점 9999: 곡마다 '전부 PERFECT로 쳤을 때' 받을 점수(raw)를 미리 계산해 두고, 화면·결과 점수는 그 비율로 9999에 맞춘다.
+   콤보·FEVER 2배·황금 재료 2배·연타 보너스는 그대로(연타는 '완벽 손질' 기준). 전부 PERFECT면 정확히 9999 */
+const SC_MAX=9999,SC_K=new WeakMap();
+function rawMaxOf(ch){
+  const ev=ch.map(n=>({t:n.t,n})).concat(MASHES.map(m=>({t:m.t1,m}))).sort((a,b)=>a.t-b.t);
+  let raw=0,cb=0,fv=false,fp=0,fe=0,fc=0;
+  for(const e of ev){if(fv&&e.t>=fe){fv=false;fp=0}const x=fv?2:1;
+    if(e.m){const T=e.m.target,B=e.m.bonus||MASH_BONUS.big;for(let h=1;h<=T*2;h++)raw+=Math.min(200,50+Math.floor(h/4)*10)*x;raw+=B[2]*x;continue}
+    if(e.n.bad){raw+=100;continue}
+    cb++;raw+=(300+Math.min(cb,100)*5)*x*(e.n.gold?2:1);
+    if(!fv){fp=Math.min(FEVER_FULL,fp+(fc?1:e.t>SONG_LEN*.7?4:e.t>SONG_LEN*.45?2.2:1));if(fp>=FEVER_FULL){fc++;fe=e.t+FEVER_LEN;fv=true}}}
+  return Math.max(1,raw)}
+function scK(ch){ch=ch||chart;if(!ch||!ch.length)return 1;let k=SC_K.get(ch);if(!k){k=SC_MAX/rawMaxOf(ch);SC_K.set(ch,k)}return k}
+const scPts=n=>Math.round(n*scK()),scDisp=v=>Math.min(SC_MAX,Math.round(v*scK()));
+function scFinal(raw,st,ch){if(st&&st.PERFECT>0&&!st.GOOD&&!st.MISS)return SC_MAX;return Math.min(SC_MAX-1,Math.round(raw*scK(ch)))}
+function fgPoints(n){n=scPts(n);
   FG.pts.querySelectorAll('span').forEach(s=>s.textContent='+ '+n);
   FG.pts.classList.remove('pop');void FG.pts.offsetWidth;FG.pts.classList.add('pop');
 }
@@ -2487,7 +2502,7 @@ function hit(n,j,off,t){
   n.state=1;stats[j]++;combo++;maxCombo=Math.max(maxCombo,combo);
   if(n.type!=='J')bowlDrop(j==='PERFECT',n.mesh&&n.mesh.userData.ing);else bowlFill();
   const P=j==='PERFECT';PS.perfRun=P?PS.perfRun+1:0;
-  const gain=((P?300:120)+Math.min(combo,100)*5)*(fever?2:1);score+=gain;fgPoints(gain);addFever(P?1:.7);fgGrade(P?'A':'B');
+  const gain=((P?300:120)+Math.min(combo,100)*5)*(fever?2:1)*(n.gold?2:1);score+=gain;fgPoints(gain);addFever(P?1:.7);fgGrade(P?'A':'B');
   const tier=combo>=50?3:combo>=30?2:combo>=10?1:0;
   laneJudge(n.type,j,P?'#FDE815':'#8ff0a4',false,P?'perfect':'good');
   if(n.type==='J'){play('bump',.4,1.3);play('pep',.3,1.5);jumpFx();if(P)PS.pflash=.05;return}
@@ -2513,7 +2528,7 @@ function hit(n,j,off,t){
 /* 썩은 재료를 쳤을 때: 콤보 끊김 · 점수 -300 · FEVER 게이지 감소 · MISS 1개 */
 const BADW=.11;
 /* ---------- 황금 재료 ----------
-   구간마다 한두 개씩 반짝이는 황금 재료가 나옵니다. PERFECT로 치면 +1500(FEVER면 두 배)과 금빛 폭죽, GOOD이면 +400.
+   구간마다 한두 개씩 반짝이는 황금 재료가 나옵니다. 치면 그 재료 점수가 2배(PERFECT면 금빛 폭죽까지).
    '이건 꼭 박자에 맞춰 쳐야 해!' 하고 노려서 치는 순간을 만듭니다. */
 const GOLD_MAT=new Map();
 function goldMat(m){if(m===OUTI)return m;if(!GOLD_MAT.has(m)){const g=keepBend(m,m.clone());g.color=new THREE.Color(0xffc93a);if(m.map)g.color.setHex(0xffe08a);
@@ -2532,8 +2547,7 @@ function makeGold(type){
   mark.visible=true;mark.material.opacity=0;return g;
 }
 function goldHit(pos,P,lane){
-  const bonus=(P?1500:400)*(fever?2:1);score+=bonus;fgPoints(bonus);
-  laneJudge('J',P?'GOLDEN! +'+bonus:'+'+bonus,'#ffd23f',false,P?'perfect':'good');
+  laneJudge('J',P?'GOLDEN! ×2':'×2','#ffd23f',false,P?'perfect':'good');
   starBurst(pos,[0xffd23f,0xfff3b0,0xffa31a],P?22:10,P?7:4.5,P?.6:.45);
   fxSprite(FXT.ring,pos,{s0:.6,s1:P?3.2:2.2,life:.3,color:0xffd23f,fade:.2});
   if(P){fxSprite(FXT.lines,pos,{s0:1.6,s1:3.4,life:.22,color:0xffe14d,rot:Math.random(),fade:.25});PS.pflash=Math.max(PS.pflash,.3);react('joy');cv('good',{rate:1.08,prio:2})}
@@ -2744,8 +2758,8 @@ function updateMold(){
     m.dirty=true}
 }
 function hitBad(n,t){
-  n.state=2;stats.MISS++;stats.BAD=(stats.BAD||0)+1;combo=0;PS.perfRun=0;score=Math.max(0,score-300);shown=score;$(scId).textContent=score.toLocaleString();
-  fgGrade('C');addFever(-1.5);laneJudge(n.type,'-300','#9be15d',true);hurt=.5;strike(n.type,null,'WHIFF');
+  n.state=2;stats.MISS++;stats.BAD=(stats.BAD||0)+1;combo=0;PS.perfRun=0;score=Math.max(0,score-300);shown=score;$(scId).textContent=scDisp(score).toLocaleString();
+  fgGrade('C');addFever(-1.5);laneJudge(n.type,'-'+scPts(300),'#9be15d',true);hurt=.5;strike(n.type,null,'WHIFF');
   play('squish',.9,.6);play('grunt5',.8,.55,.06);play('squish',.5,.45,.2);sfxMiss();react('oops',.9);
   PS.pshake=Math.max(PS.pshake,.5);PS.queasy=Math.min(2.4,(PS.queasy||0)+1.3);PS.pflash=Math.max(PS.pflash,.12);
   moldHit(curOwner<0?0:curOwner);cv('miss',{delay:.15,prio:3});
@@ -2858,22 +2872,31 @@ const ROT_SVG=`<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" c
 <circle cx="80" cy="104" r="9" fill="#6f9a3c"/><circle cx="126" cy="128" r="12" fill="#6f9a3c"/><circle cx="104" cy="146" r="7" fill="#6f9a3c"/>
 <g fill="none" stroke="#9be15d" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M60 48c-8-8 4-14-4-22"/><path d="M146 46c8-8-4-14 4-22"/></g>
 <g transform="translate(150 150) rotate(-8)"><circle r="26" fill="#ff4b3e" stroke="#24263d" stroke-width="6"/><path d="M-10-10L10 10M10-10L-10 10" stroke="#fff" stroke-width="7" stroke-linecap="round"/></g></svg>`;
+const GOLD_SVG=`<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="gdG" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#fff6c2"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#e39a00"/></radialGradient></defs>
+<ellipse cx="100" cy="176" rx="58" ry="12" fill="rgba(36,38,61,.18)"/>
+<g stroke="#24263d" stroke-width="7" stroke-linejoin="round"><path d="M100 60c8-16 22-24 40-22-4 16-18 26-40 22z" fill="#7ee05a"/><path d="M100 60c-6-12-18-18-32-16 4 12 16 20 32 16z" fill="#5cc23c"/>
+<path d="M100 58c46 0 66 34 62 64-4 34-30 50-62 50s-58-16-62-50c-4-30 16-64 62-64z" fill="url(#gdG)"/></g>
+<path d="M62 96c4-14 16-24 30-26" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".85"/><circle cx="60" cy="114" r="5" fill="#fff" opacity=".85"/>
+<g fill="#fff3b0" stroke="#24263d" stroke-width="4" stroke-linejoin="round"><path d="M34 40l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/><path d="M168 66l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><path d="M178 130l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g>
+<g transform="translate(152 152) rotate(-8)"><circle r="30" fill="#ff0f63" stroke="#24263d" stroke-width="6"/><text y="11" text-anchor="middle" font-family="Luckiest Guy,sans-serif" font-size="31" fill="#fff">×2</text></g></svg>`;
 const TUT_STEPS=[
   {id:'ready',art:'ready',t:'조이콘 두 개를 북채처럼!',s:'양손에 하나씩 꼭 쥐고 준비~',need:'any',auto:2.4},
   {id:'L',art:'swing',hl:'L',t:'왼손으로 탁!',s:'왼쪽(분홍) 조이콘을 아래로 휘둘러요',need:'L'},
   {id:'R',art:'swing',hl:'R',t:'오른손으로 탁!',s:'오른쪽(노랑) 조이콘을 휘둘러요',need:'R'},
   {id:'LR',art:'swing',t:'번갈아 탁탁탁탁!',s:'재료가 날아오면 왼쪽·오른쪽 번갈아!',need:'alt',count:4},
   {id:'J',art:'ready',hl:'Z',t:'밀대가 오면 뒤쪽 버튼을 눌러 점프!',s:'조이콘 뒤쪽 ZL · ZR 버튼을 꾹',need:'J'},
-  {id:'hold',art:'rotten',t:'썩은 재료는 치지 마세요!',s:'빨간 X 재료는 치지 말아요',need:'hold',hold:2}
+  {id:'hold',art:'rotten',t:'썩은 재료는 치지 마세요!',s:'빨간 X 재료는 치지 말아요',need:'hold',hold:2},
+  {id:'gold',art:'ready',t:'황금 재료를 치면 점수가 2배!',s:'반짝이는 황금 재료는 꼭 쳐요',need:'any'}
 ];
 function tutKeys(p){return MODE!=='2p'?{L:'F',R:'J',J:'Space'}:p?{L:'←',R:'→',J:'↑'}:{L:'A',R:'D',J:'W'}}
 function tutOn(){try{return localStorage.getItem('rb-tut')!=='0'}catch(e){return true}}
 const TUT={on:false,step:0,ps:[],timer:0,t0:0,resolve:null,raf:0};
-const TV2_ART={ready:'ready',L:'swingR',R:'swingL',LR:'alt',J:'jump',hold:'rotten'};
+const TV2_ART={ready:'ready',L:'swingR',R:'swingL',LR:'alt',J:'jump',hold:'rotten',gold:'gold'};
 function tutRenderV2(){
   const st=TUT_STEPS[TUT.step],a=TV2_ART[st.id]||'ready',img=$('tv2Img'),v=$('tv2');
-  if(img.dataset.a!==a){img.dataset.a=a;if(a!=='rotten')img.src=`ui/tut/v2/${a}.webp`}
-  v.classList.toggle('rotten',a==='rotten');$('tv2Rot').innerHTML=a==='rotten'?ROT_SVG:'';
+  const svg=a==='rotten'?ROT_SVG:a==='gold'?GOLD_SVG:'';
+  if(img.dataset.a!==a){img.dataset.a=a;if(!svg)img.src=`ui/tut/v2/${a}.webp`}
+  v.classList.toggle('rotten',!!svg);$('tv2Rot').innerHTML=svg;
   $('tv2T').textContent=st.t;
   $('tv2Pips').innerHTML=TUT_STEPS.map((s,i)=>`<i class="${i<TUT.step?'done':i===TUT.step?'on':''}"></i>`).join('');
   v.style.animation='none';void v.offsetWidth;v.style.animation='';
@@ -2996,16 +3019,16 @@ function introStep(it,sc,clock){
 function finish(){
   playing=false;stopSong();rampL=0;endBurst();
   if(MODE==='2p'){finishDuo();return}
-  const total=noteTotal(stats),acc=total?(stats.PERFECT+stats.GOOD*.6)/total*100:0;
-  $('rk').textContent=acc>=90?'S':acc>=75?'A':acc>=55?'B':'C';
-  $('rs').textContent=`점수 ${score.toLocaleString()} · 정확도 ${acc.toFixed(1)}%`;
+  const total=noteTotal(stats),acc=total?(stats.PERFECT+stats.GOOD*.6)/total*100:0,fin=scFinal(score,stats);
+  $('rk').textContent=rankOf(fin);
+  $('rs').textContent=`점수 ${fin.toLocaleString()} · 정확도 ${acc.toFixed(1)}%`;
   $('rp').textContent=stats.PERFECT;$('rg').textContent=stats.GOOD;$('rm').textContent=stats.MISS;
   $('rc').textContent=`최대 콤보 ${maxCombo} / ${realCount()}`;
-  if(!flowDish){$('result').classList.remove('hidden');const st=$('stamp');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');$('again').focus();}
-  toServe([{acc,score,rank:$('rk').textContent,st:stats,mc:maxCombo,ch:charId}]);
+  toServe([{acc,score:fin,rank:$('rk').textContent,st:stats,mc:maxCombo,ch:charId}]);
 }
-/* 결과 카드를 잠깐 보여 준 뒤 서빙 화면(serve.html)으로: 등급 S·A → 알맞게, B → 덜 익음, C → 탐 */
-const cookOf=acc=>acc>=75?'good':acc>=55?'raw':'burnt',rankOf=acc=>acc>=90?'S':acc>=75?'A':acc>=55?'B':'C';
+/* 곡이 끝나면 결과 카드 없이 바로 서빙 화면(serve.html)으로. 등급은 최종 점수(만점 9999) 기준: S 9000↑ · A 7500↑ · B 5500↑ · C 그 아래
+   요리: S·A → 알맞게, B → 덜 익음, C → 탐 */
+const cookOf=s=>s>=7500?'good':s>=5500?'raw':'burnt',rankOf=s=>s>=9000?'S':s>=7500?'A':s>=5500?'B':'C';
 let serveTimer=0,serveUrl='';
 function endBurst(){ // 곡이 끝나는 순간: 셰프 둘레로 재료 조각·별이 튀고 환호
   // 끝 음성·환호(cheer)는 넣지 않음 → 다음 화면 담당
@@ -3014,9 +3037,8 @@ function endBurst(){ // 곡이 끝나는 순간: 셰프 둘레로 재료 조각�
   if(!reduce)confetti(0);if(MODE==='2p'&&!reduce)confetti(1);
 }
 function toServe(players){
-  if(!flowDish)return;
-  const u=new URL('serve.html',location.href);u.searchParams.set('dish',FLOW_KEY[dishId]);u.searchParams.set('from','game');
-  players.forEach((p,i)=>{const n=i?'2':'';u.searchParams.set('cook'+n,cookOf(p.acc));u.searchParams.set('score'+n,p.score);u.searchParams.set('rank'+n,rankOf(p.acc));
+  const u=new URL('serve.html',location.href);u.searchParams.set('dish',FLOW_KEY[dishId]||'stew');u.searchParams.set('from','game');
+  players.forEach((p,i)=>{const n=i?'2':'';u.searchParams.set('cook'+n,cookOf(p.score));u.searchParams.set('score'+n,p.score);u.searchParams.set('rank'+n,rankOf(p.score));
     // 결과 화면에 보여 줄 기록: 정확도·판정 수·최대 콤보·셰프
     u.searchParams.set('acc'+n,p.acc.toFixed(1));if(p.st){u.searchParams.set('pf'+n,p.st.PERFECT);u.searchParams.set('gd'+n,p.st.GOOD);u.searchParams.set('ms'+n,p.st.MISS)}
     if(p.mc!=null)u.searchParams.set('mc'+n,p.mc);if(p.ch)u.searchParams.set('ch'+n,p.ch)});
@@ -3029,13 +3051,12 @@ function toServe(players){
 function goServe(){if(!serveUrl)return;clearTimeout(serveTimer);const u=serveUrl;serveUrl='';if(window.rbGo)rbGo(u,'orderup',{});else location.assign(u)}
 function finishDuo(){
   const p2=PL[1],acc=st=>{const tot=noteTotal(st);return tot?(st.PERFECT+st.GOOD*.6)/tot*100:0};
-  const w=score===p2.score?0:score>p2.score?1:2;
+  const f1=scFinal(score,stats),f2=scFinal(p2.score,p2.stats,p2.chart),w=f1===f2?0:f1>f2?1:2;
   $('rk').textContent=w===0?'=':w+'P';
-  $('rs').textContent=w===0?`무승부! ${score.toLocaleString()} : ${p2.score.toLocaleString()}`:`${w}P 승리! 1P ${score.toLocaleString()} : 2P ${p2.score.toLocaleString()}`;
+  $('rs').textContent=w===0?`무승부! ${f1.toLocaleString()} : ${f2.toLocaleString()}`:`${w}P 승리! 1P ${f1.toLocaleString()} : 2P ${f2.toLocaleString()}`;
   $('rp').textContent=`${stats.PERFECT} · ${p2.stats.PERFECT}`;$('rg').textContent=`${stats.GOOD} · ${p2.stats.GOOD}`;$('rm').textContent=`${stats.MISS} · ${p2.stats.MISS}`;
   $('rc').textContent=`최대 콤보 1P ${maxCombo} · 2P ${p2.maxCombo} (정확도 ${acc(stats).toFixed(0)}% · ${acc(p2.stats).toFixed(0)}%)`;
-  if(!flowDish){$('result').classList.remove('hidden');const st=$('stamp');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');$('again').focus();}
-  toServe([{acc:acc(stats),score,st:stats,mc:maxCombo,ch:charId},{acc:acc(p2.stats),score:p2.score,st:p2.stats,mc:p2.maxCombo,ch:charId2}]);
+  toServe([{acc:acc(stats),score:f1,st:stats,mc:maxCombo,ch:charId},{acc:acc(p2.stats),score:f2,st:p2.stats,mc:p2.maxCombo,ch:charId2}]);
 }
 $('m1').addEventListener('click',()=>setMode('1p'));$('m2').addEventListener('click',()=>setMode('2p'));
 $('start').addEventListener('click',()=>startGame(true,{tut:true}));
@@ -3323,7 +3344,7 @@ function frame(){
     if(cues===0&&t>=0){cues=1;showJudge('READY','#5ec8ff')}
     if(cues===1&&t>=2.2){cues=2;showJudge('GO!','#ffd23f');cv('start',{who:0,delay:.9,prio:3});if(MODE==='2p')cv('start',{who:1,prio:3,queue:true})}
     {const pp=Math.min(1,Math.max(0,t/SONG_LEN)).toFixed(4);$('fgTC').style.setProperty('--p',pp);$('fgTC2').style.setProperty('--p',pp)}
-    forPlayers(()=>{if(shown!==score){shown+=(score-shown)*Math.min(1,dt*14);if(Math.abs(score-shown)<2)shown=score;$(scId).textContent=Math.round(shown).toLocaleString()}
+    forPlayers(()=>{if(shown!==score){shown+=(score-shown)*Math.min(1,dt*14);if(Math.abs(score-shown)<2)shown=score;$(scId).textContent=scDisp(shown).toLocaleString()}
     if(combo!==lastCombo)updateCombo();if(score>PS.lastSc){PS.lastSc=score;const e=$(scId);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}});
     forPlayers(()=>{if(fever){fgGauge();if(t>=feverEnd){feverPts=0;fgGauge()}}feverFx(t)});
     devAuto();
