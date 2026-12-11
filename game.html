@@ -3026,9 +3026,9 @@ function finish(){
   $('rc').textContent=`최대 콤보 ${maxCombo} / ${realCount()}`;
   toServe([{acc,score:fin,rank:$('rk').textContent,st:stats,mc:maxCombo,ch:charId}]);
 }
-/* 곡이 끝나면 결과 카드 없이 바로 서빙 화면(serve.html)으로. 등급은 최종 점수(만점 9999) 기준: S 9000↑ · A 7500↑ · B 5500↑ · C 그 아래
+/* 곡이 끝나면 결과 카드 없이 바로 서빙 화면(serve.html)으로. 등급은 최종 점수(만점 9999) 기준: S 7500↑ · A 5000↑ · B 3000↑ · C 그 아래
    요리: S·A → 알맞게, B → 덜 익음, C → 탐 */
-const cookOf=s=>s>=7500?'good':s>=5500?'raw':'burnt',rankOf=s=>s>=9000?'S':s>=7500?'A':s>=5500?'B':'C';
+const cookOf=s=>s>=5000?'good':s>=3000?'raw':'burnt',rankOf=s=>s>=7500?'S':s>=5000?'A':s>=3000?'B':'C';
 let serveTimer=0,serveUrl='';
 function endBurst(){ // 곡이 끝나는 순간: 셰프 둘레로 재료 조각·별이 튀고 환호
   // 끝 음성·환호(cheer)는 넣지 않음 → 다음 화면 담당
