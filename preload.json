@@ -107,5 +107,10 @@
 "select/ui/typeface_dino.png",
 "select/ui/typeface_frog.png",
 "assets/video/bg.jpg",
-"backdrops/eye_level_wall.webp"
+"backdrops/eye_level_wall.webp",
+"ui/tut/v2/ready.webp",
+"ui/tut/v2/swingR.webp",
+"ui/tut/v2/swingL.webp",
+"ui/tut/v2/alt.webp",
+"ui/tut/v2/jump.webp"
 ]

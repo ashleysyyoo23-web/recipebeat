@@ -544,6 +544,29 @@ body.duo #yuck1{left:25%;font-size:calc(100px*var(--s,1))}body.duo #yuck2{displa
 .tutGo{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:400 calc(120px*var(--s))/1 'Maplestory',sans-serif;color:#ffd23f;-webkit-text-stroke:calc(16px*var(--s)) var(--navy);paint-order:stroke fill;text-shadow:calc(8px*var(--s)) calc(9px*var(--s)) 0 #ff1166;opacity:0;white-space:nowrap}
 .tutGo.go{animation:okPop 1.1s cubic-bezier(.2,1.6,.4,1) forwards}
 body.duo .tutCol{width:calc(520px*var(--s))}body.duo .tutBody{width:100%;justify-content:space-around}
+/* 튜토리얼 v2 (피그마 12/11): 카드 하나 · 그림 · 제목 · 진행 칸 — 1인·2인 같은 안내 */
+.tut.v2{background:none;padding:0}
+.tut.v2>.tutTop,.tut.v2>.tutBody,.tut.v2>.tutBar{display:none}
+.tv2{position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform:scale(var(--s));pointer-events:none;animation:tv2Pop .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes tv2Pop{from{transform:scale(calc(var(--s)*.6)) rotate(-3deg);opacity:0}to{transform:scale(var(--s));opacity:1}}
+.tv2>*{position:absolute;margin:0}
+.tv2Card{left:645px;top:166px;width:735px;height:586px;box-sizing:border-box;background:#fff;border:5.33px solid #ff0f63;border-radius:4.26px;box-shadow:10.66px 12.79px 0 #ff0f63;transform-origin:0 0;transform:skewX(-10.04deg)}
+.tv2Art{left:737px;top:227px;width:518px;height:345px;background:#ffd472;border-radius:4.26px;transform-origin:0 0;transform:skewX(-10.04deg)}
+.tv2Img{object-fit:fill}
+.tv2Img[data-a="ready"]{left:833px;top:244px;width:263px;height:329px}
+.tv2Img[data-a="swingR"]{left:651px;top:228px;width:617px;height:345px}
+.tv2Img[data-a="swingL"]{left:652px;top:228px;width:616px;height:345px}
+.tv2Img[data-a="alt"]{left:652px;top:227px;width:615px;height:346px}
+.tv2Img[data-a="jump"]{left:644px;top:227px;width:643px;height:362px}
+.tv2Img[data-a="rotten"]{display:none}
+.tv2Rot{left:792px;top:240px;width:323px;height:323px;display:none}.tv2Rot svg{width:100%;height:100%}
+.tv2.rotten .tv2Rot{display:block}
+.tv2Tag{left:607px;top:148px;width:155px;height:47px;background:#ff0f63;box-shadow:4px 5.18px 0 #000;transform-origin:0 0;transform:skewX(-13.6deg)}
+.tv2TagT{left:620px;top:161px;width:117px;height:26px;font:400 25.92px/26px 'Luckiest Guy',sans-serif;letter-spacing:.69px;color:#fff;white-space:nowrap}
+.tv2T{left:928.5px;top:616px;transform:translateX(-50%);font:400 48px/60px Jua,'Maplestory',sans-serif;color:#fff;-webkit-text-stroke:10px #2a3764;paint-order:stroke fill;text-shadow:0 6px 0 #2a3764;white-space:nowrap}
+.tv2Pips{left:721px;top:708px;display:flex;gap:12.4px}
+.tv2Pips i{width:59px;height:14px;box-sizing:border-box;border-radius:99px;border:3px solid #2a3764;background:rgba(255,255,255,.35)}
+.tv2Pips i.on{background:#ffd23f}.tv2Pips i.done{background:#7ee05a}
 .menuTut{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 10px;font-size:16px;color:var(--ink);cursor:pointer}
 .menuTut input{width:20px;height:20px;accent-color:#ff5a4e}
 </style>
@@ -598,7 +621,9 @@ body.duo .tutCol{width:calc(520px*var(--s))}body.duo .tutBody{width:100%;justify
   </div>
 </div>
 
-<div id="tut" class="tut hidden">
+<div id="tut" class="tut v2 hidden">
+  <div class="tv2" id="tv2"><div class="tv2Card"></div><div class="tv2Art"></div><img class="tv2Img" id="tv2Img" alt="" src="ui/tut/v2/ready.webp" data-a="ready"><div class="tv2Rot" id="tv2Rot"></div>
+    <div class="tv2Tag"></div><span class="tv2TagT">TUTORIAL</span><h3 class="tv2T" id="tv2T"></h3><div class="tv2Pips" id="tv2Pips"></div></div>
   <div class="tutTop"><span class="tk">TUTORIAL</span><b id="tutNum">1 / 6</b></div>
   <div class="tutBody">
     <div class="tutCol" id="tutP1"><span class="tutPl">1P</span><span class="check">✓</span>
@@ -2838,13 +2863,23 @@ const TUT_STEPS=[
   {id:'L',art:'swing',hl:'L',t:'왼손으로 탁!',s:'왼쪽(분홍) 조이콘을 아래로 휘둘러요',need:'L'},
   {id:'R',art:'swing',hl:'R',t:'오른손으로 탁!',s:'오른쪽(노랑) 조이콘을 휘둘러요',need:'R'},
   {id:'LR',art:'swing',t:'번갈아 탁탁탁탁!',s:'재료가 날아오면 왼쪽·오른쪽 번갈아!',need:'alt',count:4},
-  {id:'J',art:'ready',hl:'Z',t:'밀대가 오면 점프!',s:'조이콘 뒤쪽 ZL · ZR 버튼을 꾹',need:'J'},
-  {id:'hold',art:'rotten',t:'썩은 재료는 치지 말기!',s:'빨간 X 재료는 치지 말아요',need:'hold',hold:2}
+  {id:'J',art:'ready',hl:'Z',t:'밀대가 오면 뒷쪽 버튼을 눌러 점프!',s:'조이콘 뒤쪽 ZL · ZR 버튼을 꾹',need:'J'},
+  {id:'hold',art:'rotten',t:'썩은 재료는 치지 마세요!',s:'빨간 X 재료는 치지 말아요',need:'hold',hold:2}
 ];
 function tutKeys(p){return MODE!=='2p'?{L:'F',R:'J',J:'Space'}:p?{L:'←',R:'→',J:'↑'}:{L:'A',R:'D',J:'W'}}
 function tutOn(){try{return localStorage.getItem('rb-tut')!=='0'}catch(e){return true}}
 const TUT={on:false,step:0,ps:[],timer:0,t0:0,resolve:null,raf:0};
+const TV2_ART={ready:'ready',L:'swingR',R:'swingL',LR:'alt',J:'jump',hold:'rotten'};
+function tutRenderV2(){
+  const st=TUT_STEPS[TUT.step],a=TV2_ART[st.id]||'ready',img=$('tv2Img'),v=$('tv2');
+  if(img.dataset.a!==a){img.dataset.a=a;if(a!=='rotten')img.src=`ui/tut/v2/${a}.webp`}
+  v.classList.toggle('rotten',a==='rotten');$('tv2Rot').innerHTML=a==='rotten'?ROT_SVG:'';
+  $('tv2T').textContent=st.t;
+  $('tv2Pips').innerHTML=TUT_STEPS.map((s,i)=>`<i class="${i<TUT.step?'done':i===TUT.step?'on':''}"></i>`).join('');
+  v.style.animation='none';void v.offsetWidth;v.style.animation='';
+}
 function tutRender(){
+  tutRenderV2();
   const st=TUT_STEPS[TUT.step],duo=MODE==='2p';$('tut').classList.toggle('solo',!duo);$('tutP2').hidden=!duo;
   $('tutNum').textContent=`${TUT.step+1} / ${TUT_STEPS.length}`;
   $('tutBar').innerHTML=TUT_STEPS.map((s,i)=>`<i class="pip${i<TUT.step?' done':i===TUT.step?' on':''}"></i>`).join('')+'<span class="skip">다음 A</span>';
