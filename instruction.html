@@ -35,8 +35,8 @@ function go(){if(left||!shown||rbBusy())return;left=true;clearTimeout(timer);
   if(rbInFrame)rbGo(new URL('start.html',location.href).href,'fade');
   else{document.getElementById('fade').classList.add('on');setTimeout(()=>location.assign('start.html'),380)}}
 let timer=0;
-// 그림이 다 풀린 뒤 등장 모션을 시작하고, 문구가 다 뜬 뒤(1.3초)부터 3초 보여 준다
-Promise.all([...document.querySelectorAll('#ins img')].map(i=>i.decode().catch(()=>{}))).then(()=>rbReady(()=>{shown=true;shownAt=performance.now();document.getElementById('ins').classList.add('go');timer=setTimeout(go,4300)}));
+// 그림이 다 풀린 뒤 등장 모션을 시작하고, 문구가 다 뜬 뒤(1.3초)부터 2초 보여 준다
+Promise.all([...document.querySelectorAll('#ins img')].map(i=>i.decode().catch(()=>{}))).then(()=>rbReady(()=>{shown=true;shownAt=performance.now();document.getElementById('ins').classList.add('go');timer=setTimeout(go,3300)}));
 addEventListener('keydown',e=>{if(e.repeat)return;
   if(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space'){e.preventDefault();if(performance.now()-shownAt>400)go()}});
 addEventListener('click',go);
