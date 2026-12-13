@@ -219,28 +219,29 @@ body.nr .ranked .rank::after{content:'';position:absolute;inset:-40%;border-radi
 /* 셰프: 왼쪽 아래 (Figma 0,393 · 469×771 — 발 214,1066) */
 body.nr .mate2{left:24px;top:1066px;width:0;height:0;z-index:1}
 body.nr .mate2 .body{--h:calc(615px * var(--s) / .95);--w:min(calc(var(--h) * var(--a)), 560px);position:absolute;left:0;bottom:0;width:var(--w);height:calc(var(--w) / var(--a));transform-origin:50% 100%}
-body.nr .side:not(.go) .mate2 .body{opacity:0}
+body.nr .side:not(.ranked) .mate2 .body{opacity:0}   /* 셰프는 등급(S·A·B·C)이 뜰 때 함께 나타난다 */
 body.nr .mate2 .body>img{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 14px 10px rgba(0,0,0,.28))}
 body.nr .mate2 .body.picking>img{opacity:0}
 body.nr .mate2 .pick{position:absolute;background-repeat:no-repeat;filter:drop-shadow(0 14px 10px rgba(0,0,0,.28))}
-body.nr .go .mate2 .body{animation:rPop .55s cubic-bezier(.2,1.4,.4,1) both}
 /* 시무룩: 고개 숙이듯 눌리고 살짝 어두워지며 한숨, 머리 위 먹구름에서 빗방울 */
-body.nr .ranked .mate2.sad .body{animation:nrSadDrop .6s cubic-bezier(.3,1.4,.5,1) both,nrSigh 2.6s .6s ease-in-out infinite}
+body.nr .ranked .mate2.sad .body{animation:nrAppear .45s cubic-bezier(.2,1.4,.4,1) both,nrSadDrop .6s .45s cubic-bezier(.3,1.4,.5,1) both,nrSigh 2.6s 1.05s ease-in-out infinite}
 body.nr .ranked .mate2.sad .body>img{filter:drop-shadow(0 14px 10px rgba(0,0,0,.28)) saturate(.6) brightness(.8);transition:filter .6s}
 @keyframes nrSadDrop{0%{opacity:1;transform:none}30%{opacity:1;transform:scale(1.05,.84)}55%{transform:scale(.97,.97) translateX(-6px)}75%{transform:scale(.97,.95) translateX(5px)}100%{opacity:1;transform:scale(.97,.93) rotate(-4deg)}}
 @keyframes nrSigh{0%,100%{opacity:1;transform:scale(.97,.93) rotate(-4deg)}50%{opacity:1;transform:scale(.99,.89) rotate(-6deg) translateY(6px)}}
 body.nr .gloom{position:absolute;left:calc(min(calc(615px * var(--s) / .95 * var(--a)), 560px) / 2 - 140px);bottom:calc(min(calc(615px * var(--s) / .95 * var(--a)), 560px) / var(--a) + 6px);width:280px;height:110px;opacity:0;
   background:radial-gradient(circle at 26% 62%,#6d7696 0 46px,transparent 47px),radial-gradient(circle at 52% 40%,#6d7696 0 58px,transparent 59px),radial-gradient(circle at 78% 62%,#6d7696 0 40px,transparent 41px),linear-gradient(#6d7696,#6d7696) 22% 82%/60% 40px no-repeat;filter:drop-shadow(0 7px 0 rgba(28,33,82,.4))}
-body.nr .ranked .mate2.sad .gloom{animation:nrGloom .5s .25s cubic-bezier(.2,1.4,.4,1) both,nrFloat 2.2s .8s ease-in-out infinite alternate}
+body.nr .ranked .mate2.sad .gloom{animation:nrGloom .5s .7s cubic-bezier(.2,1.4,.4,1) both,nrFloat 2.2s 1.2s ease-in-out infinite alternate}
 @keyframes nrGloom{from{opacity:0;transform:translateY(-30px) scale(.4)}to{opacity:1;transform:none}}
 @keyframes nrFloat{to{opacity:1;transform:translateY(-8px)}}
 body.nr .gloom i{position:absolute;top:104px;width:8px;height:30px;border-radius:4px;background:#5fb7ff;opacity:0}
 body.nr .gloom i:nth-child(1){left:70px}body.nr .gloom i:nth-child(2){left:136px}body.nr .gloom i:nth-child(3){left:200px}
-body.nr .ranked .mate2.sad .gloom i{animation:nrRain .7s .7s linear infinite}
-body.nr .ranked .mate2.sad .gloom i:nth-child(2){animation-delay:.93s}body.nr .ranked .mate2.sad .gloom i:nth-child(3){animation-delay:1.16s}
+body.nr .ranked .mate2.sad .gloom i{animation:nrRain .7s 1.15s linear infinite}
+body.nr .ranked .mate2.sad .gloom i:nth-child(2){animation-delay:1.38s}body.nr .ranked .mate2.sad .gloom i:nth-child(3){animation-delay:1.61s}
 @keyframes nrRain{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(110px)}}
-body.nr .ranked .mate2.happy .body{animation:rPop .01s both,nrHop .5s cubic-bezier(.3,1.6,.5,1) both}
-@keyframes nrHop{0%{opacity:1;transform:none}40%{opacity:1;transform:translateY(-30px) scale(1.04,.98)}100%{opacity:1;transform:none}}
+/* 신남(S·A): 등급과 함께 튀어나와 계속 방방 뛴다(착지할 때 살짝 눌림) */
+body.nr .ranked .mate2.happy .body{animation:nrAppear .45s cubic-bezier(.2,1.4,.4,1) both,nrBounce .56s .45s infinite}
+@keyframes nrAppear{0%{opacity:0;transform:translateY(40px) scale(.3)}100%{opacity:1;transform:none}}
+@keyframes nrBounce{0%{opacity:1;transform:scale(1.08,.9);animation-timing-function:cubic-bezier(.2,.7,.4,1)}12%{opacity:1;transform:scale(.95,1.06)}50%{opacity:1;transform:translateY(-58px) scale(.98,1.03);animation-timing-function:cubic-bezier(.6,0,.8,.3)}88%{opacity:1;transform:scale(1,1)}100%{opacity:1;transform:scale(1.08,.9)}}
 /* ── 2인 — 반쪽(960 판)마다 같은 구성을 줄여서 ── */
 body.nr.duo .r1080 .stars{transform-origin:0 0;transform:translate(-252px,188px) scale(.75)}   /* 등급 카드를 접시 바로 위까지 내림(반쪽 가운데 468,412) */
 body.nr.duo .rays{left:480px;transform-origin:0 0}
