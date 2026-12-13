@@ -32,32 +32,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fi
 #tx>div{display:none}
 
 /* 1) 주방 문: 스윙 도어 두 짝이 뒤에서 휙 돌아와 쾅 닫히고(화면 흔들림) → 안쪽으로 살짝 밀렸다가 앞으로 확 열리며 주방 빛이 터진다.
-      가운데 분홍 간판은 두 문짝에 반씩 걸려 있어서 열릴 때 둘로 갈라진다 */
+      문짝 그림은 Figma 문 왼쪽·오른쪽 그대로 */
 #tx.door>.door{display:block;perspective:1100px}
-.door .leaf{position:absolute;top:-24px;bottom:-24px;width:calc(50.5% + 24px);box-sizing:border-box;overflow:hidden;backface-visibility:hidden;will-change:transform;
-  background:linear-gradient(90deg,rgba(28,33,82,.10),transparent 9%,transparent 91%,rgba(28,33,82,.16)),#f7ead3;border:0 solid var(--ink)}
-.door .l{left:-24px;border-right-width:7px;transform-origin:0 50%}.door .r{right:-24px;border-left-width:7px;transform-origin:100% 50%}
-.door .pan{position:absolute;left:12%;right:12%;top:8%;height:41%;border:5px solid rgba(28,33,82,.13);border-radius:16px;box-shadow:inset 0 0 0 9px rgba(255,255,255,.4)}
-.door .win{position:absolute;top:12.5%;width:min(13.5vw,24vh);aspect-ratio:1;border-radius:50%;box-sizing:border-box;border:6px solid var(--ink);
-  background:radial-gradient(circle at 33% 29%,rgba(255,255,255,.9) 0 9%,transparent 10%),linear-gradient(135deg,transparent 42%,rgba(255,255,255,.38) 43% 50%,transparent 51%),radial-gradient(circle,#93d6ff 0 62%,#5d9fe3 63%);
-  box-shadow:0 0 0 10px var(--yellow),0 0 0 16px var(--ink),9px 11px 0 16px rgba(3,4,5,.22)}
-.door .l .win{right:18%}.door .r .win{left:18%}
-.door .push{position:absolute;top:57%;width:3%;height:16%;border-radius:999px;background:linear-gradient(90deg,#c9ced6,#fff 45%,#aeb4bd);border:5px solid var(--ink);box-shadow:4px 5px 0 rgba(3,4,5,.3)}
-.door .l .push{right:6%}.door .r .push{left:6%}
-.door .kick{position:absolute;left:0;right:0;bottom:0;height:calc(15% + 24px);background:repeating-linear-gradient(-45deg,var(--yellow) 0 34px,var(--navy) 34px 52px);border-top:7px solid var(--ink)}
-.door .sign{position:absolute;top:calc(50% - min(4vw,7.1vh));width:min(38vw,67.5vh);height:min(8vw,14.2vh);display:flex;align-items:center;justify-content:center}
-.door .sign::before{content:'';position:absolute;inset:0;background:var(--pink);border:6px solid var(--ink);box-sizing:border-box;transform:skewX(-12deg);box-shadow:9px 11px 0 var(--ink)}
-.door .sign b{position:relative;font:400 min(4.3vw,7.6vh)/1 'Luckiest Guy',sans-serif;color:#fff;letter-spacing:.05em;padding-top:.14em;text-shadow:0 .07em 0 var(--ink),.05em .09em 0 var(--ink)}
-.door .sign i{position:absolute;top:-.5em;width:1em;height:1em;border-radius:50%;background:var(--yellow);border:5px solid var(--ink);font-size:min(1.6vw,2.85vh)}
-.door .sign i:first-of-type{left:12%}.door .sign i:last-of-type{right:12%}
-.door .l .sign{left:calc(50vw - min(19vw,33.75vh) + 24px)}.door .r .sign{left:calc(50vw - min(19vw,33.75vh) - 49.5vw)}
+.door .leaf{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;backface-visibility:hidden;will-change:transform;background:#f7ead3 center/cover no-repeat}
+/* 문 그림: Figma '1P 06 전환 – 주방 문'(304:15)의 문 왼쪽·오른쪽(366:427/366:428)을 2배로 뽑은 것. 화면 비율이 달라도 가운데 이음선이 맞게 안쪽 가장자리에 붙인다 */
+.door .l{left:0;transform-origin:0 50%;background-image:url('ui/door/door_L.png');background-position:right center}.door .r{right:0;transform-origin:100% 50%;background-image:url('ui/door/door_R.png');background-position:left center}
 .door .glow{position:absolute;inset:0;background:radial-gradient(ellipse 34% 62% at 50% 50%,#fffbe8,rgba(255,236,160,.75) 38%,rgba(255,214,120,0) 72%);opacity:0;transform:scaleX(.04)}
 .door .rays{position:absolute;left:50%;top:50%;width:260vmax;height:260vmax;margin:-130vmax 0 0 -130vmax;background:repeating-conic-gradient(rgba(255,255,255,.55) 0 3deg,transparent 3deg 15deg);opacity:0;
   -webkit-mask-image:radial-gradient(circle,transparent 6%,#000 22%);mask-image:radial-gradient(circle,transparent 6%,#000 22%)}
 .door .hit{position:absolute;left:50%;top:0;bottom:0;width:22px;margin-left:-11px;background:#fff;box-shadow:0 0 40px 18px rgba(255,255,255,.85);opacity:0}
 #tx.door.in .l{animation:dInL .3s both}#tx.door.in .r{animation:dInR .3s both}
 #tx.door.in>.door{animation:dShake .24s .2s both}#tx.door.in .hit{animation:dHit .26s .2s both}
-#tx.door.wait .sign b{animation:dBob .9s ease-in-out infinite alternate}
 #tx.door.out .l{animation:dOutL .4s both}#tx.door.out .r{animation:dOutR .4s both}
 #tx.door.out>.door{animation:dPush .4s cubic-bezier(.4,0,.6,1) both}
 #tx.door.out .glow{animation:dGlow .4s ease-out both}#tx.door.out .rays{animation:dRays .4s ease-out both}
@@ -65,7 +50,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fi
 @keyframes dInR{0%{transform:rotateY(-78deg);filter:brightness(.55);animation-timing-function:cubic-bezier(.55,0,.95,.6)}68%{transform:rotateY(0);filter:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}82%{transform:rotateY(4deg)}100%{transform:rotateY(0)}}
 @keyframes dShake{0%,100%{transform:none}20%{transform:translate(-14px,6px)}40%{transform:translate(11px,-6px)}60%{transform:translate(-6px,3px)}80%{transform:translate(3px,-2px)}}
 @keyframes dHit{0%{opacity:.95;transform:scaleY(.2)}35%{opacity:.9;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1) scaleX(.3)}}
-@keyframes dBob{to{transform:translateY(-.06em) scale(1.03)}}
 @keyframes dOutL{0%{transform:rotateY(0);animation-timing-function:cubic-bezier(.3,0,.5,1)}10%{transform:rotateY(8deg);animation-timing-function:cubic-bezier(.45,0,.75,.5)}46%{transform:rotateY(-68deg);filter:brightness(.92);animation-timing-function:cubic-bezier(.2,.6,.5,1)}100%{transform:rotateY(-104deg);filter:brightness(.8)}}
 @keyframes dOutR{0%{transform:rotateY(0);animation-timing-function:cubic-bezier(.3,0,.5,1)}10%{transform:rotateY(-8deg);animation-timing-function:cubic-bezier(.45,0,.75,.5)}46%{transform:rotateY(68deg);filter:brightness(.92);animation-timing-function:cubic-bezier(.2,.6,.5,1)}100%{transform:rotateY(104deg);filter:brightness(.8)}}
 @keyframes dPush{0%,10%{transform:none}100%{transform:scale(1.1)}}
@@ -254,7 +238,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fi
 <iframe id="f" allow="autoplay; fullscreen" title="RECIPE BEAT"></iframe>
 <div id="tx" class="show fade" aria-hidden="true">
   <div class="fade"><div class="bg"></div><div class="st"><p class="logo lg">RECIPE BEAT</p><p class="press bhs"><kbd>A</kbd>또는 클릭해서 시작</p></div></div>
-  <div class="door"><i class="glow"></i><i class="rays"></i><div class="leaf l"><i class="pan"></i><i class="win"></i><i class="push"></i><i class="kick"></i><div class="sign"><i></i><b>RECIPE BEAT</b><i></i></div></div><div class="leaf r"><i class="pan"></i><i class="win"></i><i class="push"></i><i class="kick"></i><div class="sign"><i></i><b>RECIPE BEAT</b><i></i></div></div><i class="hit"></i></div>
+  <div class="door"><i class="glow"></i><i class="rays"></i><div class="leaf l"></div><div class="leaf r"></div><i class="hit"></i></div>
   <div class="slash"><div class="pane"><div class="st"><div class="heads"></div></div></div><div class="blade"></div></div>
   <div class="ticket"><div class="bk"></div><div class="st"><div class="rshd"><img src="ui/figma/receipt.svg" alt=""></div><div class="rbox"><div class="rcp"><img src="ui/figma/receipt.svg" alt="">
     <p class="t1 lg">ORDER</p><p class="t2 lg">#000 · 1P SOLO</p><p class="t3 bhs">요리</p><p class="t4 bhs"></p>
