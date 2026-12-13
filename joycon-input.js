@@ -157,7 +157,10 @@
       act === 'select' && down && aLocked() ? 'A 잠금 → 무시' : act ? '→ ' + act : '기능 없음', !down);
     // 조이콘 연결 화면(ctrl.html): 아무 버튼이나 누르면 그 조이콘(몇 P · 왼/오른손) 카드가 '연결됨'으로 바뀐다. Enter로 넘기지 않음
     if (act !== 'home' && onPage('ctrl.html')) {
-      if (down) try { frame().contentWindow.postMessage({type: 'JC_PRESS', side: jc.side, player: playerOf(jc)}, '*'); } catch (e) {}
+      if (down) {
+        try { frame().contentWindow.postMessage({type: 'JC_PRESS', side: jc.side, player: playerOf(jc)}, '*'); } catch (e) {}
+        try { if (window.__rbIdlePoke) window.__rbIdlePoke(); } catch (e) {}   // 조작 없음 감시 타이머도 다시 세기
+      }
       return;
     }
     if (act === 'home') {
