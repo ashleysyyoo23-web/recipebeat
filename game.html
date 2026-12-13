@@ -2713,16 +2713,19 @@ function sabotage(){
    · 연달아 치면 더 크게, 더 안쪽까지 번집니다(최대 4단계)
    · 잠깐 피었다가(약 1.6~2.8초) 스르륵 사라져요. 2인 대결에서는 친 사람 화면에만 핍니다 */
 const MOLD=[0,1].map(i=>({cv:null,cx:null,spots:[],lvl:0,until:0,yuck:null,id:i}));
-const MOLD_COL=[[150,212,96],[176,226,118],[132,198,104],[190,232,140],[160,220,110]];
-function moldSprite(rgb,seed){
-  // 부드러운 솜털 얼룩: 가운데가 진하고 가장자리가 보송하게 번지는 연두 덩어리(어두운 포자·털 없이)
+const MOLD_COL=[[111,174,58],[155,225,93],[79,127,42],[188,222,96],[96,150,70]];
+function moldSprite(rgb,seed){ // (요청) 예전 곰팡이 모양으로 되돌림: 진한 초록 덩어리 + 포자 점 + 솜털. 퍼지는 위치·방식은 지금 그대로
+  // 한 덩어리 곰팡이를 미리 그려 둡니다(불규칙한 테두리 + 포자 점 + 솜털)
   const S=192,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),h=S/2;
-  let sd=seed;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const [R,G,B]=rgb;
-  for(let k=0;k<10;k++){const a=r()*Math.PI*2,d=r()*h*.32,x=h+Math.cos(a)*d,y=h+Math.sin(a)*d,rr=h*(.36+r()*.26);
-    const gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,`rgba(${R},${G},${B},.95)`);gr.addColorStop(.6,`rgba(${R},${G},${B},.7)`);gr.addColorStop(1,`rgba(${R},${G},${B},0)`);
+  let sd=seed;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const [R,G,B]=rgb;
+  for(let k=0;k<9;k++){const a=r()*Math.PI*2,d=r()*h*.38,x=h+Math.cos(a)*d,y=h+Math.sin(a)*d,rr=h*(.34+r()*.3);
+    const gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,`rgba(${R*.7|0},${G*.75|0},${B*.6|0},.95)`);gr.addColorStop(.55,`rgba(${R},${G},${B},.85)`);gr.addColorStop(1,`rgba(${R},${G},${B},0)`);
     g.fillStyle=gr;g.beginPath();g.arc(x,y,rr,0,Math.PI*2);g.fill()}
-  for(let k=0;k<7;k++){const a=r()*Math.PI*2,d=r()*h*.4,x=h+Math.cos(a)*d,y=h+Math.sin(a)*d,rr=h*(.08+r()*.1);
-    const gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,'rgba(240,255,215,.75)');gr.addColorStop(1,'rgba(240,255,215,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,rr,0,Math.PI*2);g.fill()}
+  for(let k=0;k<26;k++){const a=r()*Math.PI*2,d=r()*h*.6,x=h+Math.cos(a)*d,y=h+Math.sin(a)*d;
+    g.fillStyle=r()<.5?`rgba(${R*.35|0},${G*.45|0},${B*.3|0},.75)`:`rgba(230,255,200,.6)`;g.beginPath();g.arc(x,y,1.5+r()*4,0,Math.PI*2);g.fill()}
+  g.strokeStyle=`rgba(225,250,200,.35)`;g.lineWidth=1.2;
+  for(let k=0;k<30;k++){const a=r()*Math.PI*2,d0=h*(.45+r()*.2),d1=d0+h*(.08+r()*.14);g.beginPath();g.moveTo(h+Math.cos(a)*d0,h+Math.sin(a)*d0);g.lineTo(h+Math.cos(a+.1)*d1,h+Math.sin(a+.1)*d1);g.stroke()}
   return c;
 }
 const MOLD_SPR=[];
