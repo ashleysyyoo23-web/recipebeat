@@ -46,6 +46,32 @@
     if (!busy) { clearTimeout(timer); done(picks); }
   }, true);
 
+  // 2인용: P2는 P1이 고른 셰프를 고를 수 없다. P1이 고르면 커서가 남은 셰프로 옮겨 가고,
+  // 좌우로 움직일 때 P1 셰프는 건너뛰며, 그 셰프에서 A를 눌러도 흔들리기만 한다(P1 취소 안 됨)
+  if (MODE === '2p') {
+    let cur = 0, moveT = 0;
+    const taken = () => picks.length === 1 ? picks[0] : -1;
+    const free = (from, dir) => { for (let i = from + dir; i >= 0 && i < ORDER.length; i += dir) if (i !== taken()) return i; return -1; };
+    const go = i => dispatchEvent(new CustomEvent('chef:go', {detail: {index: i}}));
+    addEventListener('chef:change', e => { cur = e.detail.index; });
+    addEventListener('chef:picks', () => {
+      clearTimeout(moveT);
+      if (taken() >= 0 && cur === taken()) moveT = setTimeout(() => {   // P1 점프를 보여 준 뒤(화면 코드가 P2 칸으로 넘어가는 때와 맞춤)
+        if (taken() < 0 || cur !== taken()) return;
+        const i = free(cur, 1) >= 0 ? free(cur, 1) : free(cur, -1); if (i >= 0) go(i);
+      }, 1100);
+    });
+    const blockPick = e => { if (taken() >= 0 && cur === taken()) { e.stopImmediatePropagation(); e.preventDefault && e.preventDefault(); dispatchEvent(new CustomEvent('chef:taken', {detail: {index: cur}})); return true; } };
+    addEventListener('chef:toggle', blockPick);                    // 화면의 '선택' 버튼
+    addEventListener('keydown', e => {
+      if (taken() < 0 || e.repeat) return;
+      if (['Enter', ' ', 'a', 'A'].includes(e.key)) { blockPick(e); return; }
+      const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!dir) return;
+      const i = free(cur, dir); e.stopImmediatePropagation(); e.preventDefault();
+      if (i >= 0) go(i);
+    }, true);
+  }
+
   function done(list) {
     busy = true;
     const c = list.map(i => TO_GAME[ORDER[i]] || 'croc');
