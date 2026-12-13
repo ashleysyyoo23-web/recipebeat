@@ -180,7 +180,7 @@ body::after{content:'';position:fixed;inset:0;z-index:20;background:#fff6e5;opac
 #fgBR{right:0;bottom:0;transform:scale(var(--s));transform-origin:100% 100%}
 #fgTL .box{left:64px;top:50px;width:381px;height:95px}
 #fgTL .gloss{left:72px;top:50px;width:55px;height:51px}
-#sc.lg{position:absolute;left:64px;top:50px;width:370px;height:77px;display:flex;align-items:center;justify-content:center;padding-top:7px;box-sizing:border-box;font-size:66.883px;--sc:.62;font-variant-numeric:tabular-nums}
+#sc.lg{position:absolute;left:64px;top:50px;width:370px;height:77px;display:flex;align-items:center;justify-content:center;padding-top:14px;box-sizing:border-box;font-size:66.883px;--sc:.62;font-variant-numeric:tabular-nums}
 #restart.fgbtn{position:absolute;white-space:nowrap;width:max-content;left:70px;top:166px;transform:scale(1.5);transform-origin:0 0;pointer-events:auto}
 #fgTC .bar{left:-253px;top:47px;width:506px;height:13px}
 #fgTC .head{top:10px;width:79px;height:79px;object-fit:contain;left:calc(-253px - 39.5px + var(--p,0)*506px);transition:left .1s linear}
@@ -336,9 +336,9 @@ body:not(.duo) .mwarn{display:none}
 .backMenu{color:var(--ink);font-size:14px}
 #fgTR{top:0;display:none}
 #fgTR .box{top:50px;width:381px;height:95px}
-#sc2.lg{position:absolute;right:64px;top:50px;width:370px;height:77px;display:flex;align-items:center;justify-content:center;padding-top:7px;box-sizing:border-box;font-size:66.883px;--sc:.62;font-variant-numeric:tabular-nums}
+#sc2.lg{position:absolute;right:64px;top:50px;width:370px;height:77px;display:flex;align-items:center;justify-content:center;padding-top:14px;box-sizing:border-box;font-size:66.883px;--sc:.62;font-variant-numeric:tabular-nums}
 /* 1P·2P 배지: 점수판 바로 왼쪽에 붙는 같은 기울기의 평행사변형 + 검은 그림자 */
-.fg .tag{position:absolute;top:50px;left:79px;width:140px;height:77px;display:none;font-family:'Luckiest Guy','Maplestory',system-ui,sans-serif;font-weight:400;font-size:46px;line-height:77px;padding:6px 0 0 30px;box-sizing:border-box;color:#fff;letter-spacing:.02em;z-index:1}
+.fg .tag{position:absolute;top:50px;left:79px;width:140px;height:77px;display:none;font-family:'Luckiest Guy','Maplestory',system-ui,sans-serif;font-weight:400;font-size:46px;line-height:77px;padding:9px 0 0 30px;box-sizing:border-box;color:#fff;letter-spacing:.02em;z-index:1}
 .fg .tag::before,.fg .tag::after{content:'';position:absolute;inset:0;clip-path:polygon(23px 0,100% 0,calc(100% - 23px) 100%,0 100%);z-index:-1}
 .fg .tag::before{background:#000;transform:translate(13px,17px)}
 .fg .tag::after{background:var(--tagc,#ff1166)}
@@ -419,12 +419,14 @@ body.duo .fg.lead .crown{display:block;animation:crn .45s cubic-bezier(.3,1.8,.5
 #duel.flip{animation:duelFlip .6s ease-out}@keyframes duelFlip{0%{transform:translateX(-50%) scale(1.9);box-shadow:0 0 0 calc(6px*var(--s)) #FDE815}100%{transform:translateX(-50%) scale(1)}}
 /* 곰팡이 폭탄 충전 표시(2인 대결) */
 .ammo{position:fixed;bottom:calc(150px*var(--s));display:none;align-items:center;gap:calc(8px*var(--s));padding:calc(6px*var(--s)) calc(16px*var(--s)) calc(6px*var(--s)) calc(8px*var(--s));border-radius:99px;background:rgba(42,55,100,.88);border:calc(4px*var(--s)) solid var(--navy);color:#fff;z-index:4;pointer-events:none;font:400 calc(22px*var(--s))/1.1 'Maplestory',sans-serif;opacity:.55;transform-origin:0 50%}
-#ammo1{left:calc(22px*var(--s))}#ammo2{left:calc(50% + 22px*var(--s))}
+#ammo1{left:calc(22px*var(--s))}#ammo2{left:calc(50% + 24px*var(--s))}
 body.duo .ammo{display:flex}
 .ammo .mi{width:calc(42px*var(--s));height:calc(42px*var(--s));border-radius:50%;background:radial-gradient(circle at 35% 30%,#d6f59a,#8fd14f 55%,#5ea83a);border:calc(3px*var(--s)) solid var(--navy);position:relative;flex:none}
 .ammo .mi::before,.ammo .mi::after{content:'';position:absolute;border-radius:50%;background:#5c9a35}.ammo .mi::before{width:22%;height:22%;left:22%;top:50%}.ammo .mi::after{width:16%;height:16%;left:58%;top:28%}
 .ammo b{font:400 calc(30px*var(--s))/1 'Luckiest Guy','Maplestory',sans-serif;color:#b9f070;-webkit-text-stroke:calc(5px*var(--s)) var(--navy);paint-order:stroke fill}
 .ammo kbd{display:inline-block;min-width:calc(26px*var(--s));padding:calc(2px*var(--s)) calc(6px*var(--s));border-radius:calc(6px*var(--s));background:#fff;color:var(--navy);font:400 calc(20px*var(--s))/1.2 'Maplestory',sans-serif;text-align:center;box-shadow:0 calc(3px*var(--s)) 0 #9aa6d6}
+/* 게이지(FEVER)가 다 차서 곰팡이가 1개 이상 있으면: 칸을 초록으로 채우고 문구를 '곰팡이 보낼 준비 완료!'로(Figma 게임 UI 편집, 2026-12-13) */
+.ammo.ready{background:linear-gradient(180deg,#a6e86a,#5ea83a)}.ammo.ready span{-webkit-text-stroke:calc(4px*var(--s)) var(--navy);paint-order:stroke fill}.ammo.ready b{color:#fff}
 .ammo.ready{opacity:1;animation:ammoGlow .7s ease-in-out infinite alternate}@keyframes ammoGlow{to{box-shadow:0 0 calc(18px*var(--s)) #9be15d;transform:scale(1.06)}}
 .ammo.pop{animation:ammoPop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes ammoPop{0%{transform:scale(.4)}100%{transform:scale(1)}}
 @keyframes lpop{0%{transform:translate(-50%,-50%) scale(1.8,.4);opacity:1}18%{transform:translate(-50%,-50%) scale(.85,1.15)}32%{transform:translate(-50%,-50%) scale(1.05,.97)}45%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-80%);opacity:0}}
@@ -558,12 +560,13 @@ body.duo .tutCol{width:calc(520px*var(--s))}body.duo .tutBody{width:100%;justify
 .tv2Img[data-a="swingL"]{left:652px;top:228px;width:616px;height:345px}
 .tv2Img[data-a="alt"]{left:651px;top:228px;width:617px;height:345px}
 .tv2Img[data-a="jump"]{left:652.8px;top:233.8px;width:630px;height:354.4px}
-.tv2Img[data-a="rotten"],.tv2Img[data-a="gold"]{display:none}
+.tv2Img[data-a="rotten"],.tv2Img[data-a="gold"],.tv2Img[data-a="mold"]{display:none}
 .tv2Rot{left:792px;top:240px;width:323px;height:323px;display:none}.tv2Rot svg{width:100%;height:100%}
 .tv2.rotten .tv2Rot{display:block}
 .tv2Tag{left:607px;top:148px;width:155px;height:47px;background:#ff0f63;box-shadow:4px 5.18px 0 #000;transform-origin:0 0;transform:skewX(-13.6deg)}
 .tv2TagT{left:620px;top:161px;width:117px;height:26px;font:400 25.92px/26px 'Luckiest Guy',sans-serif;letter-spacing:.69px;color:#fff;white-space:nowrap}
 .tv2T{left:928.5px;top:616px;transform:translateX(-50%);font:400 48px/60px Jua,'Maplestory',sans-serif;color:#fff;-webkit-text-stroke:10px #2a3764;paint-order:stroke fill;text-shadow:0 6px 0 #2a3764;white-space:nowrap}
+.tv2T.long{font-size:36px}
 .tv2Pips{left:928.5px;top:708px;transform:translateX(-50%);display:flex;gap:12.4px}
 .tv2Pips i{width:59px;height:14px;box-sizing:border-box;border-radius:99px;border:3px solid #2a3764;background:rgba(255,255,255,.35)}
 .tv2Pips i.on{background:#ffd23f}.tv2Pips i.done{background:#7ee05a}
@@ -578,7 +581,7 @@ body.duo .tutCol{width:calc(520px*var(--s))}body.duo .tutBody{width:100%;justify
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="splatPath" d="M0 0Z"/></defs></svg>
 <div id="fgTL" class="fg"><img class="box" src="ui/score-box.png" alt=""><img class="gloss" src="ui/score-gloss.png" alt=""><span id="sc" class="lg">0</span><b class="tag">1P</b><i class="crown"></i><span class="pcombo" id="pc"><img class="stk" alt=""><b class="lg">0</b><small>COMBO</small></span><span class="fmeter" id="fm"><i></i></span><button id="restart" class="mini fgbtn" aria-label="처음부터 다시 시작"><span class="kc">R</span>처음부터</button></div>
 <div id="fgTR" class="fg"><img class="box" src="ui/score-box.png" alt=""><span id="sc2" class="lg">0</span><b class="tag">2P</b><i class="crown"></i><span class="pcombo" id="pc2"><img class="stk" alt=""><b class="lg">0</b><small>COMBO</small></span><span class="fmeter" id="fm2"><i></i></span></div>
-<div id="split"></div><div id="vs">VS</div><div id="duel"><i></i></div><div class="leadpop" id="leadpop1"><i class="lr"></i><b>역전!</b><small></small></div><div class="leadpop" id="leadpop2"><i class="lr"></i><b>역전!</b><small></small></div><div class="ammo" id="ammo1"><i class="mi"></i><b>×0</b><span>곰팡이 <kbd>스틱 ↓</kbd> 보내기</span></div><div class="ammo" id="ammo2"><i class="mi"></i><b>×0</b><span>곰팡이 <kbd>스틱 ↓</kbd> 보내기</span></div><div id="pbar1" class="pbar"><b>1P</b><span id="pname1">크록</span><small>A 왼쪽 · D 오른쪽 · W 점프 · S 곰팡이</small></div><div id="pbar2" class="pbar"><b>2P</b><span id="pname2">탭탭</span><small>← 왼쪽 · → 오른쪽 · ↑ 점프 · ↓ 곰팡이</small></div>
+<div id="split"></div><div id="vs">VS</div><div id="duel"><i></i></div><div class="leadpop" id="leadpop1"><i class="lr"></i><b>역전!</b><small></small></div><div class="leadpop" id="leadpop2"><i class="lr"></i><b>역전!</b><small></small></div><div class="ammo" id="ammo1"><i class="mi"></i><b>×0</b><span>곰팡이 보내기 준비중..</span></div><div class="ammo" id="ammo2"><i class="mi"></i><b>×0</b><span>곰팡이 보내기 준비중..</span></div><div id="pbar1" class="pbar"><b>1P</b><span id="pname1">크록</span><small>A 왼쪽 · D 오른쪽 · W 점프 · S 곰팡이</small></div><div id="pbar2" class="pbar"><b>2P</b><span id="pname2">탭탭</span><small>← 왼쪽 · → 오른쪽 · ↑ 점프 · ↓ 곰팡이</small></div>
 <div id="fgTC" class="fg"><img class="bar" src="ui/progress-bar.png" alt=""><div class="bowl" id="bowl" aria-hidden="true"><i class="soup"></i><b class="stm"><i></i><i></i><i></i></b></div><img class="head" id="fgHead" src="ui/croc-head.png" alt=""></div><div id="fgTC2" class="fg"><img class="bar" src="ui/progress-bar.png" alt=""><div class="bowl" id="bowl2" aria-hidden="true"><i class="soup"></i><b class="stm"><i></i><i></i><i></i></b></div><img class="head" id="fgHead2" src="ui/chick-head.png" alt=""></div>
 <div id="fgBL" class="fg"><img class="badge" src="ui/fever-badge.png" alt="FEVER"><img class="track" src="ui/fever-track.png" alt=""><img class="cell" style="left:268px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:306px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:344px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:382px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:420px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:458px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:496px" src="ui/cell-empty.png" alt=""></div><div id="fgBL2" class="fg"><img class="badge" src="ui/fever-badge.png" alt="FEVER"><img class="track" src="ui/fever-track.png" alt=""><img class="cell" style="left:268px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:306px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:344px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:382px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:420px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:458px" src="ui/cell-empty.png" alt=""><img class="cell" style="left:496px" src="ui/cell-empty.png" alt=""></div>
 <div id="fgBR" class="fg"><div id="fgPts" class="lg"><span class="sh">+ 300</span><span class="fr">+ 300</span></div><img class="track" src="ui/grade-track.png" alt=""><div id="fgGrades"></div></div>
@@ -2681,7 +2684,7 @@ function mashDone(){
 /* ---------- 2인 방해 공격 ----------
    2인 대결에서 FEVER가 터질 때마다 곰팡이 폭탄이 하나씩 쌓이고(최대 3개), 원할 때 1P는 S, 2P는 ↓ 키(조이콘: 왼쪽 스틱 아래로)로 상대에게 보냅니다.
    상대 화면에 곰팡이가 피고, 상대에게 곧 올 재료 두 개가 썩은 재료로 바뀌어요(치면 -300, 피하면 +100). */
-function ammoUI(o){const p=o===1?PL[1].PS:PS,el=$('ammo'+(o+1));if(!el||!p)return;const n=p.moldAmmo||0;el.querySelector('b').textContent='×'+n;el.classList.toggle('ready',n>0)}
+function ammoUI(o){const p=o===1?PL[1].PS:PS,el=$('ammo'+(o+1));if(!el||!p)return;const n=p.moldAmmo||0;el.querySelector('b').textContent='×'+n;el.querySelector('span').textContent=n>0?'곰팡이 보낼 준비 완료!':'곰팡이 보내기 준비중..';el.classList.toggle('ready',n>0)}
 function addAmmo(){PS.moldAmmo=Math.min(3,(PS.moldAmmo||0)+1);const o=curOwner>0?1:0,el=$('ammo'+(o+1));ammoUI(o);if(el){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
   laneJudge('J','곰팡이 충전!','#9be15d',false,'good');play('sparkle',.5,.8,.2)}
 /* ---------- 개발용 자동 플레이(전시에는 안 보임) ----------
@@ -2879,25 +2882,41 @@ const GOLD_SVG=`<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradi
 <path d="M62 96c4-14 16-24 30-26" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".85"/><circle cx="60" cy="114" r="5" fill="#fff" opacity=".85"/>
 <g fill="#fff3b0" stroke="#24263d" stroke-width="4" stroke-linejoin="round"><path d="M34 40l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/><path d="M168 66l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><path d="M178 130l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g>
 <g transform="translate(152 152) rotate(-8)"><circle r="30" fill="#ff0f63" stroke="#24263d" stroke-width="6"/><text y="11" text-anchor="middle" font-family="Maplestory,sans-serif" font-size="31" fill="#fff">×2</text></g></svg>`;
-const TUT_STEPS=[
+/* 2인 전용 마지막 장: 조이콘(스틱)을 아래로 → 상대에게 곰팡이 보내기 (2026-12-13) */
+const MOLD_SVG=`<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="mdG" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#e2f9b0"/><stop offset=".5" stop-color="#8fd14f"/><stop offset="1" stop-color="#4f9a2f"/></radialGradient></defs>
+<ellipse cx="100" cy="180" rx="70" ry="10" fill="rgba(36,38,61,.18)"/>
+<g stroke="#24263d" stroke-width="6" stroke-linejoin="round">
+<rect x="22" y="34" width="62" height="140" rx="31" fill="#ff5c8a"/>
+<circle cx="53" cy="80" r="19" fill="#4a5070"/><circle cx="53" cy="90" r="13" fill="#2f3450"/>
+<circle cx="53" cy="128" r="6" fill="#4a5070" stroke-width="4"/><circle cx="41" cy="140" r="6" fill="#4a5070" stroke-width="4"/><circle cx="65" cy="140" r="6" fill="#4a5070" stroke-width="4"/><circle cx="53" cy="152" r="6" fill="#ffd23f" stroke-width="4"/>
+<path d="M90 50h22v34h16l-27 32-27-32h16z" fill="#ffd23f"/>
+</g>
+<g fill="none" stroke="#24263d" stroke-width="5" stroke-linecap="round" opacity=".5"><path d="M106 132h20"/><path d="M98 146h26"/><path d="M110 160h16"/></g>
+<g stroke="#24263d" stroke-width="6" stroke-linejoin="round"><path d="M160 106c14 2 24 14 22 28 6 8 2 22-8 26-4 12-20 16-30 10-12 6-26-2-28-14-10-6-10-22 0-28 0-14 14-24 28-22 4-2 10-2 16 0z" fill="url(#mdG)"/></g>
+<circle cx="146" cy="128" r="6" fill="#4f7f2a"/><circle cx="168" cy="146" r="8" fill="#4f7f2a"/><circle cx="150" cy="156" r="4" fill="#4f7f2a"/><circle cx="170" cy="124" r="4" fill="#e6ffc8" opacity=".8"/>
+<g fill="none" stroke="#9be15d" stroke-width="5" stroke-linecap="round" opacity=".9"><path d="M142 98c-6-8 4-12-2-20"/><path d="M176 100c6-8-4-12 2-20"/></g>
+</svg>`;
+const TUT_ALL=[
   {id:'ready',art:'ready',t:'조이콘 두 개를 북채처럼!',s:'양손에 하나씩 꼭 쥐고 준비~',need:'any',auto:2.4},
   {id:'L',art:'swing',hl:'L',t:'왼손으로 탁!',s:'왼쪽(분홍) 조이콘을 아래로 휘둘러요',need:'L'},
   {id:'R',art:'swing',hl:'R',t:'오른손으로 탁!',s:'오른쪽(노랑) 조이콘을 휘둘러요',need:'R'},
   {id:'LR',art:'swing',t:'번갈아 탁탁탁탁!',s:'재료가 날아오면 왼쪽·오른쪽 번갈아!',need:'alt',count:4},
   {id:'J',art:'ready',hl:'Z',t:'밀대가 오면 뒤쪽 버튼을 눌러 점프!',s:'조이콘 뒤쪽 ZL · ZR 버튼을 꾹',need:'J'},
   {id:'hold',art:'rotten',t:'썩은 재료는 치지 마세요!',s:'빨간 X 재료는 치지 말아요',need:'hold',hold:2},
-  {id:'gold',art:'ready',t:'황금 재료를 치면 점수가 2배!',s:'반짝이는 황금 재료는 꼭 쳐요',need:'any'}
+  {id:'gold',art:'ready',t:'황금 재료를 치면 점수가 2배!',s:'반짝이는 황금 재료는 꼭 쳐요',need:'any'},
+  {id:'mold',art:'ready',duo:true,t:'조이콘을 아래로 내려 상대에게 곰팡이 보내기!',s:'FEVER 게이지가 다 차면 곰팡이가 생겨요',need:'any'}
 ];
+let TUT_STEPS=TUT_ALL.filter(s=>!s.duo);
 function tutKeys(p){return MODE!=='2p'?{L:'F',R:'J',J:'Space'}:p?{L:'←',R:'→',J:'↑'}:{L:'A',R:'D',J:'W'}}
 function tutOn(){try{return localStorage.getItem('rb-tut')!=='0'}catch(e){return true}}
 const TUT={on:false,step:0,ps:[],timer:0,t0:0,resolve:null,raf:0};
-const TV2_ART={ready:'ready',L:'swingR',R:'swingL',LR:'alt',J:'jump',hold:'rotten',gold:'gold'};
+const TV2_ART={ready:'ready',L:'swingR',R:'swingL',LR:'alt',J:'jump',hold:'rotten',gold:'gold',mold:'mold'};
 function tutRenderV2(){
   const st=TUT_STEPS[TUT.step],a=TV2_ART[st.id]||'ready',img=$('tv2Img'),v=$('tv2');
-  const svg=a==='rotten'?ROT_SVG:a==='gold'?GOLD_SVG:'';
+  const svg=a==='rotten'?ROT_SVG:a==='gold'?GOLD_SVG:a==='mold'?MOLD_SVG:'';
   if(img.dataset.a!==a){img.dataset.a=a;if(!svg)img.src=`ui/tut/v2/${a}.webp`}
   v.classList.toggle('rotten',!!svg);$('tv2Rot').innerHTML=svg;
-  $('tv2T').textContent=st.t;
+  $('tv2T').textContent=st.t;$('tv2T').classList.toggle('long',st.t.length>20);
   $('tv2Pips').innerHTML=TUT_STEPS.map((s,i)=>`<i class="${i<TUT.step?'done':i===TUT.step?'on':''}"></i>`).join('');
   v.style.animation='none';void v.offsetWidth;v.style.animation='';
 }
@@ -2954,7 +2973,7 @@ function tutEnd(full){
   if(full){go.classList.remove('go');void go.offsetWidth;go.classList.add('go');play('combo',.5,1.2);cv('start',{who:0,prio:5,force:true});if(MODE==='2p')cv('start',{who:1,prio:5,queue:true})}
   setTimeout(()=>{$('tut').classList.add('hidden');go.classList.remove('go');const r=TUT.resolve;TUT.resolve=null;if(r)r()},full?950:150);
 }
-function runTutorial(){return new Promise(res=>{TUT.on=true;TUT.step=0;TUT.resolve=res;TUT.ps=MODE==='2p'?[{},{}]:[{}];$('tut').classList.remove('hidden');tutStepStart();TUT.raf=requestAnimationFrame(tutTick)})}
+function runTutorial(){return new Promise(res=>{TUT_STEPS=TUT_ALL.filter(s=>!s.duo||MODE==='2p');TUT.on=true;TUT.step=0;TUT.resolve=res;TUT.ps=MODE==='2p'?[{},{}]:[{}];$('tut').classList.remove('hidden');tutStepStart();TUT.raf=requestAnimationFrame(tutTick)})}
 async function startGame(withIntro,opts){
   if(starting)return;starting=true;playing=false;intro=null;hero.visible=true;applyMode();
   if(serveUrl||serveTimer){clearTimeout(serveTimer);serveTimer=0;serveUrl='';$('again').textContent='다시 하기';$('toMenu').textContent='메뉴'}
