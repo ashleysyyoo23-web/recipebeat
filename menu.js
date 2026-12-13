@@ -575,6 +575,18 @@ async function main() {
       if (o.isMesh) {
         o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true;
         // 매끈한 소프트비닐 피규어처럼: 비금속(금속도 맵이 검게 뜨는 걸 막음) + 얇은 맑은 코팅 + 은은한 결 광택 + 가장자리 림 라이트
+        if (spec.clips) {   // 병아리·개구리(Tripo 한 덩어리 모델): 원래 재질 그대로 + 림 라이트만. 비닐 코팅·외곽선은 겹친 면 사이로 검은 줄이 비쳐서 뺀다
+          const m = o.material.clone(); m.envMapIntensity = 1.15;
+          const aniso = renderer.capabilities.getMaxAnisotropy();
+          for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) { t.anisotropy = aniso; t.needsUpdate = true; }
+          m.onBeforeCompile = sh => {
+            sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+              { float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
+                totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.), .55) * rim * .28; }`);
+          };
+          m.customProgramCacheKey = () => 'chef-plain';
+          o.material = m; return;
+        }
         const src = o.material, mat = new THREE.MeshPhysicalMaterial();
         for (const k of ['name', 'map', 'normalMap', 'roughnessMap', 'aoMap', 'emissiveMap', 'side']) if (src[k]) mat[k] = src[k];
         if (src.normalScale) mat.normalScale.copy(src.normalScale).multiplyScalar(1.15);
@@ -603,7 +615,7 @@ async function main() {
       hull.frustumCulled = false; o.add(hull);
     }
     player.add(actor);
-    player.position.set(CHEF_SPAWN[ci][0], FLOOR_Y, CHEF_SPAWN[ci][1]); player.rotation.y = Math.PI;
+    player.position.set(CHEF_SPAWN[ci][0], FLOOR_Y, CHEF_SPAWN[ci][1]); player.rotation.y = spec.clips ? 0 : Math.PI;   // 병아리·개구리는 처음에 얼굴이 보이게
     if (!DEBUG.has('nocroc')) scene.add(player);
     const chef = {kind, spec, player, bones, keys: CHEF_PADS[ci], phase: 0, walk: 0, idle: ci * 1.7, stepN: 0, pickW: 0, mixer: null, acts: null};
     if (spec.clips && gltf.animations.length) {
