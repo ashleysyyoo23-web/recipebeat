@@ -291,8 +291,16 @@ function showResultV2() {
   box.innerHTML = DUO ? side(cookKey, '', '1P') + side(cook2Key, '2', '2P') : side(cookKey, '', '');
   // 서빙 화면은 요리와 등급만 보여 주고 자동으로 넘어간다(R 다시 하기 없음)
   box.insertAdjacentHTML('beforeend', '<div class="cta bhs"></div>');
+  // 빛줄기만 음식 아래층으로: 화면 순서 = 공간(캔버스) → 빛줄기(#rayLayer) → 음식만 다시 그린 캔버스 → 별·점수·셰프(#result)
+  const rl = document.getElementById('rayLayer') || document.body.appendChild(Object.assign(document.createElement('div'), {id: 'rayLayer'}));
+  rl.innerHTML = '';
+  for (const s of box.querySelectorAll('.side')) {
+    const sh = document.createElement('div'), r = document.createElement('div');
+    sh.className = s.className; r.className = 'r1080'; r.appendChild(s.querySelector('.rays')); sh.appendChild(r); rl.appendChild(sh);
+  }
+  document.body.classList.add('foodtop');
   box.hidden = false; document.body.classList.add('result');
-  const fit = () => { for (const el of box.querySelectorAll('.side')) el.style.setProperty('--k', Math.min(el.clientWidth / (DUO ? 960 : 1920), el.clientHeight / 1080)); };
+  const fit = () => { for (const el of [...box.querySelectorAll('.side'), ...rl.querySelectorAll('.side')]) el.style.setProperty('--k', Math.min(el.clientWidth / (DUO ? 960 : 1920), el.clientHeight / 1080)); };
   addEventListener('resize', fit); fit();
 
   // ── 타임라인(초, 뚜껑이 열린 순간부터) ──
@@ -303,7 +311,7 @@ function showResultV2() {
   const RANK = SPIN + .62;                          // 등급 등장
   const at = (sec, f) => setTimeout(f, (reduce ? 0 : sec) * 1000);
   const sides = [...box.querySelectorAll('.side')];
-  at(T0, () => { sides.forEach(s => s.classList.add('go')); });
+  at(T0, () => { [...sides, ...rl.querySelectorAll('.side')].forEach(s => s.classList.add('go')); });
   at(T0, () => sides.forEach(s => s.querySelectorAll('.sc').forEach(el => countUp(el, +el.dataset.score, 0, 1.1, v => Math.round(v).toLocaleString()))));
   for (let k = 0; k < 3; k++) at(FILL + k * STEP, () => {
     let any = false;
@@ -585,6 +593,39 @@ async function run() {
     sparks.material.opacity = glowMul.sparks * inn * out;
     flash.intensity = BURST.flash * glowMul.flash * inn * Math.pow(1 - k, 2);
   }
+  // ── 음식만 맨 위에: 같은 카메라로 음식(레이어 1)만 투명 캔버스에 한 번 더 그린다 → 빛줄기(HTML)가 음식 아래로 ──
+  const FOOD_LAYER = 1;
+  const topCv = document.createElement('canvas'); topCv.className = 'foodtop'; document.body.appendChild(topCv);
+  const top = new T.WebGLRenderer({canvas: topCv, alpha: true, antialias: true, powerPreference: 'high-performance'});
+  top.setPixelRatio(renderer.getPixelRatio()); top.outputColorSpace = renderer.outputColorSpace;
+  top.toneMapping = renderer.toneMapping; top.toneMappingExposure = renderer.toneMappingExposure;
+  top.shadowMap.enabled = true; top.shadowMap.type = T.PCFSoftShadowMap; top.setClearColor(0, 0);
+  const topEnv = makeWorldEnv(top);   // 환경광 텍스처는 렌더러마다 따로 만들어야 한다
+  for (const sd of sides) if (sd.cook !== 'burnt') sd.dish.traverse(o => o.layers.enable(FOOD_LAYER));   // 탄 요리는 연기가 음식 위로 나와야 해서 그대로
+  const topReady = () => { scene.traverse(o => { if (o.isLight) { o.layers.enable(FOOD_LAYER); if (o.shadow) o.shadow.camera.layers.enableAll(); } }); };
+  let topLit = false;
+  function drawTop(t, W, H) {
+    const on = t >= TL.pop && document.body.classList.contains('foodtop');
+    topCv.style.visibility = on ? 'visible' : 'hidden';
+    if (!on) return;
+    if (!topLit) { topLit = true; topReady(); }
+    const bg = scene.background, env = scene.environment, fxOn = fx.visible;
+    scene.background = null; scene.environment = topEnv; fx.visible = false; camera.layers.set(FOOD_LAYER);
+    if (!DUO) top.render(scene, camera);
+    else {
+      top.setScissorTest(true);
+      const vis = sides.map(o => o.dish.visible);
+      sides.forEach((sd, i) => {
+        sides.forEach((o, j) => { o.dish.visible = vis[j] && i === j; });
+        top.setViewport(i * W / 2, 0, W / 2, H); top.setScissor(i * W / 2, 0, W / 2, H);
+        top.clear(); top.render(scene, camera);
+      });
+      top.setScissorTest(false); top.setViewport(0, 0, W, H);
+      sides.forEach((o, j) => { o.dish.visible = vis[j]; });
+    }
+    camera.layers.set(0); scene.background = bg; scene.environment = env; fx.visible = fxOn;
+  }
+
   const lidRest = lid.position.clone(), lidRestRot = lid.rotation.clone();
   const lidWorld = lid.getWorldPosition(new T.Vector3());
   const toLocal = v => lid.parent.worldToLocal(v.clone());
@@ -660,7 +701,7 @@ async function run() {
 
   function resize() {
     const {width, height} = renderer.domElement.getBoundingClientRect();
-    renderer.setSize(width, height, false); aspect = (DUO ? width / 2 : width) / height; camera.aspect = aspect;
+    renderer.setSize(width, height, false); top.setSize(width, height, false); aspect = (DUO ? width / 2 : width) / height; camera.aspect = aspect;
   }
   resize(); addEventListener('resize', resize);
 
@@ -702,6 +743,7 @@ async function run() {
       renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
       sides.forEach((o, j) => { if (o.smoke) o.smoke.batch.visible = smokeOn[j]; });
     }
+    { const {width: W, height: H} = renderer.domElement.getBoundingClientRect(); sides.forEach(o => { o.dish.visible = t >= TL.pop; }); drawTop(t, W, H); }
     // 뚜껑이 열리는 그 순간: 화면 빛 터짐 + 컨페티, 게임에서 왔으면 등급 카드도 같이
     if (t < TL.pop) celebrated = false;
     else if (!celebrated) { celebrated = true; celebration.fire(dishScreens); if (FROM_GAME) (V2 ? showResultV2 : showResult)(); }

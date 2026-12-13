@@ -12,6 +12,9 @@ body.duo .ptag{display:block;position:fixed;top:16px;padding:4px 16px 6px;border
 @font-face{font-family:'Black Han Sans';src:url('vendor/BlackHanSans-Regular.ttf') format('truetype');font-display:block}
 @font-face{font-family:'Luckiest Guy';src:url('vendor/luckiest-guy-latin-400-normal.woff2') format('woff2');font-display:block}
 #result{position:fixed;inset:0;cursor:pointer;z-index:6}
+/* 서빙: 빛줄기 층(4) → 음식만 다시 그린 캔버스(5) → 결과 UI(6) */
+#rayLayer{position:fixed;inset:0;z-index:4;pointer-events:none}#rayLayer .side{position:absolute;top:0;bottom:0;left:0;right:0;overflow:hidden}body.duo #rayLayer .side{right:50%}body.duo #rayLayer .side+.side{left:50%;right:0}
+canvas.foodtop{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;visibility:hidden}
 #result .side{position:absolute;top:0;bottom:0;left:0;right:0;overflow:hidden}
 body.duo #result .side{right:50%}body.duo #result .side+.side{left:50%;right:0}
 .r1080{position:absolute;left:50%;top:0;width:1920px;height:1080px;margin-left:-960px;transform-origin:50% 0;transform:scale(var(--k,1))}
