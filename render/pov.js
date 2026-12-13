@@ -262,6 +262,21 @@ function showResult() {
    별 개수: S 3개 · A 2개 · B 1개 · C 0개 */
 const V2 = query.get('ui2p') !== 'old';   // 1인·2인 모두 새 화면 (?ui2p=old 로 예전 2인 화면)
 const STARS_OF = {S: 3, A: 2, B: 1, C: 0};
+/* 셰프 반응 영상(누끼 딴 투명 webm, 1440 정사각 원본 기준): 등급 카드가 뜰 때 왼쪽 아래에서 재생(소리 포함).
+   h = 캐릭터 키(원본 px), fy = 발바닥 y, cx = 몸 가운데 x. 화면에서 키 H(px)로 맞추고 발을 바닥선에, 몸 가운데를 X에 둔다 */
+const CLIP = {croc: 'boomboom', frog: 'melom', chick: 'taptap'};
+const CLIP_H = {boomboom: 520, melom: 560, taptap: 480}, CLIP_X = 300;
+const CLIP_M = {
+  boomboom_happy: {h: 1192, fy: 1357, cx: 740}, boomboom_sad: {h: 1087, fy: 1328, cx: 717},
+  melom_happy: {h: 1141, fy: 1315, cx: 721}, melom_sad: {h: 1320, fy: 1368, cx: 720},
+  taptap_happy: {h: 1222, fy: 1382, cx: 760}, taptap_sad: {h: 1238, fy: 1350, cx: 708},
+};
+function clipHtml(clip, happy, name) {
+  const key = clip + (happy ? '_happy' : '_sad'), m = CLIP_M[key], k = CLIP_H[clip] / m.h, W = 1440 * k;
+  // .mate2 는 (24, 1066) 에 붙어 있다 → 영상 왼쪽 위 = (몸 가운데 X - cx·k - 24, -발 y·k)
+  return `<div class="mate2 vid ${happy ? 'happy' : 'sad'}"><video class="mv" src="ui/result_chef/${key}.webm" preload="auto" playsinline aria-label="${name}"
+    style="width:${W.toFixed(1)}px;height:${W.toFixed(1)}px;left:${(CLIP_X - m.cx * k - 24).toFixed(1)}px;top:${(-m.fy * k).toFixed(1)}px"></video></div>`;
+}
 function showResultV2() {
   resultAt = performance.now();
   if (resultShown) return; resultShown = true;
@@ -274,9 +289,12 @@ function showResultV2() {
     const rank = ((query.get('rank' + n) || 'C').toUpperCase().replace(/[^SABC]/g, '') || 'C')[0];
     const stars = STARS_OF[rank];
     const chef = CHEF[chefOf(n)] || null;
-    const happy = rank === 'S' || rank === 'A';
+    // 기뻐함/슬퍼함: 1인은 등급(S·A 기쁨, B·C 슬픔), 2인은 이긴 쪽 기쁨·진 쪽 슬픔(비기면 등급대로)
+    const me = n ? 2 : 1, happy = DUO && win !== -1 ? win === me : rank === 'S' || rank === 'A';
+    const clip = chef && CLIP[chefOf(n)];
     const star = (k, on, off, flip) => `<div class="st st${k}${flip ? ' fl' : ''}" data-on="${k < stars ? 1 : 0}"><img class="off" src="${R + off}" alt=""><img class="on" src="${R + on}" alt=""><i class="pop"></i></div>`;
-    const mate = chef ? `<div class="mate2 ${happy ? 'happy' : 'sad'}" style="--s:${chef.size};--a:${chef.a.toFixed(4)}"><div class="body"><img src="select/sprites/${chef.sp}_idle.webp" alt="${chef.name}"></div>${happy ? '' : '<div class="gloom"><i></i><i></i><i></i></div>'}</div>` : '';
+    const mate = clip ? clipHtml(clip, happy, chef.name)
+      : chef ? `<div class="mate2 ${happy ? 'happy' : 'sad'}" style="--s:${chef.size};--a:${chef.a.toFixed(4)}"><div class="body"><img src="select/sprites/${chef.sp}_idle.webp" alt="${chef.name}"></div>${happy ? '' : '<div class="gloom"><i></i><i></i><i></i></div>'}</div>` : '';
     const label = DUO ? `${who}<b class="bhs">${chef ? chef.name : ''}</b>` : 'Score';
     const winTag = !DUO ? '' : win === -1 ? '<p class="win2 draw lg">DRAW</p>' : win === (n ? 2 : 1) ? '<p class="win2 lg">WIN!</p>' : '';
     const wl = !DUO || win === -1 ? '' : win === (n ? 2 : 1) ? ' winner' : ' loser';
@@ -324,6 +342,8 @@ function showResultV2() {
     SND('ok6', .6); SND('score2', .35, 1, .05);
     const anyHappy = sides.some(s => s.querySelector('.mate2.happy'));
     sides.forEach(s => { const b = s.querySelector('.mate2.happy .body'); if (b && s.dataset.sp) playPick(b, s.dataset.sp); });
+    // 셰프 반응 영상 재생(소리 포함). 소리 자동재생이 막히면 소리 없이라도 재생
+    sides.forEach(s => { const v = s.querySelector('.mate2.vid .mv'); if (!v) return; v.currentTime = 0; v.volume = 1; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); });
     if (!anyHappy && sides.some(s => s.querySelector('.mate2.sad'))) SND('miss', .35, .85, .1);
   });
   // 다음 화면(전광판 결과)으로 넘어가기
