@@ -17,14 +17,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:#000}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body>
-<main class="r1080" aria-label="조이콘 연결"><img class="bg" src="ui/ctrl/bg.jpg" alt=""></main>
+<main class="r1080" aria-label="조이콘 연결"><img class="bg" src="ui/ctrl/bg.png" alt=""></main>
 <div id="fade"></div>
 <script src="rb-nav.js"></script>
 <script>
-/* 카드 그림 자리(1920×1080 기준, Figma에서 뽑은 그림의 왼쪽 위 x,y) */
-const POS={p1_L_off:[453,259],p1_R_off:[946,259],p1_L_on:[448,259],p1_R_on:[938,259],
-  p2_1_off:[97,299],p2_2_off:[532,299],p2_3_off:[989,299],p2_4_off:[1424,299],
-  p2_1_on:[73,289],p2_2_on:[507,289],p2_3_on:[975,289],p2_4_on:[1409,289]};
+/* 카드 그림 자리(1920×1080 기준 x,y,너비,높이). 그림 파일은 Figma에서 2배로 뽑아 선명하게(파일 크기는 이 값의 2배) */
+const POS={p1_L_off:[453,259,482,632],p1_R_off:[946,259,482,632],p1_L_on:[448,259,495,651],p1_R_on:[938,259,496,651],
+  p2_1_off:[97,299,426,557],p2_2_off:[532,299,426,557],p2_3_off:[989,299,426,557],p2_4_off:[1424,299,426,557],
+  p2_1_on:[73,289,438,577],p2_2_on:[507,289,440,577],p2_3_on:[975,289,438,577],p2_4_on:[1409,289,440,577]};
 const mode=new URLSearchParams(location.search).get('mode')==='2p'?'2p':'1p';
 /* 카드: [player(0=P1,1=P2), side, 그림 이름] */
 const CARDS=mode==='2p'?[[0,'L','p2_1'],[0,'R','p2_2'],[1,'L','p2_3'],[1,'R','p2_4']]:[[0,'L','p1_L'],[0,'R','p1_R']];
@@ -33,7 +33,7 @@ rbBgm('select',.3);
 const stage=document.querySelector('.r1080');
 const els=CARDS.map(([pl,side,n],i)=>{const d=document.createElement('div');d.className='card';d.style.animationDelay=(.1+i*.07)+'s';
   d.setAttribute('aria-label',`P${pl+1} ${side==='L'?'왼손':'오른손'} 조이콘: 버튼을 눌러 주세요`);
-  for(const st of ['off','on']){const im=document.createElement('img');im.className=st;im.src=`ui/ctrl/${n}_${st}.png`;im.alt='';const p=POS[`${n}_${st}`];im.style.left=p[0]+'px';im.style.top=p[1]+'px';d.appendChild(im)}
+  for(const st of ['off','on']){const im=document.createElement('img');im.className=st;im.src=`ui/ctrl/${n}_${st}.png`;im.alt='';const p=POS[`${n}_${st}`];im.style.left=p[0]+'px';im.style.top=p[1]+'px';im.style.width=p[2]+'px';im.style.height=p[3]+'px';d.appendChild(im)}
   stage.appendChild(d);return d});
 let shown=!rbInFrame,left=false,doneT=0;
 function go(){if(left||rbBusy())return;left=true;clearTimeout(doneT);const u=new URL('select/index.html',location.href);u.searchParams.set('mode',mode);
