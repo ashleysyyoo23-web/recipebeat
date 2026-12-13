@@ -569,6 +569,8 @@ body.duo .tutCol{width:calc(520px*var(--s))}body.duo .tutBody{width:100%;justify
 .tv2Pips i.on{background:#ffd23f}.tv2Pips i.done{background:#7ee05a}
 .menuTut{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 10px;font-size:16px;color:var(--ink);cursor:pointer}
 .menuTut input{width:20px;height:20px;accent-color:#ff5a4e}
+/* 게임 중에 뜨는 문구는 영어·숫자까지 전부 Maplestory로 통일(구간 배너 ZONE, 판정, 카운트다운, FEVER, +점수, 2인 점수 차, 튜토리얼, 경고 아이콘) */
+.zk,.lj,#judge,#feverTag,#feverTag2,#count,#mashVs,.ammo b,.wic,#fgPts,#fgPts *,#duel .gap,.tutTop .tk,.tutTop b,.tutPl,.tutArt .zc,.tutCol .check,.tv2T,.tv2TagT{font-family:'Maplestory',system-ui,sans-serif!important}
 </style>
 </head>
 <body>
@@ -2873,7 +2875,7 @@ const GOLD_SVG=`<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradi
 <path d="M100 58c46 0 66 34 62 64-4 34-30 50-62 50s-58-16-62-50c-4-30 16-64 62-64z" fill="url(#gdG)"/></g>
 <path d="M62 96c4-14 16-24 30-26" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".85"/><circle cx="60" cy="114" r="5" fill="#fff" opacity=".85"/>
 <g fill="#fff3b0" stroke="#24263d" stroke-width="4" stroke-linejoin="round"><path d="M34 40l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/><path d="M168 66l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><path d="M178 130l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g>
-<g transform="translate(152 152) rotate(-8)"><circle r="30" fill="#ff0f63" stroke="#24263d" stroke-width="6"/><text y="11" text-anchor="middle" font-family="Luckiest Guy,sans-serif" font-size="31" fill="#fff">×2</text></g></svg>`;
+<g transform="translate(152 152) rotate(-8)"><circle r="30" fill="#ff0f63" stroke="#24263d" stroke-width="6"/><text y="11" text-anchor="middle" font-family="Maplestory,sans-serif" font-size="31" fill="#fff">×2</text></g></svg>`;
 const TUT_STEPS=[
   {id:'ready',art:'ready',t:'조이콘 두 개를 북채처럼!',s:'양손에 하나씩 꼭 쥐고 준비~',need:'any',auto:2.4},
   {id:'L',art:'swing',hl:'L',t:'왼손으로 탁!',s:'왼쪽(분홍) 조이콘을 아래로 휘둘러요',need:'L'},
