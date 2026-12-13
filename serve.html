@@ -163,7 +163,9 @@ body.nr .rays{left:959px;top:771px;width:0;height:0;transform-origin:0 0;opacity
 body.nr .rays .fan{position:absolute;left:-2339px;top:-1512px;width:3714.48px;height:1635.96px;max-width:none}
 body.nr .rays .cr{position:absolute;left:219px;top:-1372px;width:2134.49px;height:1486.88px;display:flex;align-items:center;justify-content:center}
 body.nr .rays .cr img{flex:none;width:294.2px;height:2333.59px;max-width:none;transform:rotate(-122.02deg) scaleY(-1)}
-body.nr .rays .glow{position:absolute;left:-700px;top:-380px;width:1400px;height:480px;border-radius:50%;background:radial-gradient(closest-side,rgba(190,250,255,.42),rgba(0,225,255,.16) 45%,transparent 100%);mix-blend-mode:screen}
+body.nr .rays .glow{position:absolute;left:-700px;top:-380px;width:1400px;height:480px;border-radius:50%;background:radial-gradient(closest-side,rgb(var(--rl) / .42),rgb(var(--rc) / .16) 45%,transparent 100%);mix-blend-mode:screen}
+/* 빛 색은 등급 카드 대표색에 맞춘다: S 노랑 · A 핑크 · B 민트 · C 보라 (--rc 진한 색, --rl 밝은 색) */
+body.nr .side{--rc:15 228 250;--rl:190 250 255}body.nr .rkS{--rc:234 242 31;--rl:250 255 190}body.nr .rkA{--rc:252 3 103;--rl:255 190 215}body.nr .rkB{--rc:15 228 250;--rl:190 250 255}body.nr .rkC{--rc:178 154 247;--rl:228 218 255}
 body.nr .go .rays{animation:nrRayIn .9s cubic-bezier(.12,1.25,.3,1) both,nrRaySway 4.6s .9s ease-in-out infinite alternate}
 body.nr .go .rays .fan,body.nr .go .rays .cr{animation:nrRayGlow 1.5s .9s ease-in-out infinite alternate}
 body.nr .go .rays .glow{animation:nrGlowIn .9s ease-out both,nrGlowPulse 1.3s .9s ease-in-out infinite alternate}
@@ -215,7 +217,7 @@ body.nr .rk-c{left:664px;top:162px;width:592px;height:259px}
 body.nr .ranked .rank{animation:nrRankIn .7s cubic-bezier(.2,1.4,.4,1) both,nrRankBob 2.4s .9s ease-in-out infinite alternate}
 @keyframes nrRankIn{0%{opacity:0;transform:scale(.1) rotate(-540deg);filter:brightness(3)}55%{opacity:1;transform:scale(1.22) rotate(10deg);filter:brightness(1.6)}78%{transform:scale(.94) rotate(-4deg)}100%{opacity:1;transform:none;filter:none}}
 @keyframes nrRankBob{from{transform:none}to{transform:translateY(-8px) rotate(-1.5deg) scale(1.02)}}
-body.nr .ranked .rank::after{content:'';position:absolute;inset:-40%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,240,.95),rgba(120,240,255,.5) 45%,transparent 72%);mix-blend-mode:screen;pointer-events:none;animation:rBadgeFlash .7s ease-out both}
+body.nr .ranked .rank::after{content:'';position:absolute;inset:-40%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,240,.95),rgb(var(--rc) / .5) 45%,transparent 72%);mix-blend-mode:screen;pointer-events:none;animation:rBadgeFlash .7s ease-out both}
 /* 셰프: 왼쪽 아래 (Figma 0,393 · 469×771 — 발 214,1066) */
 body.nr .mate2{left:24px;top:1066px;width:0;height:0;z-index:1}
 body.nr .mate2 .body{--h:calc(615px * var(--s) / .95);--w:min(calc(var(--h) * var(--a)), 560px);position:absolute;left:0;bottom:0;width:var(--w);height:calc(var(--w) / var(--a));transform-origin:50% 100%}

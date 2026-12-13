@@ -280,8 +280,8 @@ function showResultV2() {
     const label = DUO ? `${who}<b class="bhs">${chef ? chef.name : ''}</b>` : 'Score';
     const winTag = !DUO ? '' : win === -1 ? '<p class="win2 draw lg">DRAW</p>' : win === (n ? 2 : 1) ? '<p class="win2 lg">WIN!</p>' : '';
     const wl = !DUO || win === -1 ? '' : win === (n ? 2 : 1) ? ' winner' : ' loser';
-    return `<div class="side r-${cook}${wl}" data-sp="${chef ? chef.sp : ''}" data-stars="${stars}"><div class="r1080">
-      <div class="rays"><div class="glow"></div><img class="fan" src="${R}rays.svg" alt=""><div class="cr"><img src="${R}ray_center.svg" alt=""></div></div>
+    return `<div class="side r-${cook}${wl} rk${rank}" data-sp="${chef ? chef.sp : ''}" data-stars="${stars}"><div class="r1080">
+      <div class="rays"><div class="glow"></div><img class="fan" src="${R}rays_${rank.toLowerCase()}.svg" alt=""><div class="cr"><img src="${R}ray_center_${rank.toLowerCase()}.svg" alt=""></div></div>
       ${mate}
       <div class="score"><img class="bg" src="ui/figma/score_tag.svg" alt=""><p class="lg">${label}<b class="lg sc" data-score="${+query.get('score' + n) || 0}">0</b></p><img class="note" src="ui/figma/score_note.svg" alt=""></div>
       <div class="stars">${star(0, 'star_side.webp', 'star_side_off.webp')}${star(1, 'star_c.webp', 'star_c_off.webp')}${star(2, 'star_side.webp', 'star_side_off.webp', 1)}
