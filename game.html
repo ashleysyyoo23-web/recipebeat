@@ -589,7 +589,7 @@ body.duo .tutCol{width:calc(520px*var(--s))}body.duo .tutBody{width:100%;justify
 <div id="fgBR" class="fg"><div id="fgPts" class="lg"><span class="sh">+ 300</span><span class="fr">+ 300</span></div><img class="track" src="ui/grade-track.png" alt=""><div id="fgGrades"></div></div>
 <div id="hud"><div id="combo"><span class="n" id="cb">0</span></div></div>
 <div id="feverGlow"></div><div id="feverGlow2"></div><div id="count"></div><div id="feverTag">FEVER!</div><div id="feverTag2">FEVER!</div><div class="lj" id="ljL"></div><div class="lj" id="ljR"></div><div class="lj" id="ljJ"></div><div class="lj" id="ljL2"></div><div class="lj" id="ljR2"></div><div class="lj" id="ljJ2"></div>
-<div id="mashVs"><span class="a">1P <b>0</b></span><i><u class="a"></u><u class="b"></u></i><span class="b"><b>0</b> 2P</span><em>연타 대결!</em></div><div class="mwarn" id="mwarn1"><b>곰팡이 날아온다!</b><i></i></div><div class="mwarn" id="mwarn2"><b>곰팡이 날아온다!</b><i></i></div><canvas id="mold1" class="mold"></canvas><canvas id="mold2" class="mold"></canvas><div id="mash1" class="mash"><b></b><i><u></u><s></s><s></s></i><em></em></div><div id="mash2" class="mash"><b></b><i><u></u><s></s><s></s></i><em></em></div><div id="yuck1" class="yuck">우웩!<small>썩은 재료야…</small></div><div id="yuck2" class="yuck">우웩!<small>썩은 재료야…</small></div>
+<div id="mashVs"><span class="a">1P <b>0</b></span><i><u class="a"></u><u class="b"></u></i><span class="b"><b>0</b> 2P</span><em>연타 대결!</em></div><div class="mwarn" id="mwarn1"><b>곰팡이가 날아와요!</b><i></i></div><div class="mwarn" id="mwarn2"><b>곰팡이가 날아와요!</b><i></i></div><canvas id="mold1" class="mold"></canvas><canvas id="mold2" class="mold"></canvas><div id="mash1" class="mash"><b></b><i><u></u><s></s><s></s></i><em></em></div><div id="mash2" class="mash"><b></b><i><u></u><s></s><s></s></i><em></em></div><div id="yuck1" class="yuck">우웩!<small>썩은 재료야…</small></div><div id="yuck2" class="yuck">우웩!<small>썩은 재료야…</small></div>
 <div id="judge"><svg viewBox="-1.5 -1.2 3 2.4" preserveAspectRatio="none"><use href="#splatPath"/></svg><span class="jt"></span><small class="js"></small></div>
 <div id="zone" class="zb"><div class="zband"></div><div class="zin"><span class="zk"></span><span class="rib"></span><span class="zs"></span></div></div><div id="zone2" class="zb"><div class="zband"></div><div class="zin"><span class="zk"></span><span class="rib"></span><span class="zs"></span></div></div><div id="warn1" class="warn"><div class="ww"><i class="wst t"></i><div class="wb"><span class="wic">!</span><span class="wtx"><b>썩은 재료 주의!</b><small>치지 마세요!</small></span></div><i class="wst b"></i></div></div><div id="warn2" class="warn"><div class="ww"><i class="wst t"></i><div class="wb"><span class="wic">!</span><span class="wtx"><b>썩은 재료 주의!</b><small>치지 마세요!</small></span></div><i class="wst b"></i></div></div>
 
@@ -692,7 +692,7 @@ const SPD_DT=.02;let rampL=0,spdTab=null;
    3) 첫 구간 = 도입(1배), 에너지가 앞 구간보다 뚝 떨어진 구간 = 휴식(거의 1배, 썩은 재료 없음, 노트 절반),
       불 구간(인덕션·오븐) = 후렴(더 빠르게), 도마 구간 = 벌스, 마지막 구간 = 피날레(가장 빠르게, 최대 1.55배).
    4) 뒤로 갈수록 조금씩 올라가되, 쉬었다가 다시 터지는 '물결' 모양이 되도록 합니다(그냥 계속 빨라지지 않아요). */
-const ROLE_TXT={rest:['숨 고르기~','#7fd6ff'],up:['빨라진다!','#ff8a5c'],finale:['피날레!!','#ff5ab4']};
+const ROLE_TXT={rest:['숨 고르기~','#7fd6ff'],up:['빨라져요!','#ff8a5c'],finale:['피날레!!','#ff5ab4']};
 const LV_AMP={easy:.75,medium:.9,hard:1};
 let INTEN=null,intenCue=0;
 function songEnergy(buf,secs,end){
@@ -745,7 +745,7 @@ function buildIntensity(){
 const secAt=t=>{if(!INTEN)return -1;let k=0;for(let i=0;i<INTEN.secs.length;i++)if(t>=INTEN.secs[i][0])k=i;return k};
 let zoneN=0;
 const ZONE_COL={board:'#5fc46a',stove:'#3d8bff',oven:'#ff5a2a'};
-const ROLE_SUB={intro:'',verse:'리듬 타며 손질!',chorus:'불이 세졌다! 속도 UP',rest:'잠깐 숨 고르기~',finale:'마지막! 속도 MAX'};
+const ROLE_SUB={intro:'',verse:'리듬 타며 손질!',chorus:'불이 세졌어요! 속도 UP',rest:'잠깐 숨 고르기~',finale:'마지막! 속도 MAX'};
 function showBanner(kick,title,sub,c){
   for(const id of MODE==='2p'?['zone','zone2']:['zone']){const el=$(id);el.style.setProperty('--c',c);
     el.querySelector('.zk').textContent=kick;el.querySelector('.rib').textContent=title;el.querySelector('.zs').textContent=sub||'';
@@ -2605,10 +2605,10 @@ function updateMash(t,dt){
   if(s.state==='wait'){g.visible=false;if(t<T0g)return}
   if(s.state==='wait'&&t>=T0g){s.state='come';g.visible=true;
     if(!MASH.shown){MASH.shown=true;const fin=INTEN&&INTEN.role[secAt((MASH.t0+MASH.t1)/2)]==='finale';
-      if(MASH.mini)showBanner('BONUS!',MASH.name+' 등장!','몸풀기 연타! 마구 쳐요','#ff9a2e');
+      if(MASH.mini)showBanner('BONUS!',MASH.name+' 등장!','몸풀기 연타! 마구 치기!','#ff9a2e');
       else showBanner(fin?'FINAL!':'BONUS!',MASH.name+' 등장!','시간 안에 많이 칠수록 점수 UP!','#ff5ab4');play('swish',.55,.9)}
     play('bump',.6,.6,.3)}
-  if(s.state==='come'&&t>=MASH.t0-.1){s.land=1;if(!reduce){wave(0,-3.2,0xffffff,MASH.mini?3.5:5.5,.55);wave(0,-3.2,0xffd23f,MASH.mini?2.4:3.8,.45,.08);poof(new THREE.Vector3(0,.2,-3),8,1.6,1.8)}play('bump',.8,.5);s.state='on';const el=mashEl();if(el)el.querySelector('em').textContent='';mashUI('마구 쳐!! 0회',0,'show on');play('combo',.45,1.5);PS.pshake=Math.max(PS.pshake,.35)}
+  if(s.state==='come'&&t>=MASH.t0-.1){s.land=1;if(!reduce){wave(0,-3.2,0xffffff,MASH.mini?3.5:5.5,.55);wave(0,-3.2,0xffd23f,MASH.mini?2.4:3.8,.45,.08);poof(new THREE.Vector3(0,.2,-3),8,1.6,1.8)}play('bump',.8,.5);s.state='on';const el=mashEl();if(el)el.querySelector('em').textContent='';mashUI('마구 치기!! 0회',0,'show on');play('combo',.45,1.5);PS.pshake=Math.max(PS.pshake,.35)}
   if(s.state==='on'&&t>MASH.t1)mashDone();
   if(s.state==='on'){const el=mashEl();if(el){const r=Math.max(0,MASH.t1-t);el.querySelector('em').textContent=r.toFixed(1)+'초'}}
   if(s.state==='wait'||s.state==='gone')return;
@@ -2628,7 +2628,7 @@ function mashHit(k,t){
   const kinds=CHUNK[MASH.ing]||[['disc',0xffffff]];for(let i=0;i<4;i++){const [tx,col]=kinds[i%kinds.length];fxSprite(FXT[tx],pos,{s0:rnd(.25,.4),life:rnd(.4,.6),color:col,v:new THREE.Vector3((k==='L'?-1:1)*rnd(1,4),rnd(3,7),rnd(0,2)),grav:16,spin:rnd(-10,10),rot:Math.random()*6,fade:.6})}
   fxSprite(FXT.burst,pos,{s0:1,s1:1.3,life:.1,rot:Math.random(),fade:.35});
   play(s.hits%2?'slice1':'slice2',.55,1+Math.min(.7,s.hits*.025));PS.pshake=Math.max(PS.pshake,.1);
-  const T=MASH.target,next=s.hits<T?['손질 완료',T]:s.hits<Math.ceil(T*1.5)?['훌륭해',Math.ceil(T*1.5)]:s.hits<T*2?['완벽 손질',T*2]:null;
+  const T=MASH.target,next=s.hits<T?['손질 완료',T]:s.hits<Math.ceil(T*1.5)?['훌륭해요',Math.ceil(T*1.5)]:s.hits<T*2?['완벽 손질',T*2]:null;
   mashUI(next?`${s.hits}회! ${next[0]}까지 ${next[1]-s.hits}`:`${s.hits}회! 완벽 손질!!`,s.hits/(T*2),'show on'+(s.hits>=T*2?' max':''));
   if(s.hits===T||s.hits===Math.ceil(T*1.5)||s.hits===T*2){play('combo',.6,1+.2*(s.hits/T));fxSprite(FXT.ring,_v.set(0,2.2,-3),{s0:1,s1:3.5,life:.3,color:0xffd23f,fade:.2})}
   // 균열 단계(V3): 목표의 1/3·2/3·100%·150%에서 금이 하나씩 늘고, 큰 조각이 떨어져 나가요
@@ -2669,7 +2669,7 @@ function potFly(ing,n,name){const el=$('bowl'+ljSuf);if(!el||reduce)return;const
 function giantClear(g){if(g&&g.userData.cracks){for(const m of g.userData.cracks){g.remove(m);m.material.dispose()}g.userData.cracks=[]}}
 function mashDone(){
   const s=PS.mash;s.state='done';s.out=0;const g=GIANT[curOwner<0?0:curOwner],pos=_v.set(0,2,-3),T=MASH.target;
-  const B=MASH.bonus||MASH_BONUS.big,tier=s.hits>=T*2?['완벽 손질!',B[2]]:s.hits>=Math.ceil(T*1.5)?['훌륭해!',B[1]]:s.hits>=T?['손질 완료!',B[0]]:['아깝다!',0],ok=tier[1]>0;
+  const B=MASH.bonus||MASH_BONUS.big,tier=s.hits>=T*2?['완벽 손질!',B[2]]:s.hits>=Math.ceil(T*1.5)?['훌륭해요!',B[1]]:s.hits>=T?['손질 완료!',B[0]]:['아까워요!',0],ok=tier[1]>0;
   const bonus=mashUnits()*(tier[1]===B[2]?.5:tier[1]===B[1]?.4:tier[1]===B[0]?.3:0);score+=bonus;if(bonus)fgPoints(bonus);   // 연타 몫의 절반은 친 횟수, 절반은 손질 등급(완벽 50%·훌륭해 40%·완료 30%)
   mashUI(`${s.hits}회 ${tier[0]}`+(bonus?` +${scPts(bonus)}`:''),Math.min(1,s.hits/(T*2)),'show '+(ok?'win':'fail'));
   const el=mashEl();if(el)el.querySelector('em').textContent=`연타 점수 ${scPts(s.pts||0).toLocaleString()}`;
@@ -2699,8 +2699,8 @@ function devAuto(){if(!DEV_AUTO||!playing)return;const ts=performance.now(),t=ga
     if(MODE==='2p'&&PS.moldAmmo>0&&Math.random()<.004)sendMold()})}
 function sendMold(){
   if(!playing||MODE!=='2p')return;const o=curOwner>0?1:0;
-  if(mashBusy(gameTime())){laneJudge('J','연타 끝나고!','#9aa6d6',false,'good');return}
-  if(!(PS.moldAmmo>0)){laneJudge('J','충전 없음','#9aa6d6',false,'good');play('clack',.4,.7);return}
+  if(mashBusy(gameTime())){laneJudge('J','연타 끝나고 보내기!','#9aa6d6',false,'good');return}
+  if(!(PS.moldAmmo>0)){laneJudge('J','곰팡이가 없어요!','#9aa6d6',false,'good');play('clack',.4,.7);return}
   PS.moldAmmo--;ammoUI(o);sabotage();cv('tease',{who:o,prio:4,maxDur:2});
 }
 function moldWarn(op){const el=$('mwarn'+(op+1));if(!el)return;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');play('clack',.5,1.6);play('clack',.4,1.9,.18)}
@@ -2902,7 +2902,7 @@ const TUT_ALL=[
   {id:'ready',art:'ready',t:'조이콘 두 개를 북채처럼!',s:'양손에 하나씩 꼭 쥐고 준비~',need:'any',auto:2.4},
   {id:'L',art:'swing',hl:'L',t:'왼손으로 탁!',s:'왼쪽(분홍) 조이콘을 아래로 휘둘러요',need:'L'},
   {id:'R',art:'swing',hl:'R',t:'오른손으로 탁!',s:'오른쪽(노랑) 조이콘을 휘둘러요',need:'R'},
-  {id:'LR',art:'swing',t:'번갈아 탁탁탁탁!',s:'재료가 날아오면 왼쪽·오른쪽 번갈아!',need:'alt',count:4},
+  {id:'LR',art:'swing',t:'번갈아 탁탁탁탁!',s:'재료가 날아오면 왼쪽·오른쪽 번갈아 치기!',need:'alt',count:4},
   {id:'J',art:'ready',hl:'Z',t:'밀대가 오면 뒤쪽 버튼을 눌러 점프!',s:'조이콘 뒤쪽 ZL · ZR 버튼을 꾹',need:'J'},
   {id:'hold',art:'rotten',t:'썩은 재료는 치지 마세요!',s:'빨간 X 재료는 치지 말아요',need:'hold',hold:2},
   {id:'gold',art:'ready',t:'황금 재료를 치면 점수가 2배!',s:'반짝이는 황금 재료는 꼭 쳐요',need:'any'},
