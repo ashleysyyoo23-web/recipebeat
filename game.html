@@ -2706,7 +2706,7 @@ function sabotage(){
     if(n.state||n.bad||n.gold||n.type==='J'||n.t<now+1.2)continue;if(MASHES.some(e=>n.t>e.t0-1&&n.t<e.t1+.5))continue;n.bad=true;n.sab=true;c++}
   laneJudge('J','곰팡이 발사!','#b98cff',false,'perfect');play('swish',.6,.8);
   // 예고(V3): 맞는 쪽 화면에 0.9초 동안 '곰팡이 날아온다!' 경고가 먼저 뜨고, 그다음 곰팡이가 핍니다
-  moldWarn(op);setTimeout(()=>{if(playing){play('squish',.5,1.3);moldHit(op,'상대가 곰팡이를 보냈어!','앗!')}},900);
+  moldWarn(op);setTimeout(()=>{if(playing){play('squish',.5,1.3);moldHit(op,'상대방이 곰팡이를 보냈어요!','앗!')}},900);
 }
 
 /* ---------- 곰팡이 오버레이: 썩은 재료를 치면 화면 가장자리부터 초록 곰팡이가 번져 시야를 가립니다 ----------
