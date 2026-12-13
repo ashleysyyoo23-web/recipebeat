@@ -155,6 +155,11 @@
     const act = ACTION[name];
     if (DBG || down) inputLog(`${jc.side === 'L' ? '왼' : '오'}${playerOf(jc) + 1}`, `${name}(${BTN[jc.side][name] ? BTN[jc.side][name][0] + ':0x' + BTN[jc.side][name][1].toString(16).padStart(2, '0') : '?'}) ${down ? '누름' : '뗌'}`,
       act === 'select' && down && aLocked() ? 'A 잠금 → 무시' : act ? '→ ' + act : '기능 없음', !down);
+    // 조이콘 연결 화면(ctrl.html): 아무 버튼이나 누르면 그 조이콘(몇 P · 왼/오른손) 카드가 '연결됨'으로 바뀐다. Enter로 넘기지 않음
+    if (act !== 'home' && onPage('ctrl.html')) {
+      if (down) try { frame().contentWindow.postMessage({type: 'JC_PRESS', side: jc.side, player: playerOf(jc)}, '*'); } catch (e) {}
+      return;
+    }
     if (act === 'home') {
       clearTimeout(homeTimer);
       // 오프닝(게임 고르기, rb-config.js openingUrl)으로. RecipeBeat 기억(인트로 봤음 등)을 지워서 다음에 들어오면 썸네일·인트로부터 시작

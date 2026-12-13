@@ -1,0 +1,56 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RECIPE BEAT · 조이콘 연결</title>
+<style>
+/* Figma 'CONTROLER SETTING' (1P 343:21/343:37, 2P 343:45/343:53) — 인원 고르기 다음.
+   각 조이콘의 아무 버튼이나 누르면 그 카드가 '연결됨'으로 바뀌고, 모두 연결되면 1초 뒤 주방 문 → 셰프 고르기. Enter로도 넘어감 */
+:root{--k:1}
+html,body{height:100%;margin:0;overflow:hidden;background:#000}
+.r1080{position:fixed;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform:scale(var(--k))}
+.r1080 img{position:absolute;display:block;max-width:none}
+.bg{left:0;top:0;width:1920px;height:1080px}
+.card{position:absolute;inset:0;animation:rise .5s cubic-bezier(.2,1.3,.4,1) both}
+.card .on{opacity:0}
+.card.ok .off{opacity:0}
+.card.ok .on{opacity:1;animation:pop .32s cubic-bezier(.3,1.6,.5,1) both}
+#fade{position:fixed;inset:0;background:#fff6e5;opacity:0;pointer-events:none;transition:opacity .4s}#fade.on{opacity:1}
+@keyframes rise{from{opacity:0;transform:translateY(60px)}}
+@keyframes pop{from{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<main class="r1080" aria-label="조이콘 연결"><img class="bg" src="ui/ctrl/bg.jpg" alt=""></main>
+<div id="fade"></div>
+<script src="rb-nav.js"></script>
+<script>
+/* 카드 그림 자리(1920×1080 기준, Figma에서 뽑은 그림의 왼쪽 위 x,y) */
+const POS={p1_L_off:[453,259],p1_R_off:[946,259],p1_L_on:[448,259],p1_R_on:[938,259],
+  p2_1_off:[97,299],p2_2_off:[532,299],p2_3_off:[989,299],p2_4_off:[1424,299],
+  p2_1_on:[73,289],p2_2_on:[507,289],p2_3_on:[975,289],p2_4_on:[1409,289]};
+const mode=new URLSearchParams(location.search).get('mode')==='2p'?'2p':'1p';
+/* 카드: [player(0=P1,1=P2), side, 그림 이름] */
+const CARDS=mode==='2p'?[[0,'L','p2_1'],[0,'R','p2_2'],[1,'L','p2_3'],[1,'R','p2_4']]:[[0,'L','p1_L'],[0,'R','p1_R']];
+const fit=()=>document.documentElement.style.setProperty('--k',Math.min(innerWidth/1920,innerHeight/1080));addEventListener('resize',fit);fit();
+rbBgm('select',.3);
+const stage=document.querySelector('.r1080');
+const els=CARDS.map(([pl,side,n],i)=>{const d=document.createElement('div');d.className='card';d.style.animationDelay=(.1+i*.07)+'s';
+  d.setAttribute('aria-label',`P${pl+1} ${side==='L'?'왼손':'오른손'} 조이콘: 버튼을 눌러 주세요`);
+  for(const st of ['off','on']){const im=document.createElement('img');im.className=st;im.src=`ui/ctrl/${n}_${st}.png`;im.alt='';const p=POS[`${n}_${st}`];im.style.left=p[0]+'px';im.style.top=p[1]+'px';d.appendChild(im)}
+  stage.appendChild(d);return d});
+let shown=!rbInFrame,left=false,doneT=0;
+function go(){if(left||rbBusy())return;left=true;clearTimeout(doneT);const u=new URL('select/index.html',location.href);u.searchParams.set('mode',mode);
+  if(rbInFrame)rbGo(u.href,'door',{mode});
+  else{document.getElementById('fade').classList.add('on');setTimeout(()=>location.assign(u.href),380)}}
+function connect(player,side){
+  if(left)return;
+  const i=CARDS.findIndex(([pl,s])=>s===side&&(mode==='1p'||pl===player));   // 혼자 하기: 몇 번째 조이콘이든 P1 카드로
+  if(i<0||els[i].classList.contains('ok'))return;
+  els[i].classList.add('ok');els[i].setAttribute('aria-label',`P${CARDS[i][0]+1} ${side==='L'?'왼손':'오른손'} 조이콘: 연결됨`);
+  rbSfx('pick',.9);
+  if(els.every(e=>e.classList.contains('ok'))){rbSfx('ok4',.75,1,.05);doneT=setTimeout(go,1000)}
+}
+/* 바깥 틀의 joycon-input.js가 보내는 조이콘 버튼 눌림 */
+addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.type!=='JC_PRESS')return;connect(e.data.player|0,e.data.side==='R'?'R':'L')});
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space'){e.preventDefault();if(shown)go()}});
+document.fonts.ready.then(()=>Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))).then(()=>rbReady(()=>{shown=true}));
+window.__ctrlConnect=connect;   // 테스트용
+</script>
+</body></html>

@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RECIPE BEAT · 손목 스트랩 안내</title>
+<style>
+/* Figma 'INSTRUCTION' (355:947) — 인트로 다음 첫 안내. 1920×1080 그림을 화면에 맞춰 줄인다. 3초 뒤 또는 A(Enter)로 인원 고르기 */
+:root{--k:1}
+html,body{height:100%;margin:0;overflow:hidden;background:#000}
+.r1080{position:fixed;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform:scale(var(--k))}
+.r1080 img{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block}
+#fade{position:fixed;inset:0;background:#fff6e5;opacity:0;pointer-events:none;transition:opacity .4s}#fade.on{opacity:1}
+</style></head>
+<body>
+<main class="r1080"><img src="ui/ctrl/instruction.jpg" alt="안전하고 즐거운 게임 진행을 위해 손목 스트랩을 걸어주세요!"></main>
+<div id="fade"></div>
+<script src="rb-nav.js"></script>
+<script>
+const fit=()=>document.documentElement.style.setProperty('--k',Math.min(innerWidth/1920,innerHeight/1080));addEventListener('resize',fit);fit();
+rbBgm('select',.3);
+let shown=false,left=false,shownAt=0;
+function go(){if(left||!shown||rbBusy())return;left=true;clearTimeout(timer);
+  if(rbInFrame)rbGo(new URL('start.html',location.href).href,'fade');
+  else{document.getElementById('fade').classList.add('on');setTimeout(()=>location.assign('start.html'),380)}}
+let timer=0;
+const img=document.querySelector('img');
+Promise.all([img.decode().catch(()=>{})]).then(()=>rbReady(()=>{shown=true;shownAt=performance.now();timer=setTimeout(go,3000)}));
+addEventListener('keydown',e=>{if(e.repeat)return;
+  if(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space'){e.preventDefault();if(performance.now()-shownAt>400)go()}});
+addEventListener('click',go);
+</script>
+</body></html>
