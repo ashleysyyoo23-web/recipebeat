@@ -232,8 +232,8 @@ if(FROM_GAME){const duo=Q.has('score2')||Q.get('mode')==='2p';
   row['최고점수(이 PC)']=S.best;
   rbRecord(row);}}
 const isNew=()=>FROM_GAME&&TOP>DBB;
-/* BEST 전광판은 처음부터 최고 점수(이번 판이 새 최고면 이번 점수)를 보여 준다 */
-const bbShow=()=>S.best;
+/* BEST 전광판: 이번 판이 새 최고면 처음엔 이전 최고 점수를 보여 주고, 내 점수가 다 올라간 뒤 NEW BEST 순간에 새 점수로 딱 바뀐다 */
+const bbShow=()=>isNew()&&!nbShown?DBB:S.best;
 /* BEST 전광판은 자리를 0으로 채운다(기록이 없으면 00000) */
 const bbStr=v=>String(cap(v)).padStart(5,'0');
 /* BEST를 실시간으로: 이번 판이 새 최고면 이 PC에 바로 기억해 두고(다음 판에 곧장 보이게), 결과 화면에 있는 동안 10초마다 DB 최고 점수를 다시 받아 전광판에 반영 */
