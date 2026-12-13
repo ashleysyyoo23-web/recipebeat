@@ -255,6 +255,8 @@ body:not(.duo) .mwarn{display:none}
 .bowl[data-dish=godeungeo] .pc{bottom:30px}
 .bowl.done::after{content:'';position:absolute;left:-18px;top:-22px;right:-18px;bottom:-14px;border-radius:50%;background:radial-gradient(circle,rgba(253,232,21,.7),transparent 65%);z-index:0;animation:potGlow .6s ease-in-out infinite alternate}
 .bowl.done .lab{color:#FDE815}
+/* 그릇 아래 요리 단계 문구(재료 담는 중·보글보글·투입!·요리 완성!)는 안 보이게(Figma 게임 UI 편집, 2026-12-13) */
+.bowl .lab{display:none!important}
 .flyPc{position:fixed;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:3px solid var(--ink);z-index:20;pointer-events:none}
 .bowl .pc{position:absolute;bottom:calc(7px + 31px*var(--f) - 5px);width:11px;height:11px;border-radius:50%;background:var(--dc);border:2.5px solid var(--ink);z-index:3;transform:rotate(var(--r));animation:pcBob 1.6s ease-in-out infinite}
 .bowl .pc.cube{border-radius:3px}.bowl .pc.hoop{background:transparent;border:4px solid var(--dc);box-shadow:0 0 0 2px var(--ink)}
