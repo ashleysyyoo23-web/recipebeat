@@ -465,6 +465,12 @@ async function run(url, style, o) {
     await wait(DUR[style][0] + 40 - 320); tx.classList.add('wait');
     await ready; await reveal(style); return;
   }
+  // 문: 두 짝이 가운데서 딱 맞는 순간(0.3초의 68% ≈ 0.21초)부터 다음 화면을 불러, 닫힌 채 기다리는 시간을 줄인다(2026-12-13)
+  if (style === 'door') {
+    await wait(210); const ready = waitReady(20000); f.src = url;
+    await wait(DUR[style][0] - 210); tx.classList.add('wait');
+    await ready; await reveal(style); return;
+  }
   await wait(DUR[style][0] + 40);
   const ready = waitReady(20000);
   f.src = url;
