@@ -45,8 +45,21 @@ const DISH_YAW = .15;
 const PAD_HALF = .34;
 const FOOD_LOOK_BASE = {gain: 1.15, gamma: .9, saturation: 1.15, glow: .05};
 // ── 악어 ──────────────────────────────────────────────────────
-const CROC_URL = 'models/croc_menu.json';
 const CROC = {height: 1.0, speed: 3.4, radius: .24, spawn: [0, 1.6], reach: .92};
+// 셰프 고르기 결과(c1·c2)대로 메뉴에 나오는 셰프. 악어는 뼈를 코드로 움직이고, 병아리·개구리는 모델에 든 동작(대기·걷기·고를 때)을 섞어 튼다
+// height: 화면 속 키(악어 1m 기준, 결과 화면 셰프 크기 비율과 같게)
+const CHEFS = {
+  croc: {url: 'models/croc_menu.json', height: 1.0},
+  chick: {url: 'models/chick_menu.json', height: .8, clips: {idle: 'Idle', walk: 'Waddle', pick: 'Wave'}, walkRate: 1.7},
+  frog: {url: 'models/frog_menu.json', height: .95, clips: {idle: 'Idle', walk: 'Hop', pick: 'Squeeze'}, walkRate: 1.5},
+};
+const DUO = (query.get('mode') || '1p') === '2p';
+const CHEF_KEYS = (DUO ? [query.get('c1') || 'croc', query.get('c2') || 'chick'] : [query.get('c1') || 'croc']).map(k => (CHEFS[k] ? k : 'croc'));
+// 조작: 혼자면 WASD·방향키 둘 다 P1. 둘이면 P1 WASD, P2 방향키(조이콘은 joycon-input.js가 P1 왼쪽 스틱 → WASD, P2 → 방향키로 보낸다)
+const CHEF_PADS = DUO ? [[['KeyA'], ['KeyD'], ['KeyW'], ['KeyS']], [['ArrowLeft'], ['ArrowRight'], ['ArrowUp'], ['ArrowDown']]]
+  : [[['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight'], ['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']]];
+const CHEF_SPAWN = DUO ? [[-.6, 1.6], [.6, 1.6]] : [CROC.spawn];
+const CHEF_GAP = .55;   // 두 셰프가 서로 이보다 가까이 붙지 않게(몸통 중심 사이 거리)
 // 벽 충돌용 악어 몸 윤곽(키 1m 기준, 바라보는 방향 기준): 주둥이 끝·꼬리 끝·양팔(밀대). radius는 받침대(Pad) 충돌용 몸통
 const BODY = [[0, .46], [0, -.44], [.3, .05], [-.3, .05], [.2, .32], [-.2, .32]];
 // 실제 벽 면: 양옆 찬장 문(x ±2.34)·위 상판 끝을 조금 안쪽으로, 뒤는 냉장고 문(z -1.68)
@@ -108,7 +121,7 @@ async function main() {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const worldLoad = loader.loadAsync('Menu_Select_PBR.json');
   const dishLoads = Object.fromEntries(Object.entries(DISHES).map(([k, d]) => [k, loader.loadAsync(GEN_DIR + d.file + '_Good.json')]));
-  const crocLoad = loader.loadAsync(CROC_URL);
+  const chefLoads = CHEF_KEYS.map(k => loader.loadAsync(CHEFS[k].url));
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xefe3cf);
@@ -411,7 +424,7 @@ async function main() {
     tone.connect(g).connect(out); tone.start(t); tone.stop(t + .1);
   }
   function fridgeUpdate(dt, time) {
-    const p = player.position;
+    const p = chefs.reduce((a, c) => (c.player.position.z < a.z ? c.player.position : a), chefs[0].player.position);   // 냉장고(뒤쪽)에 가장 가까운 셰프
     const near = Math.abs(p.x - fridge.front.x) < FRIDGE.reachX && p.z < FRIDGE.nearZ && !leaving;
     if (near && !fridgeState.on) {
       fridgeState.on = true; fridgeState.since = time;
@@ -547,12 +560,14 @@ async function main() {
     return {sprite, a: i * 2.399963, r: .28 + .42 * h(12.9), drift: .35 + .45 * h(4.4), life: 2 + 1.1 * h(5.1), off: h(3.7), sway: .06 + .08 * h(9.3), spin: (h(2.3) - .5) * .9, size: .75 + .5 * h(7.7)};
   });
 
-  // ── 악어 셰프(뼈를 코드로 움직인다 — prototype3d와 같은 방식) ──────
-  const crocGltf = await crocLoad;
-  const player = new THREE.Group(); player.name = 'Croc chef';
-  const actor = crocGltf.scene, bones = new Map();
-  {
-    const box = new THREE.Box3().setFromObject(actor), s = CROC.height / (box.max.y - box.min.y || 1);
+  // ── 셰프(1P 한 명, 2P 두 명). 악어는 뼈를 코드로 움직이고(prototype3d와 같은 방식), 병아리·개구리는 모델 동작을 섞는다 ──────
+  const q = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
+  const chefs = [];
+  for (const [ci, gltf] of (await Promise.all(chefLoads)).entries()) {
+    const kind = CHEF_KEYS[ci], spec = CHEFS[kind];
+    const player = new THREE.Group(); player.name = kind + ' chef ' + (ci + 1);
+    const actor = gltf.scene, bones = new Map();
+    const box = new THREE.Box3().setFromObject(actor), s = spec.height / (box.max.y - box.min.y || 1);
     actor.scale.setScalar(s); actor.position.y = -box.min.y * s;
     const skins = [];
     actor.traverse(o => {
@@ -587,12 +602,22 @@ async function main() {
       const hull = new THREE.SkinnedMesh(o.geometry, line); hull.bindMode = o.bindMode; hull.bind(o.skeleton, o.bindMatrix);
       hull.frustumCulled = false; o.add(hull);
     }
+    player.add(actor);
+    player.position.set(CHEF_SPAWN[ci][0], FLOOR_Y, CHEF_SPAWN[ci][1]); player.rotation.y = Math.PI;
+    if (!DEBUG.has('nocroc')) scene.add(player);
+    const chef = {kind, spec, player, bones, keys: CHEF_PADS[ci], phase: 0, walk: 0, idle: ci * 1.7, stepN: 0, pickW: 0, mixer: null, acts: null};
+    if (spec.clips && gltf.animations.length) {
+      chef.mixer = new THREE.AnimationMixer(actor); chef.acts = {};
+      for (const [role, name] of Object.entries(spec.clips)) {
+        const clip = gltf.animations.find(a => a.name === name); if (!clip) continue;
+        const a = chef.mixer.clipAction(clip); a.play(); a.setEffectiveWeight(role === 'idle' ? 1 : 0); chef.acts[role] = a;
+      }
+      chef.mixer.update(ci * .37);   // 두 셰프 동작이 똑같이 맞물리지 않게
+    }
+    chefs.push(chef);
   }
-  player.add(actor);
-  player.position.set(CROC.spawn[0], FLOOR_Y, CROC.spawn[1]); player.rotation.y = Math.PI;
-  if (!DEBUG.has('nocroc')) scene.add(player);
-  const q = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
-  const pose = (name, rx = 0, rz = 0) => { const b = bones.get(name); if (!b) return; b.bone.quaternion.copy(b.rest); if (rx) b.bone.quaternion.multiply(q.setFromAxisAngle(AX, rx)); if (rz) b.bone.quaternion.multiply(q.setFromAxisAngle(AZ, rz)); };
+  const player = chefs[0].player;   // 냉장고·디버그용 대표(P1)
+  const pose = (chef, name, rx = 0, rz = 0) => { const b = chef.bones.get(name); if (!b) return; b.bone.quaternion.copy(b.rest); if (rx) b.bone.quaternion.multiply(q.setFromAxisAngle(AX, rx)); if (rz) b.bone.quaternion.multiply(q.setFromAxisAngle(AZ, rz)); };
 
   // ── 카메라(고정) ─────────────────────────────────────────────
   const camera = new THREE.PerspectiveCamera(VIEW.fov, 16 / 9, .5, 40);
@@ -649,7 +674,7 @@ async function main() {
 
   // ── 입력 ─────────────────────────────────────────────────────
   const held = new Set(), MOVE = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
-  let leaving = false, selected = null, lastSel = null;
+  let leaving = false, selected = null, lastSel = null, selChef = null;
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     ensureAudio();   // 소리는 사용자 입력이 있어야 켤 수 있다
@@ -729,51 +754,68 @@ async function main() {
     const dx = Math.max(0, Math.abs(x - p.center.x) - PAD_HALF), dz = Math.max(0, Math.abs(z - p.center.z) - PAD_HALF);
     return dx * dx + dz * dz >= CROC.radius * CROC.radius;
   });
-  const isFree = (x, z, yaw = player.rotation.y) => {
+  // 다른 셰프와 너무 붙지 않았는지(2P)
+  const chefFree = (me, x, z) => chefs.every(c => c === me || Math.hypot(x - c.player.position.x, z - c.player.position.z) >= CHEF_GAP);
+  const isFree = (x, z, yaw, me) => {
     if (x < WALK.minX + CROC.radius || x > WALK.maxX - CROC.radius || z < WALK.minZ + CROC.radius || z > WALK.maxZ - CROC.radius) return false;
     const [ox, oz] = wallOver(x, z, yaw);
-    return Math.abs(ox) < 1e-6 && Math.abs(oz) < 1e-6 && padFree(x, z);
+    return Math.abs(ox) < 1e-6 && Math.abs(oz) < 1e-6 && padFree(x, z) && chefFree(me, x, z);
   };
-  const down = (a, b) => Number(held.has(a) || held.has(b));
-  let phase = 0, walk = 0, idle = 0, moved = true, stepN = 0;
+  const down = codes => Number(codes.some(c => held.has(c)));
+  let moved = true;
   function move(dt) {
-    const kx = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'), kz = down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp');
+    moved = false;
+    for (const c of chefs) moveChef(c, dt);
+  }
+  function moveChef(c, dt) {
+    const [kL, kR, kU, kD] = c.keys, player = c.player;
+    const kx = down(kR) - down(kL), kz = down(kD) - down(kU);
     const len = Math.hypot(kx, kz), p = player.position, x0 = p.x, z0 = p.z;
     if (len && !leaving) {
       // 먼저 돌고: 벽 앞에서 돌다가 주둥이·꼬리가 벽에 박히면 몸을 그만큼 안쪽으로 밀어낸다(밀 자리가 받침대면 돌지 않음)
       const yaw = Math.atan2(kx, kz), y0 = player.rotation.y;
       const y1 = y0 + Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0)) * (1 - Math.exp(-16 * dt));
       const [ox, oz] = wallOver(p.x, p.z, y1);
-      if (padFree(p.x + ox, p.z + oz)) { player.rotation.y = y1; p.x += ox; p.z += oz; }
+      if (padFree(p.x + ox, p.z + oz) && chefFree(c, p.x + ox, p.z + oz)) { player.rotation.y = y1; p.x += ox; p.z += oz; }
       const step = Math.min(dt, .05) * CROC.speed / len;   // 프레임이 끊겨도 한 번에 멀리 건너뛰지 않게
-      if (isFree(p.x + kx * step, p.z)) p.x += kx * step;
-      if (isFree(p.x, p.z + kz * step)) p.z += kz * step;
+      if (isFree(p.x + kx * step, p.z, player.rotation.y, c)) p.x += kx * step;
+      if (isFree(p.x, p.z + kz * step, player.rotation.y, c)) p.z += kz * step;
     }
     const dist = Math.hypot(p.x - x0, p.z - z0);
-    phase += dist * 11; walk = THREE.MathUtils.damp(walk, dist > 1e-4 ? 1 : 0, 14, dt); idle += dt;
+    c.phase += dist * 11; c.walk = THREE.MathUtils.damp(c.walk, dist > 1e-4 ? 1 : 0, 14, dt); c.idle += dt;
+    const walk = c.walk, phase = c.phase, idle = c.idle, mine = selected && selChef === c;
     // 발소리: 걸음(다리 흔들림 반 바퀴)마다 '톡'
-    { const st = Math.floor(phase / Math.PI); if (st !== stepN) { stepN = st; if (walk > .5 && window.rbSfx) rbSfx(st % 2 ? 'step1' : 'step2', .16, .95 + Math.random() * .1); } }
-    p.y = FLOOR_Y + Math.abs(Math.sin(phase)) * .035 * walk;
-    const s = Math.sin(phase) * walk, breathe = Math.sin(idle * 2.2) * (1 - walk);
-    pose('LegL', s * .55); pose('LegR', -s * .55);
-    pose('FootL', Math.max(0, -s) * .5); pose('FootR', Math.max(0, s) * .5);
-    pose('UpperArmL', -s * .4 + breathe * .05); pose('UpperArmR', s * .4 - breathe * .05);
-    for (let i = 1; i <= 5; i++) pose('Tail' + i, 0, Math.sin(phase * .5 - i * .6) * .14 * walk + Math.sin(idle * 1.3 - i * .5) * .05 * (1 - walk));
-    pose('Head', 0, Math.sin(idle * .9) * .05 * (1 - walk));
-    pose('Jaw', selected ? .18 + .06 * Math.sin(idle * 6) : .04);
-    moved = dist > 1e-5 || walk > .01;
+    { const st = Math.floor(phase / Math.PI); if (st !== c.stepN) { c.stepN = st; if (walk > .5 && window.rbSfx) rbSfx(st % 2 ? 'step1' : 'step2', .16, .95 + Math.random() * .1); } }
+    if (c.mixer) {
+      // 병아리·개구리: 대기 ↔ 걷기(뒤뚱·폴짝) ↔ 요리 앞에서 고르는 동작을 부드럽게 섞는다
+      p.y = FLOOR_Y;
+      c.pickW = THREE.MathUtils.damp(c.pickW, mine ? 1 : 0, 8, dt);
+      const A = c.acts, pw = c.pickW * (1 - walk);
+      A.idle?.setEffectiveWeight((1 - walk) * (1 - pw)); A.walk?.setEffectiveWeight(walk); A.pick?.setEffectiveWeight(pw);
+      c.mixer.update(dt * (1 + (c.spec.walkRate - 1) * walk));
+    } else {
+      p.y = FLOOR_Y + Math.abs(Math.sin(phase)) * .035 * walk;
+      const s = Math.sin(phase) * walk, breathe = Math.sin(idle * 2.2) * (1 - walk);
+      pose(c, 'LegL', s * .55); pose(c, 'LegR', -s * .55);
+      pose(c, 'FootL', Math.max(0, -s) * .5); pose(c, 'FootR', Math.max(0, s) * .5);
+      pose(c, 'UpperArmL', -s * .4 + breathe * .05); pose(c, 'UpperArmR', s * .4 - breathe * .05);
+      for (let i = 1; i <= 5; i++) pose(c, 'Tail' + i, 0, Math.sin(phase * .5 - i * .6) * .14 * walk + Math.sin(idle * 1.3 - i * .5) * .05 * (1 - walk));
+      pose(c, 'Head', 0, Math.sin(idle * .9) * .05 * (1 - walk));
+      pose(c, 'Jaw', mine ? .18 + .06 * Math.sin(idle * 6) : .04);
+    }
+    if (dist > 1e-5 || walk > .01) moved = true;
   }
 
   // ── 요리 앞에 섰는지, 빛·반짝이·이름표 ─────────────────────────────
   const proj = new THREE.Vector3();
   const WHITE = new THREE.Color(1, 1, 1);
   function react(dt, time) {
-    let best = null, bestD = Infinity;
-    for (const m of menus) {
-      const d = Math.hypot(player.position.x - m.pad.center.x, player.position.z - m.pad.center.z);
-      if (d < CROC.reach && d < bestD) { best = m; bestD = d; }
+    let best = null, bestD = Infinity, bestC = null;
+    for (const m of menus) for (const c of chefs) {   // 2P: 두 셰프 중 누구든 요리 앞에 서면 그 요리가 골라진다(더 가까운 쪽)
+      const d = Math.hypot(c.player.position.x - m.pad.center.x, c.player.position.z - m.pad.center.z);
+      if (d < CROC.reach && d < bestD) { best = m; bestD = d; bestC = c; }
     }
-    selected = leaving ? selected : best;
+    if (!leaving) { selected = best; selChef = bestC; }
     if (selected !== lastSel) { if (selected && !leaving && window.rbSfx) { rbSfx('ok6', .4); rbSfx('pick2', .35, 1.1); } lastSel = selected; }   // 요리 앞에 서면 '반짝'
     let lit = null;
     for (const m of menus) {
@@ -843,7 +885,7 @@ async function main() {
   function cullHiddenGrass() {
     const grass = scene.getObjectByName('Garden grass'); if (!grass) return;
     const W = 480, H = 270, rt = new THREE.WebGLRenderTarget(W, H, {type: THREE.FloatType}), off = [];
-    scene.traverse(o => { if (o.isMesh && o.visible && (o === player || player.getObjectById(o.id) || [].concat(o.material).some(m => m.transparent || m.transmission > 0))) { o.visible = false; off.push(o); } });
+    scene.traverse(o => { if (o.isMesh && o.visible && (chefs.some(c => o === c.player || c.player.getObjectById(o.id)) || [].concat(o.material).some(m => m.transparent || m.transmission > 0))) { o.visible = false; off.push(o); } });
     const mask = camera.layers.mask, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), depthMat = new THREE.MeshDepthMaterial();
     scene.overrideMaterial = depthMat; camera.layers.set(0); renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
@@ -882,6 +924,6 @@ async function main() {
     if (DEBUG.has('nopost')) { renderer.toneMapping = THREE.NeutralToneMapping; renderer.render(scene, camera); } else composer.render(dt);   // 진단용(?debug=…)
     if (++frames === 3 && window.rbReady) rbReady();   // 주방·셰프·요리 모델을 다 받고 실제로 그린 뒤 틀에 SCENE_READY
   });
-  window.kitchenMenu = {fridgeState, fridgeLamp, knock: () => { ensureAudio(); knock(0); knock(FRIDGE.knockGap); }, THREE, renderer, scene, camera, composer, bloom, sun, player, menus, pads, held, get selected() { return selected; }, enter};
+  window.kitchenMenu = {fridgeState, fridgeLamp, knock: () => { ensureAudio(); knock(0); knock(FRIDGE.knockGap); }, THREE, renderer, scene, camera, composer, bloom, sun, player, chefs, menus, pads, held, get selected() { return selected; }, enter};
 }
 main().catch(error => { console.error(error); status.textContent = '주방을 열 수 없어요: ' + error.message; });

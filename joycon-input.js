@@ -110,22 +110,26 @@
   }
 
   // ── 스틱 → 방향키 (게임 화면 밖에서만). 왼쪽 조이콘 여러 개면 가장 크게 민 것 ──
-  const stickHeld = {ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false};
+  // 2인 메뉴 고르기에서는 셰프 둘이 따로 걷는다: P1 왼쪽 스틱 → WASD, P2 왼쪽 스틱 → 방향키
+  const stickHeld = {ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false, KeyA: false, KeyD: false, KeyW: false, KeyS: false};
   function setDir(code, on) {
     if (stickHeld[code] === on) return; stickHeld[code] = on;
     key(on ? 'keydown' : 'keyup', code, K[code]);
   }
+  const STICK_SETS = [['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'], ['KeyA', 'KeyD', 'KeyS', 'KeyW']];
   function stickTick() {
-    let x = 0, y = 0;
+    const menuDuo = onPage('menu.html') && (innerQuery().get('mode') || '1p') === '2p';
+    const v = [[0, 0], [0, 0]];   // [방향키 묶음, WASD 묶음]의 x·y
     if (!onPage('game.html')) for (const p of pads) if (p.ok && p.side === 'L') {
-      if (Math.abs(p.sx) > Math.abs(x)) x = p.sx;
-      if (Math.abs(p.sy) > Math.abs(y)) y = p.sy;
+      const o = v[menuDuo && playerOf(p) === 0 ? 1 : 0];
+      if (Math.abs(p.sx) > Math.abs(o[0])) o[0] = p.sx;
+      if (Math.abs(p.sy) > Math.abs(o[1])) o[1] = p.sy;
     }
-    const upd = (neg, pos, v) => {
-      setDir(neg, stickHeld[neg] ? v < -STICK_OFF : v < -STICK_ON);
-      setDir(pos, stickHeld[pos] ? v > STICK_OFF : v > STICK_ON);
+    const upd = (neg, pos, x) => {
+      setDir(neg, stickHeld[neg] ? x < -STICK_OFF : x < -STICK_ON);
+      setDir(pos, stickHeld[pos] ? x > STICK_OFF : x > STICK_ON);
     };
-    upd('ArrowLeft', 'ArrowRight', x); upd('ArrowDown', 'ArrowUp', y);
+    STICK_SETS.forEach(([l, r, d, u], i) => { upd(l, r, v[i][0]); upd(d, u, v[i][1]); });
   }
   /* 2인 대결 곰팡이 보내기: 게임 화면에서 왼쪽 조이콘 스틱을 아래로 밀면 한 번 보낸다(키보드 S / ↓ 와 같음).
      1P 왼쪽 → S, 2P 왼쪽 → ↓. 스틱을 다시 가운데로 돌려야 다음 한 번을 받는다 */
