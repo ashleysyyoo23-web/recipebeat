@@ -575,8 +575,11 @@ async function main() {
       if (o.isMesh) {
         o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true;
         // 매끈한 소프트비닐 피규어처럼: 비금속(금속도 맵이 검게 뜨는 걸 막음) + 얇은 맑은 코팅 + 은은한 결 광택 + 가장자리 림 라이트
-        if (spec.clips) {   // 병아리·개구리(Tripo 한 덩어리 모델): 원래 재질 그대로 + 림 라이트만. 비닐 코팅·외곽선은 겹친 면 사이로 검은 줄이 비쳐서 뺀다
+        // 세 셰프 모두 같은 스타일: 원래 재질 그대로(무광) + 림 라이트만. 비닐 코팅·외곽선은 병아리·개구리(Tripo 한 덩어리 모델)에서
+        //   겹친 면 사이로 검은 줄이 비쳐서 빼고, 악어도 그에 맞춰 뺀다(2026-12-13)
+        if (spec.clips || true) {
           const m = o.material.clone(); m.envMapIntensity = 1.15;
+          if (!spec.clips) { m.metalness = 0; m.metalnessMap = null; }   // 악어: 금속도 맵이 검게 뜨는 걸 막음(예전 비닐 재질과 같은 처리)
           const aniso = renderer.capabilities.getMaxAnisotropy();
           for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) { t.anisotropy = aniso; t.needsUpdate = true; }
           m.onBeforeCompile = sh => {
