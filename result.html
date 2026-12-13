@@ -343,11 +343,11 @@ $('replay').onclick=()=>{$('start').hidden=true;play()};
 $('start').onclick=()=>{$('start').hidden=true;A();play()};
 let leaving=false,revealed=false,idleT=0,idleIv=0;
 /* 결과가 나오고 3초 동안 조작이 없으면 안내를 띄우고, 10초 더 없으면 첫 화면으로. 키·클릭이 있으면 처음부터 다시 센다 */
-const IDLE_NOTE=3000,IDLE_GO=10;
+const IDLE_NOTE=6000,IDLE_GO=10;
 stage.insertAdjacentHTML('beforeend','<div class="idle" id="idle" role="status"><svg width="818" height="149" viewBox="0 0 818 149" aria-hidden="true"><path d="M39.33 0H807.37L768.04 134.5H0Z" transform="translate(10.35 13.8)" fill="#000"/><path d="M39.33 0H807.37L768.04 134.5H0Z" fill="#FDE815"/></svg><span>10초 뒤 게임 고르기로 돌아가요!</span></div>');
 function idleStop(){clearTimeout(idleT);clearInterval(idleIv);$('idle').classList.remove('show');}
 function idleArm(){idleStop();if(!FROM_GAME||leaving)return;
- idleT=setTimeout(toTop,IDLE_NOTE);}/* 결과가 다 나오고 3초 뒤 안내 없이 첫 화면으로 (A를 누르면 한 번 더) */
+ idleT=setTimeout(toTop,IDLE_NOTE);}/* 결과가 다 나오고 6초 뒤 안내 없이 첫 화면으로 (A를 누르면 한 번 더) */
 
 /* 맨 처음(썸네일·인트로)부터: '인트로 봤음' 기억을 지우고 틀(index.html)째 새로 연다 (조이콘 HOME 꾹과 같은 동작) */
 /* 게임이 끝나면(결과 화면에서 Enter·10초 방치) 두 게임 공통 오프닝(게임 고르기) 화면으로 돌아간다 */
