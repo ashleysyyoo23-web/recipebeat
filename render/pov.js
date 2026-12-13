@@ -601,15 +601,19 @@ async function run() {
   top.toneMapping = renderer.toneMapping; top.toneMappingExposure = renderer.toneMappingExposure;
   top.shadowMap.enabled = true; top.shadowMap.type = T.PCFSoftShadowMap; top.setClearColor(0, 0);
   const topEnv = makeWorldEnv(top);   // 환경광 텍스처는 렌더러마다 따로 만들어야 한다
-  for (const sd of sides) if (sd.cook !== 'burnt') sd.dish.traverse(o => o.layers.enable(FOOD_LAYER));   // 탄 요리는 연기가 음식 위로 나와야 해서 그대로
+  for (const sd of sides) sd.dish.traverse(o => o.layers.enable(FOOD_LAYER));
+  for (const sd of sides) if (sd.smoke) sd.smoke.batch.traverse(o => o.layers.enable(FOOD_LAYER));   // 탄 요리 연기도 음식과 같이 위층에
   const topReady = () => { scene.traverse(o => { if (o.isLight) { o.layers.enable(FOOD_LAYER); if (o.shadow) o.shadow.camera.layers.enableAll(); } }); };
   let topLit = false;
-  function drawTop(t, W, H) {
-    const on = t >= TL.pop && document.body.classList.contains('foodtop');
+  const topOn = t => t >= TL.pop && document.body.classList.contains('foodtop');
+  function drawTop(t, W, H, smokeOn) {
+    const on = topOn(t);
     topCv.style.visibility = on ? 'visible' : 'hidden';
     if (!on) return;
     if (!topLit) { topLit = true; topReady(); }
     const bg = scene.background, env = scene.environment, fxOn = fx.visible;
+    const smokeSet = f => sides.forEach((o, j) => { if (o.smoke) o.smoke.batch.visible = smokeOn[j] && f(j); });
+    if (!DUO) { smokeSet(() => true); if (sides[0].smoke) sides[0].smoke.prepass(camera, null, top); }
     scene.background = null; scene.environment = topEnv; fx.visible = false; camera.layers.set(FOOD_LAYER);
     if (!DUO) top.render(scene, camera);
     else {
@@ -617,13 +621,15 @@ async function run() {
       const vis = sides.map(o => o.dish.visible);
       sides.forEach((sd, i) => {
         sides.forEach((o, j) => { o.dish.visible = vis[j] && i === j; });
+        smokeSet(j => i === j);
+        if (sd.smoke) { camera.layers.set(0); scene.background = bg; sd.smoke.prepass(camera, [i * W / 2, 0, W / 2, H], top); scene.background = null; camera.layers.set(FOOD_LAYER); }
         top.setViewport(i * W / 2, 0, W / 2, H); top.setScissor(i * W / 2, 0, W / 2, H);
         top.clear(); top.render(scene, camera);
       });
       top.setScissorTest(false); top.setViewport(0, 0, W, H);
       sides.forEach((o, j) => { o.dish.visible = vis[j]; });
     }
-    camera.layers.set(0); scene.background = bg; scene.environment = env; fx.visible = fxOn;
+    camera.layers.set(0); scene.background = bg; scene.environment = env; fx.visible = fxOn; smokeSet(() => true);
   }
 
   const lidRest = lid.position.clone(), lidRestRot = lid.rotation.clone();
@@ -724,6 +730,8 @@ async function run() {
     if (!hold) serveCues(t);
     pose(t); stage(t); fadeLeftWall(t);
     for (const sd of sides) if (sd.smoke) sd.smoke.update(t - TL.pop, dt);
+    const smokeLive = sides.map(sd => !!(sd.smoke && sd.smoke.batch.visible));
+    if (topOn(t)) for (const sd of sides) if (sd.smoke) sd.smoke.batch.visible = false;   // 연기는 위층 캔버스에서만
     if (!DUO) {
       burst(t);
       if (sides[0].smoke) sides[0].smoke.prepass(camera);
@@ -743,7 +751,8 @@ async function run() {
       renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
       sides.forEach((o, j) => { if (o.smoke) o.smoke.batch.visible = smokeOn[j]; });
     }
-    { const {width: W, height: H} = renderer.domElement.getBoundingClientRect(); sides.forEach(o => { o.dish.visible = t >= TL.pop; }); drawTop(t, W, H); }
+    { const {width: W, height: H} = renderer.domElement.getBoundingClientRect(); sides.forEach(o => { o.dish.visible = t >= TL.pop; }); drawTop(t, W, H, smokeLive);
+      sides.forEach((o, j) => { if (o.smoke) o.smoke.batch.visible = smokeLive[j]; }); }
     // 뚜껑이 열리는 그 순간: 화면 빛 터짐 + 컨페티, 게임에서 왔으면 등급 카드도 같이
     if (t < TL.pop) celebrated = false;
     else if (!celebrated) { celebrated = true; celebration.fire(dishScreens); if (FROM_GAME) (V2 ? showResultV2 : showResult)(); }

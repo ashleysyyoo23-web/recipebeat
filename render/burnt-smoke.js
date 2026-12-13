@@ -83,6 +83,7 @@ const grey = (v, a = 1) => new Vector4(v, v * .93, v * .88, a);   // 그을음 �
  * @param renderer 깊이 프리패스용
  */
 export function makeBurntSmoke({scene, origin, radius, renderer}) {
+  const mainRenderer = renderer;
   const batch = new BatchedRenderer(); batch.renderOrder = 12; scene.add(batch);
   const smokeMat = new T.MeshBasicMaterial({map: smokeAtlas(), transparent: true, depthWrite: false, blending: T.NormalBlending, side: T.DoubleSide});
   const base = .34 + .3 * (1 - SMOKE.darkness);   // 결 텍스처 명암(.22~1)과 곱해져 .05~.3 → 그을음 덩어리의 밝은 윗면·어두운 속이 보인다
@@ -151,9 +152,14 @@ export function makeBurntSmoke({scene, origin, radius, renderer}) {
   for (const s of systems) { up.add(s.emitter); batch.addSystem(s); }
 
   // 소프트 파티클용 깊이 프리패스(절반 해상도, 깊이만 → 가볍다)
-  const size = renderer.getDrawingBufferSize(new T.Vector2());
-  const depthRT = new T.WebGLRenderTarget(Math.max(1, size.x >> 1), Math.max(1, size.y >> 1), {depthTexture: new T.DepthTexture(1, 1), depthBuffer: true});
-  batch.setDepthTexture(depthRT.depthTexture);
+  // 렌더러마다 깊이 버퍼를 따로 둔다(서빙 화면은 음식·연기만 위층 캔버스에 한 번 더 그림)
+  const depthRTs = new Map();
+  const depthFor = r => {
+    if (!depthRTs.has(r)) { const size = r.getDrawingBufferSize(new T.Vector2());
+      depthRTs.set(r, new T.WebGLRenderTarget(Math.max(1, size.x >> 1), Math.max(1, size.y >> 1), {depthTexture: new T.DepthTexture(1, 1), depthBuffer: true})); }
+    return depthRTs.get(r);
+  };
+  batch.setDepthTexture(depthFor(renderer).depthTexture);
   const depthMat = new T.MeshDepthMaterial();
 
   let simT = -1;   // 뚜껑 열린 뒤 흐른 시뮬레이션 시간(-1 = 아직 안 열림)
@@ -181,8 +187,9 @@ export function makeBurntSmoke({scene, origin, radius, renderer}) {
     },
     /** 본 렌더 직전에 호출: 장면 깊이를 그려 연기가 표면과 부드럽게 만나게 한다 */
     /** @param vp [x, y, w, h] 화면(CSS px) 일부만 그릴 때(2인 분할) — 깊이도 같은 칸에 그려 화면 좌표가 맞게 한다 */
-    prepass(camera, vp) {
+    prepass(camera, vp, renderer = mainRenderer) {
       if (!batch.visible) return;
+      const depthRT = depthFor(renderer); batch.setDepthTexture(depthRT.depthTexture);
       const s = renderer.getDrawingBufferSize(new T.Vector2());
       const w = Math.max(1, s.x >> 1), h = Math.max(1, s.y >> 1);
       if (depthRT.width !== w || depthRT.height !== h) depthRT.setSize(w, h);
