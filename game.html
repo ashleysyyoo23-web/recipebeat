@@ -2323,7 +2323,8 @@ let score=0,combo=0,maxCombo=0,stats={PERFECT:0,GOOD:0,MISS:0};
 let swing={t:-9,dir:'L'},jumpAt=-9,hurt=0,stumble=0,shake=0,cues=0,flash=0,curZone='board';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* 싱크 보정 기본값 300ms(조이콘 기준으로 맞춤). 예전에 저장된 값(kc-off·kc-off2)은 쓰지 않고 새 이름(kc-off3)에 저장 */
-const SYNC_DEFAULT=(window.RB_CONFIG&&isFinite(+RB_CONFIG.syncOffsetMs))?+RB_CONFIG.syncOffsetMs:300;   // rb-config.js syncOffsetMsoffsetMs=SYNC_DEFAULT;
+const SYNC_DEFAULT=(window.RB_CONFIG&&isFinite(+RB_CONFIG.syncOffsetMs))?+RB_CONFIG.syncOffsetMs:300;   // rb-config.js syncOffsetMs
+offsetMs=SYNC_DEFAULT;
 try{const v=localStorage.getItem('kc-off3');if(v!==null&&v!==''&&isFinite(+v))offsetMs=+v}catch(e){}
 $('off').value=offsetMs;$('offv').textContent=offsetMs+'ms';
 $('off').addEventListener('input',e=>{offsetMs=+e.target.value;$('offv').textContent=offsetMs+'ms';try{localStorage.setItem('kc-off3',offsetMs)}catch(err){}});
