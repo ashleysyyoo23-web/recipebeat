@@ -562,7 +562,8 @@ body.duo .tutCol{width:calc(520px*var(--s))}body.duo .tutBody{width:100%;justify
 .tv2Img[data-a="swingL"]{left:652px;top:228px;width:616px;height:345px}
 .tv2Img[data-a="alt"]{left:651px;top:228px;width:617px;height:345px}
 .tv2Img[data-a="jump"]{left:652.8px;top:233.8px;width:630px;height:354.4px}
-.tv2Img[data-a="rotten"],.tv2Img[data-a="gold"],.tv2Img[data-a="mold"]{display:none}
+.tv2Img[data-a="mold"]{left:966.48px;top:214.56px;width:192.8px;height:385.6px;transform-origin:0 0;transform:rotate(26.14deg)}/* Figma '튜토리얼 · 2인 대결 · 8/8 곰팡이 보내기'(2026-12-14): 조이콘 쥔 손(움직이는 그림) */
+.tv2Img[data-a="rotten"],.tv2Img[data-a="gold"]{display:none}
 .tv2Rot{left:792px;top:240px;width:323px;height:323px;display:none}.tv2Rot svg{width:100%;height:100%}
 .tv2.rotten .tv2Rot{display:block}
 .tv2Tag{left:607px;top:148px;width:155px;height:47px;background:#ff0f63;box-shadow:4px 5.18px 0 #000;transform-origin:0 0;transform:skewX(-13.6deg)}
@@ -2915,7 +2916,7 @@ const TUT={on:false,step:0,ps:[],timer:0,t0:0,resolve:null,raf:0};
 const TV2_ART={ready:'ready',L:'swingR',R:'swingL',LR:'alt',J:'jump',hold:'rotten',gold:'gold',mold:'mold'};
 function tutRenderV2(){
   const st=TUT_STEPS[TUT.step],a=TV2_ART[st.id]||'ready',img=$('tv2Img'),v=$('tv2');
-  const svg=a==='rotten'?ROT_SVG:a==='gold'?GOLD_SVG:a==='mold'?MOLD_SVG:'';
+  const svg=a==='rotten'?ROT_SVG:a==='gold'?GOLD_SVG:'';
   if(img.dataset.a!==a){img.dataset.a=a;if(!svg)img.src=`ui/tut/v2/${a}.webp`}
   v.classList.toggle('rotten',!!svg);$('tv2Rot').innerHTML=svg;
   $('tv2T').textContent=st.t;$('tv2T').classList.toggle('long',st.t.length>20);
