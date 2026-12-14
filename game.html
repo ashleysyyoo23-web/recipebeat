@@ -681,7 +681,7 @@ let curOwner=0;const ownLayer=()=>curOwner<0?0:curOwner+1;const setLayer=(o,l)=>
 const LCOL={L:0xff7896,R:0xffd21f};
 let BEAT=0.411,T0=0.218,RAW=[],SONG_LEN=86.4;
 /* 본게임 길이: 곡의 70%에서 마디에 맞춰 끊고, 마지막 2초는 음악을 줄여 끝냅니다. */
-const LEN_K=.7,FADE=2;
+const LEN_K=.8,FADE=2;   /* 곡의 몇 %까지 쓸지 (2026-12-14: .7 → .8, 한 판을 조금 더 길게) */
 const gameLen=dur=>{const bar=4*BEAT;return Math.min(dur,T0+Math.round((dur*LEN_K-T0)/bar)*bar)};
 /* 재료 속도: 시작 1배 → 끝 1.55배로 점점 빨라집니다. 바닥·재료가 같은 거리 함수(dist)로 움직여 서로 어긋나지 않아요. */
 /* 재료 속도: 음악 구간(도마 ↔ 인덕션·오븐, 8마디씩)마다 한 단계씩 빨라지고, 불 구간은 조금 더 빠르게.
@@ -3125,7 +3125,9 @@ function loadDish(id){
 }
 function applyDish(id){
   const d=DISHES[id],o=dishData[id],c=o.c;dishId=id;
-  BEAT=c.P;T0=c.t0;RAW=c.chart;ZONES=c.zones.map(([t,n])=>[t,n==='X'?d.zone:n]);
+  BEAT=c.P;T0=c.t0;RAW=c.chart;
+  /* 조리 구간(X)은 메뉴 구간부터 시작해 인덕션·오븐이 번갈아 → 한 판에 도마·인덕션·오븐 3테마가 다 나옴 (2026-12-14) */
+  const ZX=[d.zone,d.zone==='oven'?'stove':'oven'];let xi=0;ZONES=c.zones.map(([t,n])=>[t,n==='X'?ZX[xi++%2]:n]);
   songBytes=o.bytes;songBuf=o.buf||null;stopSong();
   $('msg').textContent=`${d.title} · ${Math.round(c.bpm||60/c.P)} BPM · ${d.pat} · 노트 ${c.chart.length}개`;
 }
