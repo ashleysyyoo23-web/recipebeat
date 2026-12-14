@@ -2511,7 +2511,7 @@ function bowlDrop(P,ing){const el=$('bowl'+ljSuf);if(!el||reduce)return;const d=
 function hit(n,j,off,t){
   n.state=1;stats[j]++;combo++;maxCombo=Math.max(maxCombo,combo);
   if(n.type!=='J')bowlDrop(j==='PERFECT',n.mesh&&n.mesh.userData.ing);else bowlFill();
-  const P=j==='PERFECT';PS.perfRun=P?PS.perfRun+1:0;judgeVo(P?'perfect':'good');
+  const P=j==='PERFECT';PS.perfRun=P?PS.perfRun+1:0;if(P&&PS.perfRun%5===0)judgeVo('perfect');   /* (2026-12-14) 'Perfect' 목소리는 PERFECT 5·10·15…연속일 때만 */
   const gain=100*noteW(n)*(P?1:SC_GOOD);score+=gain;fgPoints(gain);addFever(P?1:.7);fgGrade(P?'A':'B');
   const tier=combo>=50?3:combo>=30?2:combo>=10?1:0;
   laneJudge(n.type,j,P?'#FDE815':'#8ff0a4',false,P?'perfect':'good');
