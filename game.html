@@ -838,7 +838,8 @@ function play(n,vol=1,rate=1,delay=0){if(!ac)return;const b=sfxBuf[n];if(!b)retu
   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(busOut());s.start(now+delay)}
 /* 판정 목소리(받은 효과음 Perfect·Good·Miss·Pass): 판정마다 한 번. 앞 판정 소리가 아직 나고 있으면 짧게 줄이고 새 소리로 바꿔 겹쳐 쌓이지 않게 (2026-12-14 다시 넣음) */
 let judgeSrc=null;
-function judgeVo(j){if(!ac)return;const b=sfxBuf['j_'+j];if(!b)return;const now=ac.currentTime;
+function judgeVo(j){if(!ac||j!=='perfect')return;   /* (2026-12-14) Perfect만 소리, Good·Miss·Pass는 소리 없음 */
+  const b=sfxBuf['j_'+j];if(!b)return;const now=ac.currentTime;
   if(judgeSrc){try{judgeSrc.g.gain.setTargetAtTime(0,now,.012);judgeSrc.s.stop(now+.06)}catch(e){}}
   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value={perfect:.5,good:.42,miss:.4,pass:.45}[j]||.45;s.connect(g);g.connect(busOut());s.start(now);judgeSrc={s,g}}
 const SEMI=[0,2,4,7,9,12,14,16,19,21];
