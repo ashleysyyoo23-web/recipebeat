@@ -16,6 +16,9 @@ window.RB_CONFIG = {
   //    빈 문자열('')이면 RecipeBeat 첫 화면(썸네일·인트로)
   openingUrl: '',
 
+  // ── 결과 화면 '다른 게임'(조이콘 B) 버튼이 갈 곳. 빈 문자열('')이면 버튼이 안 보인다
+  otherGameUrl: '',
+
   // ── 디버그 화면 켜기/끄기 키 (FPS·눌린 버튼·입력 시각·조이콘 상태). 켜는 동안 조이콘 기록이 resources/jclog/에 쌓인다
   debugKey: 'F9',
 
@@ -37,6 +40,7 @@ window.RB_CONFIG = {
       select: ['A'],
       jump: ['ZL', 'ZR'],
       home: ['HOME'],
+      other: ['B'],        // 결과 화면에서 '다른 게임'(otherGameUrl이 있을 때만)
     },
   },
 };

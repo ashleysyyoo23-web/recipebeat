@@ -62,7 +62,7 @@
     R: {Y: [2, 0x01], X: [2, 0x02], B: [2, 0x04], A: [2, 0x08], SR_R: [2, 0x10], SL_R: [2, 0x20], R: [2, 0x40], ZR: [2, 0x80], PLUS: [3, 0x02], RSTICK: [3, 0x04], HOME: [3, 0x10]},
     L: {DOWN: [4, 0x01], UP: [4, 0x02], RIGHT: [4, 0x04], LEFT: [4, 0x08], SR_L: [4, 0x10], SL_L: [4, 0x20], L: [4, 0x40], ZL: [4, 0x80], MINUS: [3, 0x01], LSTICK: [3, 0x08], CAPTURE: [3, 0x20]},
   };
-  const MAP = Object.assign({select: ['A'], jump: ['ZL', 'ZR'], home: ['HOME']}, JC.buttons || {});
+  const MAP = Object.assign({select: ['A'], jump: ['ZL', 'ZR'], home: ['HOME'], other: ['B']}, JC.buttons || {});
   const ACTION = {};                                        // 버튼 이름 → 기능
   for (const act in MAP) for (const b of [].concat(MAP[act] || [])) ACTION[String(b).toUpperCase()] = act;
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -87,7 +87,7 @@
   }
   const tap = (code, k) => { key('keydown', code, k); setTimeout(() => key('keyup', code, k), 60); };
   const K = {
-    KeyF: 'f', KeyJ: 'j', KeyA: 'a', KeyD: 'd', KeyW: 'w', KeyS: 's', Space: ' ', Enter: 'Enter',
+    KeyF: 'f', KeyJ: 'j', KeyA: 'a', KeyB: 'b', KeyD: 'd', KeyW: 'w', KeyS: 's', Space: ' ', Enter: 'Enter',
     ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown',
   };
 
@@ -178,6 +178,10 @@
       if (aLocked()) return;                               // 새 화면이 뜬 지 얼마 안 됨 → 무시(두 화면 넘김 방지)
       if (onPage('result.html')) tap('KeyA', 'a');          // 결과 화면: ONE MORE! (A)
       else tap('Enter', 'Enter');                          // 그 밖: 선택
+      return;
+    }
+    if (act === 'other' && down) {                          // 결과 화면: 다른 게임(B) — rb-config.js otherGameUrl이 있을 때만 결과 화면이 받는다
+      if (!aLocked() && onPage('result.html')) tap('KeyB', 'b');
       return;
     }
     if (act === 'jump') {

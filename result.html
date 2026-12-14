@@ -144,6 +144,8 @@ canvas#fx{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:no
 .act.big span{position:relative;color:#fff;font-family:Jua;font-size:50.5px;-webkit-text-stroke:10px var(--navy);paint-order:stroke fill;letter-spacing:0}
 .act.big span .cap{font-size:1.1em;font-weight:inherit;line-height:0}/* 이 폰트의 O는 다른 글자보다 키가 작아 소문자처럼 보여서 높이를 맞춤 */
 .act.big .key{position:absolute;right:-6px;bottom:-17px;width:48px;height:48px;margin:0;font-size:26px;transform:skewX(13.6deg)}
+.act.big.other{width:330px;background:#fff}/* 다른 게임(B): rb-config.js otherGameUrl이 있을 때만 */
+.act.big.other span{font-size:44px}
 .act.small{background:#fff;--sh:#c4d3eb;font:26px "Black Han Sans";padding:12px 28px 10px}
 .key{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--navy);color:#fff;font:24px "Luckiest Guy";margin-left:14px;vertical-align:6px}
 .act.small .key{width:32px;height:32px;font-size:18px;vertical-align:2px}
@@ -256,7 +258,8 @@ function render(){clearFX();
  $('actions').innerHTML=mode==='solo'
   ?`<button class="act big" id="aMore"><span>한 번 더!</span><i class="key">A</i></button>`
   :`<button class="act big" id="aMore"><span>한 번 더!</span><i class="key">A</i></button>`;
- $('aMore').onclick=()=>{blip();more();};
+ if(OTHER_URL)$('actions').insertAdjacentHTML('afterbegin',`<button class="act big other" id="aOther"><span>다른 게임</span><i class="key">B</i></button>`);
+ $('aMore').onclick=()=>{blip();more();};if($('aOther'))$('aOther').onclick=()=>{blip();toOther();};
 
  ['bb','my','p1','p2'].forEach(i=>setDigits(i+'d','     '));setDigits('bbd',bbStr(bbShow()));
  const cam=$('cam');cam.classList.add('reset');cam.style.transform='none';void cam.offsetWidth;cam.classList.remove('reset');$('spot').className='spot';$('dim').style.background='none';$('drawbig').className='drawbig';}
@@ -353,12 +356,16 @@ function idleArm(){idleStop();if(!FROM_GAME||leaving)return;
 /* 게임이 끝나면(결과 화면에서 Enter·10초 방치) 두 게임 공통 오프닝(게임 고르기) 화면으로 돌아간다 */
 /* 돌아갈 곳은 rb-config.js의 openingUrl. 비어 있으면 RecipeBeat 첫 화면(썸네일·인트로) */
 const OPENING_URL=(window.RB_CONFIG&&typeof RB_CONFIG.openingUrl==='string')?RB_CONFIG.openingUrl:'';
+/* 다른 게임(전시장 합본: Keep Life Good)으로 — rb-config.js otherGameUrl. 비어 있으면 버튼도 B도 없음 */
+const OTHER_URL=(window.RB_CONFIG&&typeof RB_CONFIG.otherGameUrl==='string')?RB_CONFIG.otherGameUrl:'';
+function toOther(){if(!OTHER_URL||leaving)return;leaving=true;try{sessionStorage.removeItem('rb-state')}catch(e){}(window.rbInFrame?parent:window).location.href=new URL(OTHER_URL,location.href).href}
 function toTop(){if(leaving)return;leaving=true;try{sessionStorage.removeItem('rb-state')}catch(e){}(window.rbInFrame?parent:window).location.href=new URL(OPENING_URL||'index.html',location.href).href}
 const go=(u,st)=>{if(leaving||(window.rbBusy&&rbBusy()))return;leaving=true;if(window.rbGo)rbGo(u,st,{});else location.assign(u)};
 function more(){if(!FROM_GAME||!Q.has('mode')){$('start').hidden=true;play();return}
  /* ONE MORE: 같은 판을 바로 다시 하지 않고, 인트로 영상 바로 다음 화면(인원 고르기)부터 다시 */
  go(new URL('start.html',location.href).href,'door');}
 document.addEventListener('keydown',e=>{if(e.target.closest('select,input'))return;if(e.key==='a'||e.key==='A'){if(e.repeat)return;blip();more()}
+ if((e.key==='b'||e.key==='B')&&OTHER_URL&&FROM_GAME){if(e.repeat)return;blip();toOther();return}
  if(FROM_GAME){if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();toTop()}return}
  if(e.key==='1')setMode('solo');if(e.key==='2')setMode('versus')});
 window.addEventListener('hashchange',()=>{const m=location.hash==='#versus'?'versus':'solo';if(m!==mode)setMode(m)});
