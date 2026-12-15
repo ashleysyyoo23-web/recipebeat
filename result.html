@@ -287,6 +287,8 @@ function flicker(ids,ms){const iv=setInterval(()=>ids.forEach(i=>setDigits(i,Str
 function bgPlay(){const v=$('bgv');if(!v)return;v.muted=true;v.loop=true;const r=v.play();if(r&&r.catch)r.catch(()=>{});}
 function play(){bgPlay();timers.forEach(t=>t.iv?clearInterval(t.iv):clearTimeout(t));timers=[];stopAll();try{speechSynthesis.cancel()}catch(e){}
  running=true;render();
+ /* (12/15) 점수가 차오르고 환호가 뜰 때까지는 어떤 버튼·키·클릭으로도 넘어가지 않게(결과 공개 5초 + 2초). 조이콘 HOME 꾹도 이 동안은 막음 */
+ if(FROM_GAME){noSkip=true;later(7000,()=>{noSkip=false})}
  const ids=mode==='solo'?['myd']:['p1d','p2d'];
  snd('drum');flicker(ids,2900);
  later(3000,()=>{snd('count');if(mode==='solo')countUp('myd',S.solo,1900);else{const[a,b]=scores();countUp('p1d',a,1900);countUp('p2d',b,1900);}});
@@ -364,7 +366,9 @@ const go=(u,st)=>{if(leaving||(window.rbBusy&&rbBusy()))return;leaving=true;if(w
 function more(){if(!FROM_GAME||!Q.has('mode')){$('start').hidden=true;play();return}
  /* ONE MORE: 같은 판을 바로 다시 하지 않고, 인트로 영상 바로 다음 화면(인원 고르기)부터 다시 */
  go(new URL('start.html',location.href).href,'door');}
-document.addEventListener('keydown',e=>{if(e.target.closest('select,input'))return;if(e.key==='a'||e.key==='A'){if(e.repeat)return;blip();more()}
+let noSkip=false;window.rbNoSkip=()=>noSkip;
+for(const ev of ['click','pointerdown','pointerup'])document.addEventListener(ev,e=>{if(noSkip){e.stopImmediatePropagation();e.preventDefault()}},true);
+document.addEventListener('keydown',e=>{if(noSkip){e.preventDefault();return}if(e.target.closest('select,input'))return;if(e.key==='a'||e.key==='A'){if(e.repeat)return;blip();more()}
  if((e.key==='b'||e.key==='B')&&OTHER_URL&&FROM_GAME){if(e.repeat)return;blip();toOther();return}
  if(FROM_GAME){if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();toTop()}return}
  if(e.key==='1')setMode('solo');if(e.key==='2')setMode('versus')});

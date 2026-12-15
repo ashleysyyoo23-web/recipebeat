@@ -169,9 +169,10 @@
     }
     if (act === 'home') {
       clearTimeout(homeTimer);
+      try { if (down && frame().contentWindow.rbNoSkip && frame().contentWindow.rbNoSkip()) return; } catch (e) {}   // (12/15) 서빙·결과 공개 중에는 HOME 꾹도 무시
       // 오프닝(게임 고르기, rb-config.js openingUrl)으로. RecipeBeat 기억(인트로 봤음 등)을 지워서 다음에 들어오면 썸네일·인트로부터 시작
       // openingUrl이 비어 있으면 RecipeBeat 첫 화면(썸네일·인트로)으로 새로고침
-      if (down) homeTimer = setTimeout(() => { try { sessionStorage.removeItem('rb-state'); } catch (e) {} location.href = OPENING_URL ? new URL(OPENING_URL, location.href).href : location.pathname; }, HOME_HOLD_MS);
+      if (down) homeTimer = setTimeout(() => { try { if (frame().contentWindow.rbNoSkip && frame().contentWindow.rbNoSkip()) return; } catch (e) {} try { sessionStorage.removeItem('rb-state'); } catch (e) {} location.href = OPENING_URL ? new URL(OPENING_URL, location.href).href : location.pathname; }, HOME_HOLD_MS);
       return;
     }
     if (act === 'select' && down) {
