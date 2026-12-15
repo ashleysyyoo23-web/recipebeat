@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RECIPE BEAT</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><script src="rb-volume.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>RECIPE BEAT</title>
 <style>
 @font-face{font-family:'Black Han Sans';src:url('vendor/BlackHanSans-Regular.ttf') format('truetype');font-display:block}
 @font-face{font-family:'Luckiest Guy';src:url('vendor/luckiest-guy-latin-400-normal.woff2') format('woff2');font-display:block}
@@ -350,7 +350,7 @@ function bgmTick() {
     const target = bgm.want && bgm.want[0] === k && !bgmHold() ? bgm.want[1] : 0;
     const v = bgm.vol[k] || 0, step = target > v ? .035 : .05;               // 켜질 때 약 0.6초, 꺼질 때 약 0.4초
     const nv = Math.abs(target - v) <= step ? target : v + Math.sign(target - v) * step;
-    bgm.vol[k] = nv; el.volume = Math.max(0, Math.min(1, nv));
+    bgm.vol[k] = nv; el.volume = Math.max(0, Math.min(1, nv * (window.RB_VOL ? RB_VOL.bgm : 1)));   // rb-volume.js: 메뉴 배경음악은 한 번 더 줄임
     if (nv > 0 && el.paused) el.play().catch(() => {});
     if (nv === 0 && target === 0 && !el.paused) { el.pause(); el.currentTime = 0; }
     if (nv !== target) busy = true;
