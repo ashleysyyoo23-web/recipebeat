@@ -2,11 +2,18 @@
 <style>
 @font-face{font-family:'Black Han Sans';src:url('vendor/BlackHanSans-Regular.ttf') format('truetype');font-display:block}
 @font-face{font-family:'Luckiest Guy';src:url('vendor/luckiest-guy-latin-400-normal.woff2') format('woff2');font-display:block}
+@font-face{font-family:'Jua';src:url('vendor/Jua-Regular.ttf') format('truetype');font-display:block}
 :root{--navy:#1c2152;--ink:#030405;--pink:#ff0f63;--yellow:#fde815;--mint:#45ebc4;--cream:#fff6e5;--k:1}
 html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
 /* 인트로 영상: 게임을 처음 켤 때 한 번만, 맨 앞에서 튼다. 그동안 뒤에서 첫 화면(인원 고르기)을 불러 둔다 */
 /* 처음 켤 때: Figma 'thumbnail'(253:18) 3초 → 어두워지며 인트로 영상으로 */
 #thumb{position:fixed;inset:0;z-index:31;background:#efe3cf url('ui/mode/thumbnail.jpg?v=5') center/cover no-repeat;display:none}
+/* (12/15) Figma 썸네일 'Frame 266'(419:11): 왼쪽 위 검은 띠 안내 '화면 아래의 조이콘을 들어주세요!'. 1920×1080 판을 그림과 똑같이(cover) 늘려 얹음 */
+.thumbUI{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--cs,1));pointer-events:none}
+.thumbUI .bn{position:absolute;left:-144px;top:91px;width:1020px;height:153px;display:flex;align-items:center;justify-content:center}
+.thumbUI .bn i{display:block;position:relative;width:956.382px;height:165.699px;flex:none;transform:scaleY(.92) skewX(-22.58deg)}
+.thumbUI .bn img{position:absolute;left:0;top:0;width:101.07%;height:107.72%;display:block}
+.thumbUI p{position:absolute;left:393px;top:144px;margin:0;transform:translateX(-50%);font:400 48px/60px Jua,sans-serif;color:#fff;-webkit-text-stroke:10px #2a3764;paint-order:stroke fill;text-shadow:0 6px 0 #2a3764;white-space:nowrap}
 #thumb.on{display:block}#thumb::after{content:'';position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s ease}#thumb.dark::after{opacity:1}
 #intro{position:fixed;inset:0;z-index:30;background:#000;opacity:0;transition:opacity .3s;pointer-events:none}
 #intro.on{opacity:1;pointer-events:auto}#intro.out{opacity:0;transition:opacity .45s ease}
@@ -254,7 +261,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#efe3cf}#f{position:fi
   <div class="plate"><div class="disc"></div><div class="st"><p class="word lg">ONE MORE!</p></div></div>
   <div class="st"><div class="load"><i></i><i></i><i></i></div></div>
 </div>
-<div id="thumb" class="on" aria-hidden="true"></div>
+<div id="thumb" class="on" aria-hidden="true"><div class="thumbUI"><div class="bn"><i><img alt="" src="ui/mode/thumb_banner.svg"></i></div><p>화면 아래의 조이콘을 들어주세요!</p></div></div>
+<script>{const t=document.getElementById('thumb'),fit=()=>t.style.setProperty('--cs',Math.max(innerWidth/1920,innerHeight/1080));fit();addEventListener('resize',fit)}</script>
 <div id="intro" aria-hidden="true"><video id="iv" src="video/intro.mp4" playsinline preload="metadata"></video><p class="skip"><kbd>A</kbd>건너뛰기</p></div>
 <script>
 const f = document.getElementById('f'), tx = document.getElementById('tx');
