@@ -12,6 +12,8 @@
   const HOLD = 1200;                                               // 1인용: 착지 뒤 선택완료 동작을 보여 주는 시간
   const NEED = MODE === '2p' ? 2 : 1;                              // 다 골라야 하는 셰프 수
   let picks = [], timer = 0, busy = false;
+  // (12/15) 조이콘으로 고를 차례: 0 = P1, 1 = P2, -1 = 다 고름(누구나). 틀(joycon-input.js)이 이걸 보고 다른 사람 조이콘을 막는다
+  window.rbPickTurn = () => picks.length >= NEED ? -1 : picks.length;
 
   const css = document.createElement('style');
   css.textContent = '#flowFade{position:fixed;inset:0;z-index:9;background:#fff6e5;opacity:0;pointer-events:none;transition:opacity .4s}#flowFade.on{opacity:1}';

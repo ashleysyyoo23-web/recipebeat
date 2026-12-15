@@ -100,6 +100,11 @@
     const same = pads.filter(p => p.side === jc.side && p.ok);
     const i = same.indexOf(jc); return i < 0 ? 0 : Math.min(i, 1);
   }
+  /* (12/15) 셰프 고르기 화면: 고를 차례인 사람(P1 먼저, 그다음 P2)의 조이콘만 스틱·A가 먹는다. -1 = 막지 않음 */
+  function pickTurn() {
+    if (!/\/select\//.test(innerPath())) return -1;
+    try { const f = frame().contentWindow.rbPickTurn; return f ? f() : -1; } catch (e) { return -1; }
+  }
   function relight() { for (const p of pads) if (p.ok) p.setLED(playerOf(p) + 1); }
 
   // ── 게임 화면용 키 ──
@@ -120,7 +125,9 @@
   function stickTick() {
     const menuDuo = onPage('menu.html') && (innerQuery().get('mode') || '1p') === '2p';
     const v = [[0, 0], [0, 0]];   // [방향키 묶음, WASD 묶음]의 x·y
+    const turn = pickTurn();
     if (!onPage('game.html')) for (const p of pads) if (p.ok && p.side === 'L') {
+      if (turn >= 0 && playerOf(p) !== turn) continue;   // (12/15) 셰프 고르기: 차례 아닌 사람 스틱은 무시
       const o = v[menuDuo && playerOf(p) === 0 ? 1 : 0];
       if (Math.abs(p.sx) > Math.abs(o[0])) o[0] = p.sx;
       if (Math.abs(p.sy) > Math.abs(o[1])) o[1] = p.sy;
@@ -177,6 +184,7 @@
     }
     if (act === 'select' && down) {
       if (aLocked()) return;                               // 새 화면이 뜬 지 얼마 안 됨 → 무시(두 화면 넘김 방지)
+      { const t = pickTurn(); if (t >= 0 && playerOf(jc) !== t) return; }   // (12/15) 셰프 고르기: 차례 아닌 사람 A는 무시
       if (onPage('result.html')) tap('KeyA', 'a');          // 결과 화면: ONE MORE! (A)
       else tap('Enter', 'Enter');                          // 그 밖: 선택
       return;
