@@ -587,8 +587,9 @@ addEventListener('pointerdown', () => { try { f.contentWindow.focus(); } catch (
 <script src="rb-config.js"></script>
 <script src="joycon-input.js"></script>
 <script>
-/* 조작 없음 감시: 캐릭터 선택·메뉴·게임 튜토리얼(곡이 나오기 전)에서 5초 동안 키·클릭이 없으면 팝업을 띄우고 10초를 센 뒤 처음으로.
-   그 사이 아무 키나 누르면 팝업이 사라지고 다시 센다. 첫 화면(인원 고르기)·서빙·결과(자체 안내 있음)·게임 플레이 중·전환 중에는 세지 않는다 */
+/* 조작 없음 감시: 인원 고르기·캐릭터 선택·메뉴·게임(튜토리얼·플레이 중 모두)에서 5초 동안 키·클릭·조이콘 입력이 없으면 팝업을 띄우고 10초를 센 뒤 처음으로.
+   그 사이 아무 키나 누르면 팝업이 사라지고 다시 센다. 서빙·결과(자체 안내 있음)·전환 중에는 세지 않는다
+   (12/16) 인원 고르기(start.html)와 게임 플레이 중(하다가 자리를 떠난 경우)도 감시에 넣음 */
 (() => {
   const NOTE = 5000, GO = 10, W = document.getElementById('idleW'), N = document.getElementById('idleN'), C = N.querySelector('span');
   const fit = () => W.style.setProperty('--ik', Math.min(innerWidth / 1920, innerHeight / 1080)); addEventListener('resize', fit); fit();
@@ -597,8 +598,7 @@ addEventListener('pointerdown', () => { try { f.contentWindow.focus(); } catch (
   const watched = () => {
     if (gone || phase !== 'idle' || introOn || RB.busy) return false;
     const pg = page(), dir = (() => { try { return f.contentWindow.location.pathname; } catch (e) { return ''; } })();
-    if (/\/select\//.test(dir) || pg === 'menu.html' || pg === 'ctrl.html') return true;
-    if (pg === 'game.html') { try { const G = f.contentWindow.__G; return !(G && G.playing); } catch (e) { return false; } }
+    if (/\/select\//.test(dir) || pg === 'start.html' || pg === 'menu.html' || pg === 'ctrl.html' || pg === 'game.html') return true;
     return false;
   };
   const say = k => { C.textContent = k + '초 뒤 처음으로 돌아가요!'; C.style.animation = 'none'; void C.offsetWidth; C.style.animation = ''; };
