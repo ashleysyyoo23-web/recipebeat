@@ -2658,8 +2658,9 @@ const FACE_TEX=[];function faceTex(k){return FACE_TEX[k]||(FACE_TEX[k]=popTex((g
     g.beginPath();g.moveTo(h*.62,-h*.45);g.quadraticCurveTo(h*.76,-h*.2,h*.62,-h*.12);g.quadraticCurveTo(h*.5,-h*.2,h*.62,-h*.45);g.fillStyle='#9fe3ff';g.fill();g.lineWidth=h*.04;g.stroke()}
   if(k===3){for(const x of[-ex,ex])eye(x,()=>{g.lineWidth=h*.06;g.beginPath();for(let a=0;a<14;a+=.3){const r=a*h*.011;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.stroke()});g.lineWidth=h*.08;g.beginPath();g.arc(0,h*.36,h*.13,Math.PI*1.1,Math.PI*1.9);g.stroke()}
   for(const x of[-h*.6,h*.6]){g.beginPath();g.ellipse(x,h*.15,h*.12,h*.07,0,0,7);g.fillStyle='rgba(255,110,150,.55)';g.fill()}},128))}
-// 원래 모델에 얼굴이 있는 재료(삼겹살·양배추·당근 등)는 얼굴을 덧붙이지 않음 → 얼굴 없는 양파만
-const FACELESS={onion:true};
+// 원래 모델에 얼굴이 있는 재료(삼겹살·양배추·당근 등)는 얼굴을 덧붙이지 않음
+// (12/16) 지금 양파 모델에도 눈이 있어서(Espresso bead eyes) 얼굴을 덧붙이면 눈이 4개 → 양파도 빼서 모델 눈 2개만
+const FACELESS={};
 function giantFace(g,k){const ud=g.userData;if(!FACELESS[MASH&&MASH.ing]){if(ud.face)ud.face.visible=false;return}if(!ud.face){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:faceTex(0),transparent:true,depthWrite:false,depthTest:false}));m.position.set(0,.74,.6);m.scale.setScalar(.72);m.renderOrder=6;g.add(m);setLayer(m,ownLayer());ud.face=m;ud.faceK=0}
   if(ud.faceK!==k){ud.faceK=k;ud.face.material.map=faceTex(k);ud.face.material.needsUpdate=true}ud.face.visible=k>=0}
 function giantCrack(k,g){if(!g)return;const ud=g.userData;ud.cracks=ud.cracks||[];
